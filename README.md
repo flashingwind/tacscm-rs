@@ -1,21 +1,18 @@
 # TAC SCM Challenge
 
-A challenge in the Trading Agent Competition Supply Chain
-Management game (TAC SCM): build an agent that runs a PC manufacturer for
-220 simulated days — winning customer orders, buying components from
-suppliers, producing and delivering — and ends with the most money.
+A standalone reproduction of the 2008 Trading Agent Competition Supply Chain
+Management game (TAC SCM), based on the published TAC SCM-08 specification.
+The target is the original 220-day, six-manufacturer game, not a new challenge
+profile.
 
-**About this repository.** This is a reconstruction of the TAC SCM game as
-it was played in the Trading Agent Competition, rebuilt from the published
-game specifications for an informal challenge. It makes no claim to
-reproduce the original game server or competitions exactly;
-`rules/CHANGES.md` lists how the game here differs from the 2007 rules.
-The house agents are reconstructions from the published descriptions of
-the original competition agents, not those agents themselves, and make no
-claim to do their originals justice.
+**About this repository.** The sole implementation target is TAC SCM-08.
+The previous 2026 challenge profiles and their rule variants have been removed.
+This is an independent reproduction; it does not claim full equivalence with
+the original server until source-level and conformance tests establish it.
+The house agents are research implementations, not the original competition agents.
 
-An informal challenge among colleagues. Everything an entrant needs to
-prepare is in this kit, the same for every entrant:
+The repository is organized as a reproducible engine, SDK, reference agents,
+and local runner:
 
 | Directory | Contents |
 |---|---|
@@ -102,12 +99,12 @@ and `weak` house-field lists of `tournament/FORMAT.md` section 1; nothing
 else changed), frozen: the server, the rules, the house
 agents and their models, the seat limits and `tournament/FORMAT.md` stay as
 tagged for this edition; a fix found during the edition goes into the next
-one. Game profile `tac-scm-2026-draft3` (profile revision 1), engine
+only. Game profile `tac-scm-08` (profile revision 1), engine
 `tac-scm-engine-core` 0.5.1 (`rules/PROFILE.md`, `server/README.md`).
 
 ## Reproduction work
 
-- [TAC SCM-08 compatibility gap audit](reproduction/TAC-SCM-08-GAP-AUDIT.md) — initial comparison of the 2026 challenge implementation against the 2008 specification, with confirmed supplier-market incompatibilities and remaining evidence gaps.
+- [TAC SCM-08 compatibility gap audit](reproduction/TAC-SCM-08-GAP-AUDIT.md) — comparison of the former challenge implementation against the 2008 specification, with confirmed supplier-market incompatibilities and remaining evidence gaps.
 - [Supplier market reimplementation plan](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md) — decomposes the 2008 supplier algorithm into implementation stages, source mappings and conformance tests.
 - [Supplier market formula audit](reproduction/SUPPLIER-MARKET-08-FORMULAS.md) — transcribes equations (3)–(24), maps them to Rust code, and records the published worked example and unresolved PDF checks.
 - [Verified fork baseline](reproduction/BASELINE.md) — upstream commit, fork equality, license and verification status.
