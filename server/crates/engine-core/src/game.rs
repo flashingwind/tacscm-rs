@@ -716,6 +716,7 @@ pub enum ActionInput {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CustomerRfq {
     pub id: String,
+    pub issued_day: u32,
     pub product_id: String,
     pub quantity: u32,
     pub due_day: u32,
@@ -3286,7 +3287,7 @@ impl GameEngine {
         let expired_rfqs = self
             .customer_rfqs
             .iter()
-            .filter(|rfq| rfq.due_day < self.day)
+            .filter(|rfq| rfq.issued_day < self.day)
             .cloned()
             .collect::<Vec<_>>();
         for rfq in expired_rfqs {
@@ -3299,7 +3300,7 @@ impl GameEngine {
                 EventVisibility::Public,
             )?;
         }
-        self.customer_rfqs.retain(|rfq| rfq.due_day >= self.day);
+        self.customer_rfqs.retain(|rfq| rfq.issued_day == self.day);
         for segment_index in 0..3 {
             let segment_id = self.segments[segment_index].id;
             let count_stream = format!("customer/{segment_id}/count/{}", self.day);
@@ -6333,6 +6334,7 @@ fn supplier_reputation_value(reputation: &SupplierReputation) -> Value {
 fn customer_rfq_value(rfq: &CustomerRfq) -> Value {
     Value::Map(vec![
         ("rfq_id".into(), Value::Text(rfq.id.clone())),
+        ("issued_day".into(), Value::U64(u64::from(rfq.issued_day))),
         ("product_id".into(), Value::Text(rfq.product_id.clone())),
         ("quantity".into(), Value::U64(u64::from(rfq.quantity))),
         ("due_day".into(), Value::U64(u64::from(rfq.due_day))),
