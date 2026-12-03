@@ -153,7 +153,7 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 | Equation (5), willing capacity | `game.rs::clear_supplier_rfqs`; new `supplier_market_08::willing_capacity` | Isolated 2008 helper added with standard 20-day / 0.5% parameters; not wired in |
 | Equations (6)–(7), commitments and available capacity | new `supplier_market_08::free_capacity` and `available_capacity` | Isolated equation-level helpers added; commitment indexing still requires golden-vector verification |
 | Equations (8)–(9), reputation | `game.rs::reputation_ppm`; new `supplier_market_08::reputation_ppm` | Existing denominator appears to misapply `apr` to baseline quantities; existing exposure uses original `q/5`, not adjusted `q'/5`; isolated helper follows the normalized-ratio equation |
-| Equations (10)–(14), price | `arithmetic.rs::supplier_posted_price`; `historical.rs::historical_supplier_price` | Neither is the 2008 formula |
+| Equations (10)–(14), price | `historical.rs::historical_supplier_price` (current runtime approximation) | Not the 2008 formula; replace with the verified tier-specific pricing procedure |
 | Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
 | Equations (22)–(24), partial offers | `weighted_cumulative_allocation` or research sequential approximation | Not the specified conflict-set formula |
 | Section 4.7.3, earliest complete | `maximum_cumulative_quantity` / alternatives logic | Current approach is not shown equivalent to reputation-tier day-by-day equal allocation |

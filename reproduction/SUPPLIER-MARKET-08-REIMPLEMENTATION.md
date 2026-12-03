@@ -95,8 +95,8 @@ Initial source inspection points to these areas:
 | `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Replace the current pricing/allocation path with 4.4–4.7 stages |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
-| `server/crates/engine-core/src/historical.rs` | Research-only historical approximations | Do not promote these functions as authoritative 2008 behavior |
-| `rules/PROFILE.md` | 2026 profile constants | Create a separate TAC SCM-08 profile with sourced values |
+| `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers; supplier-price approximation | Keep evidence-backed 2008 helpers; replace the pricing approximation with equations (10)–(14) |
+| `rules/PROFILE.md` | Fixed TAC SCM-08 standard parameters | Keep one fixed profile and verify each parameter against Table 7 |
 
 The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Continue implementing the 2008 supplier market directly in the dedicated subsystem and keep unverified approximations explicitly identified.
 
