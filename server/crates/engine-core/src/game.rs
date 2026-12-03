@@ -2395,7 +2395,7 @@ impl GameEngine {
         self.phase_close("finance-open")
     }
 
-    fn historical_storage_open(&mut self) -> Result<(), GameError> {
+    fn storage_open(&mut self) -> Result<(), GameError> {
         self.phase_open("storage-open")?;
         let annual_percent = self.plan.storage_rate_ppb / 10_000_000;
         for agent in 0..self.agents.len() {
@@ -6708,7 +6708,7 @@ mod tests {
         let inventory_value = u128::try_from(component.base_microcredits).unwrap() * 1_000;
         let annual_percent = engine.plan.storage_rate_ppb / 10_000_000;
         let expected = historical_storage_charge(inventory_value, annual_percent).unwrap();
-        engine.historical_storage_open().unwrap();
+        engine.storage_open().unwrap();
         assert_eq!(engine.agents[0].cash, -1_000_000 - expected);
         assert!(engine.events.iter().any(|event| {
             event.phase == "historical-storage-open"
