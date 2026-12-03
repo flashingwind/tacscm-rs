@@ -4359,7 +4359,6 @@ impl GameEngine {
                         .checked_add(u64::from(rfq.quantity))
                         .ok_or(ArithmeticError::Overflow)
                 })?;
-            let actual_capacity = self.supplier_lines[line_index].actual_capacity;
             let mut request_prices = BTreeMap::new();
             for (agent, request, engine_rfq) in &requests {
                 let day = usize::try_from(request.due_day).unwrap();
@@ -5541,29 +5540,6 @@ fn valid_id(value: &str) -> bool {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
         })
 }
-fn cumulative_feasible(
-    by_due: &[u64; DAYS as usize],
-    budgets: &[u64; DAYS as usize],
-    new_due_day: u32,
-    new_quantity: u64,
-) -> bool {
-    let mut cumulative = 0_u64;
-    for day in 0..DAYS {
-        cumulative += by_due[usize::try_from(day).unwrap()];
-        if day >= new_due_day {
-            let Some(candidate) = cumulative.checked_add(new_quantity) else {
-                return false;
-            };
-            if candidate > budgets[usize::try_from(day).unwrap()] {
-                return false;
-            }
-        } else if cumulative > budgets[usize::try_from(day).unwrap()] && day >= 2 {
-            return false;
-        }
-    }
-    true
-}
-
 fn maximum_cumulative_quantity(
     by_due: &[u64; DAYS as usize],
     budgets: &[u64; DAYS as usize],
