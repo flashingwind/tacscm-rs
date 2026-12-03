@@ -214,7 +214,6 @@ pub fn historical_supplier_price(
     cumulative_supply: u64,
     committed_quantity: u64,
     batch_requested_quantity: u64,
-    actual_capacity: u32,
     reputation_ppm: u32,
 ) -> Result<i64, HistoricalError> {
     if base_microcredits < 0 || reputation_ppm > 1_000_000 {
@@ -331,10 +330,10 @@ mod tests {
 
     #[test]
     fn supplier_price_responds_to_pressure_and_reputation() {
-        let quiet = historical_supplier_price(1_000_000, 100, 0, 10, 100, 1_000_000).unwrap();
+        let quiet = historical_supplier_price(1_000_000, 100, 0, 10, 1_000_000).unwrap();
         let pressure =
-            historical_supplier_price(1_000_000, 100, 0, 180, 100, 1_000_000).unwrap();
-        let poor_reputation = historical_supplier_price(1_000_000, 100, 0, 10, 100, 0).unwrap();
+            historical_supplier_price(1_000_000, 100, 0, 180, 1_000_000).unwrap();
+        let poor_reputation = historical_supplier_price(1_000_000, 100, 0, 10, 0).unwrap();
         assert!(pressure > quiet);
         assert!(poor_reputation > quiet);
     }

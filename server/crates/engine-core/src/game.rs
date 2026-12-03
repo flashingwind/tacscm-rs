@@ -4364,7 +4364,6 @@ impl GameEngine {
                     supply[day],
                     committed[day],
                     batch_requested_quantity,
-                    actual_capacity,
                     self.reputation_ppm(line_index, agent),
                 )?;
                 request_prices.insert(engine_rfq.clone(), price);
@@ -4412,7 +4411,6 @@ impl GameEngine {
                             supply[index],
                             committed[index],
                             batch_requested_quantity,
-                            actual_capacity,
                             self.reputation_ppm(line_index, agent),
                         )?;
                         if request.max_unit_price.is_some_and(|maximum| maximum != 0 && maximum < posted)
