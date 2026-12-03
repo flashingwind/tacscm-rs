@@ -15,6 +15,20 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 | Components per product | 4 | Primary specification |
 | Suppliers | 8 | Primary specification |
 | Supplier nominal daily capacity | 550 units | Primary specification |
+| Supplier starting actual capacity | nominal capacity ±35% | Primary specification |
+| Supplier price discount factor | 0.5 | Primary specification |
+| Supplier RFQs per agent/supplier/component/day | at most 5 | Primary specification |
+| Customer RFQ initial mean, high and low segments | 25–100 per day | Primary specification |
+| Customer RFQ initial mean, mid segment | 30–120 per day | Primary specification |
+| Customer demand trend range | 0.95 to 1/0.95 | Primary specification |
+| Customer RFQ quantity | 1–20 PCs | Primary specification |
+| Customer RFQ lead time | 3–12 days | Primary specification |
+| Customer late-delivery penalty | 5–15% of reserve price per day | Primary specification |
+| Customer reserve price | 75–125% of nominal PC component price | Primary specification |
+| Annual loan interest | 6–12% | Primary specification |
+| Annual deposit interest | 0.5 × loan rate | Primary specification |
+| Annual inventory storage cost | 25–50% of nominal component price | Primary specification |
+| Market-state report interval | 20 days | Primary specification |
 | Supplier capacity short horizon | 20 days | Primary specification |
 | Supplier capacity decline after horizon | 0.5% per day | Primary specification |
 | Supplier down payment | 10% | Primary specification |
@@ -29,6 +43,12 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 - Profile revision: 1
 - Supported profiles: exactly one
 - 2026 draft profiles and selectable 2026 rule variants: removed
+
+## Confirmed timing rules
+
+- Customer RFQs are issued at the start of each day; agents bid on that day's RFQs, and the resulting customer orders are reported on the following day. They are not carried forward as a multi-day bidding opportunity.
+- Each agent may issue up to five RFQs per supplier for each component product per day. A zero-quantity price probe counts as an RFQ within that limit.
+- Supplier RFQ due dates must be at least two days ahead and cannot exceed the game horizon.
 
 ## Important implementation status
 
