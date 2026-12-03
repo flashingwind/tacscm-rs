@@ -282,8 +282,7 @@ pub fn earliest_complete_days(
     }
 
     for (day_index, daily_capacity) in daily_available_capacity.iter().enumerate() {
-        let day_offset =
-            u32::try_from(day_index).map_err(|_| SupplierMarket08Error::Overflow)?;
+        let day_offset = u32::try_from(day_index).map_err(|_| SupplierMarket08Error::Overflow)?;
         let delivery_day = first_delivery_day
             .checked_add(day_offset)
             .ok_or(SupplierMarket08Error::Overflow)?;
@@ -300,14 +299,13 @@ pub fn earliest_complete_days(
                 if share == 0 {
                     // Integer remainder: preserve the caller's stable order.
                     // This is a deterministic fallback, not a specified 08 rule.
-                    let count = usize::try_from(available)
-                        .map_err(|_| SupplierMarket08Error::Overflow)?;
+                    let count =
+                        usize::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)?;
                     for index in active.iter().take(count) {
                         remaining[*index] -= 1;
                         available -= 1;
                         if remaining[*index] == 0 {
-                            completed[*index] =
-                                Some(requests[*index].due_day.max(delivery_day));
+                            completed[*index] = Some(requests[*index].due_day.max(delivery_day));
                         }
                     }
                 } else {
