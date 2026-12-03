@@ -88,14 +88,18 @@ communication interface.
 Customer RFQ issue-day processing and the trend recurrence now have
 source-derived tests. The quantity-scaled penalty test matches the SICS
 0.8.18 source; its exact carry-over into the 2008 MinneTAC server remains
-unverified. Exact equivalence of the underlying random-number generator and
-sampling precision, the remaining manufacturing/delivery behavior, and the
-original 2008 communication mapping still require source-by-source audit
-and tests. The published rules refer to
-the AgentWare software documentation for message details; the TAC SCM
-competition literature describes the compact-binary Internet protocol as
-unspecified. The Rust CBOR/stdio interface remains a local adapter, not an
-implementation of that historical wire protocol.
+unverified. The published 2008 rules specify probability distributions and
+update equations, but do not identify the original PRNG algorithm, seed
+sequence, or global draw order. The Rust engine uses named ChaCha20 streams
+and exact integer samplers as a deterministic implementation choice; this
+does not establish bit-for-bit equivalence with the original server.
+Sampling precision and the exact RNG mapping remain open. The remaining
+manufacturing/delivery behavior and original 2008 communication mapping also
+require source-by-source audit and tests. The published rules refer to the
+AgentWare software documentation for message details; the TAC SCM competition
+literature describes the compact-binary Internet protocol as unspecified.
+The Rust CBOR/stdio interface remains a local adapter, not an implementation
+of that historical wire protocol.
 
 Do not use values from the former 2026 challenge profile as TAC SCM-08 defaults.
 When the 2008 source does not specify a value, keep it marked unconfirmed rather
