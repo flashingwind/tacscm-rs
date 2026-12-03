@@ -69,6 +69,9 @@ specification. Supplier market work is in progress:
 - integrated integer-arithmetic helpers for expected/willing capacity and
   normalized reputation; free/available-capacity helpers exist but are not yet
   wired into the multi-request allocator;
+- supplier reputation state is now one supplier-agent account shared across
+  all component lines for that supplier; a regression test covers the shared
+  account (CI verification pending);
 - isolated candidate supplier pricing-availability and Equation (10) helpers
   have arithmetic tests, but are not integrated; the Equations (11)-(14)
   transcription remains provisional pending PDF glyph/summation verification;
