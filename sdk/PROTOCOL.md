@@ -18,10 +18,10 @@ unverified until the 2008 software documentation/source is available.
 How an agent talks to this local runner, in enough detail to write an agent in
 any language. The Python SDK in this directory implements it
 (`tac_scm_sdk.transport`, `tac_scm_sdk.runtime`); the closed shape of every
-message is `schema/contracts-v0.4.0.cddl`. The game itself (what the commands
+message is `schema/contracts-v0.5.0.cddl`. The game itself (what the commands
 do, prices, capacities, penalties) is in `rules/`.
 
-Identifiers: message schema `tac-scm-message/2` version `[2, 0, 0]`; transport
+Identifiers: message schema `tac-scm-message/3` version `[3, 0, 0]`; event schema `tac-scm-event/4`; transport
 `tac-scm-framed-cbor-stdio/1`. The runner in `server/` is the reference implementation of this local adapter.
 
 ## 1. One process per game
@@ -75,8 +75,8 @@ Every frame holds one message map:
 
 | Key | Value |
 |---|---|
-| `schema_id` | `"tac-scm-message/2"` |
-| `schema_version` | `[2, 0, 0]`; a receiver rejects any other major version |
+| `schema_id` | `"tac-scm-message/3"` |
+| `schema_version` | `[3, 0, 0]`; a receiver rejects any other major version |
 | `game_id` | the game's id, copied from the runner's messages |
 | `message_id` | unique in the game; the SDK uses `message/{agent_id}/{day}/{sequence}` |
 | `sender_role` | `"manufacturer"` for an agent; `"engine"` or `"runner"` towards the agent |
@@ -184,7 +184,7 @@ recorded actions and never rerun agents.
 The runner can also serve one game over TCP (`tac-scm-game-runner serve`),
 with the same frames inside a session protocol (`tac-scm-session/1`): the
 first frame authenticates a seat with a per-seat token, later frames wrap one
-`tac-scm-message/2` item each, with the same 2 MiB bound on the agent's
+`tac-scm-message/3` item each, with the same 2 MiB bound on the agent's
 frames. A non-loopback bind requires TLS terminated in front of the server.
 This optional remote adapter and its reconnect policy are local harness
 features, not claims about the original TAC SCM-08 communication protocol.
