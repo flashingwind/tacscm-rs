@@ -7252,16 +7252,20 @@ mod tests {
     }
 
     #[test]
-    fn unawarded_customer_rfq_accepts_a_late_first_bid() {
+    fn unawarded_customer_rfq_expires_after_its_issue_day() {
         let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
         let day0 = engine.open_day().unwrap().to_vec();
         let rfq = day0[0].customer_rfqs[0].clone();
+        assert_eq!(rfq.issued_day, 0);
         let no_bid = GameActionSet::empty(&day0[0].agent_id, &day0[0].id, 0, 1);
         engine.commit_day(defaults_except(&day0, no_bid)).unwrap();
+
         let day1 = engine.open_day().unwrap().to_vec();
         assert!(day1[0].customer_rfqs.iter().all(|row| row.id != rfq.id));
+        assert!(engine.customer_rfqs.iter().all(|row| row.id != rfq.id));
         assert!(day1[0].new_customer_orders.is_empty());
-        assert!(engine.customer_rfqs.iter().any(|row| row.id == rfq.id));
+        assert_customer_rfq_removed_once(&engine, &rfq, 1);
+
         let mut delayed = GameActionSet::empty(&day1[0].agent_id, &day1[0].id, 1, 1);
         delayed.customer_offers.push(CustomerOffer {
             command_id: "late-first-bid".into(),
@@ -7269,50 +7273,40 @@ mod tests {
             unit_price: 1,
         });
         engine.commit_day(defaults_except(&day1, delayed)).unwrap();
-        assert!(engine.latest_rejections()[0].is_empty());
-        let day2 = engine.open_day().unwrap().to_vec();
-        assert_eq!(day2[0].new_customer_orders.len(), 1);
-        assert_eq!(day2[0].new_customer_orders[0].rfq_id, rfq.id);
-        assert!(engine.customer_rfqs.iter().all(|row| row.id != rfq.id));
-        assert_customer_rfq_removed_once(&engine, &rfq, 2);
+        assert_eq!(engine.latest_rejections()[0].len(), 1);
+        assert_eq!(engine.latest_rejections()[0][0].code, "unknown-reference");
+        let day2 = engine.open_day().unwrap();
+        assert!(day2[0].new_customer_orders.is_empty());
+        assert_customer_rfq_removed_once(&engine, &rfq, 1);
         validate_captured_events(&engine);
     }
 
     #[test]
     fn unawarded_customer_rfq_expires_once_and_rejects_later_bids() {
         let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
-        let mut observations = engine.open_day().unwrap().to_vec();
+        let observations = engine.open_day().unwrap().to_vec();
         let rfq = observations[0].customer_rfqs[0].clone();
-        for day in 0..=rfq.due_day {
-            assert!(engine.customer_rfqs.iter().any(|row| row.id == rfq.id));
-            let no_bid =
-                GameActionSet::empty(&observations[0].agent_id, &observations[0].id, day, 1);
-            engine
-                .commit_day(defaults_except(&observations, no_bid))
-                .unwrap();
-            observations = engine.open_day().unwrap().to_vec();
-        }
+        let no_bid = GameActionSet::empty(&observations[0].agent_id, &observations[0].id, 0, 1);
+        engine
+            .commit_day(defaults_except(&observations, no_bid))
+            .unwrap();
+        let next = engine.open_day().unwrap().to_vec();
         assert!(engine.customer_rfqs.iter().all(|row| row.id != rfq.id));
-        assert_customer_rfq_removed_once(&engine, &rfq, rfq.due_day + 1);
-        let mut expired_bid = GameActionSet::empty(
-            &observations[0].agent_id,
-            &observations[0].id,
-            rfq.due_day + 1,
-            1,
-        );
+        assert_customer_rfq_removed_once(&engine, &rfq, 1);
+        let mut expired_bid = GameActionSet::empty(&next[0].agent_id, &next[0].id, 1, 1);
         expired_bid.customer_offers.push(CustomerOffer {
             command_id: "expired-bid".into(),
             rfq_id: rfq.id.clone(),
             unit_price: 1,
         });
         engine
-            .commit_day(defaults_except(&observations, expired_bid))
+            .commit_day(defaults_except(&next, expired_bid))
             .unwrap();
         assert_eq!(engine.latest_rejections()[0].len(), 1);
         assert_eq!(engine.latest_rejections()[0][0].code, "unknown-reference");
-        let next = engine.open_day().unwrap();
-        assert!(next[0].customer_orders.is_empty());
-        assert_customer_rfq_removed_once(&engine, &rfq, rfq.due_day + 1);
+        let after = engine.open_day().unwrap();
+        assert!(after[0].customer_orders.is_empty());
+        assert_customer_rfq_removed_once(&engine, &rfq, 1);
         validate_captured_events(&engine);
     }
 
