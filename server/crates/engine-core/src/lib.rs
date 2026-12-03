@@ -1,9 +1,9 @@
 //! TAC SCM-08 reproduction engine.
 //!
-//! The crate contains the complete deterministic 220-day economic state machine
-//! and a small architecture-gate transition fixture. Both remain transport-free:
-//! storage, UI, wall-clock, agent runtime, and framework concerns live outside
-//! the normative engine boundary.
+//! The crate contains the in-progress TAC SCM-08 economic state machine and a
+//! small architecture-gate transition fixture. The implementation is not yet
+//! proven equivalent to the original server. Storage, UI, wall-clock, agent
+//! runtime, and framework concerns live outside the engine boundary.
 
 pub mod arithmetic;
 pub mod cbor;
