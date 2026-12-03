@@ -1,14 +1,18 @@
-# Agent protocol
+# Local runner agent protocol
 
-How an agent talks to the game runner, in enough detail to write an agent in
+This document specifies the repository's local development runner adapter,
+not the original TAC SCM-08 tournament agent protocol. It is an implementation
+transport used to exercise the current reconstructed engine. The original
+2008 interface still requires separate source verification and implementation.
+
+How an agent talks to this local runner, in enough detail to write an agent in
 any language. The Python SDK in this directory implements it
 (`tac_scm_sdk.transport`, `tac_scm_sdk.runtime`); the closed shape of every
 message is `schema/contracts-v0.4.0.cddl`. The game itself (what the commands
 do, prices, capacities, penalties) is in `rules/`.
 
 Identifiers: message schema `tac-scm-message/2` version `[2, 0, 0]`; transport
-`tac-scm-framed-cbor-stdio/1`. The runner in `server/` is the reference
-implementation of this protocol.
+`tac-scm-framed-cbor-stdio/1`. The runner in `server/` is the reference implementation of this local adapter.
 
 ## 1. One process per game
 
