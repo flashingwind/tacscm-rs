@@ -4,17 +4,17 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: algorithm decomposition plus isolated helper implementation for equations (4)–(9); the live engine behavior is unchanged
+- Status: TAC SCM-08-only runtime reset underway; former 2026 supplier pricing/weighted-allocation paths removed. Current supplier algorithm remains an approximation.
 
 ## Why this subsystem is first
 
-The supplier market is one of the most consequential divergences between the 2026 challenge and TAC SCM-08. The 2008 specification describes a specific dynamic pricing and multi-stage offer allocation algorithm. The current challenge profile uses a different posted-price and deterministic allocation model. Its research-only historical supplier mode is explicitly an approximation, not a recovered translation.
+The supplier market is one of the most consequential remaining implementation gaps. The 2008 specification describes a specific dynamic pricing and multi-stage offer allocation algorithm. The former 2026 posted-price and weighted-allocation code has been removed; the current sequential maximum-cumulative-quantity approximation is not a recovered translation.
 
 The supplier market should therefore be implemented as a target-specific subsystem with tests, rather than by changing a few constants in the existing allocator.
 
 ## 2008 algorithm, decomposed
 
-Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module currently provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. It is exported by the crate but intentionally not connected to the 2026 game loop. Its tests have been written but not run; it is not yet evidence of full TAC SCM-08 reproduction.
+Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module currently provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. It is exported by the crate but not yet fully integrated into the supplier RFQ pricing/allocation procedure. Its tests are not evidence of full TAC SCM-08 reproduction.
 
 ### A. Per-line state and daily production
 
