@@ -28,6 +28,13 @@ to one fixed 2008 target.
   largest-remainder shipment allocation.
 - The 2026 daily-interest and inventory-close storage-charge arithmetic.
 - The 2026 runtime profile selector and `planned-research` runner command.
+- Challenge-specific module identities (`supplier-market-draft1`,
+  `component-contracts-draft2`, `conformance-draft1`, and
+  `contracts-draft2`) from runner semantic configuration and bootstrap
+  messages. They are now named for the single 08 target.
+- The draft-specific remote recovery label and shutdown-policy identity;
+  optional remote reconnection is explicitly documented as local-runner
+  transport behavior, not a TAC SCM-08 game rule.
 
 The old challenge's supplier arithmetic helpers and tests were removed from
 `arithmetic.rs`. The only runtime profile is checked in `GamePlan::validate`.
@@ -38,6 +45,10 @@ fixed profile and no environment-driven profile selector.
 ## Replaced runtime behavior
 
 - Profile identity is now `tac-scm-08`, revision 1.
+- Runner semantic metadata and bootstrap messages use the 08-specific module
+  identities `supplier-market-08`, `component-contracts-08`,
+  `conformance-08`, and `contracts-08`; local shutdown metadata is named
+  `local-runner-shutdown-policy/v1`.
 - Financial rate materialization uses the 2008 whole-percent / half-step
   sample helpers rather than the former 2026 fine-grained rate draws.
 - Expected/willing supplier capacity and normalized reputation now call the
