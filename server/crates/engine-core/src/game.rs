@@ -385,8 +385,8 @@ impl GamePlan {
     }
 
     pub fn validate(&self) -> Result<(), GameError> {
-        let normative_profile = self.profile_id == PROFILE_ID
-            && self.profile_revision == PROFILE_REVISION;
+        let normative_profile =
+            self.profile_id == PROFILE_ID && self.profile_revision == PROFILE_REVISION;
         #[cfg(test)]
         let test_profile = HistoricalProfile::from_id(&self.profile_id)
             .is_some_and(|_| self.profile_revision == RESEARCH_PROFILE_REVISION);
@@ -8056,9 +8056,12 @@ mod tests {
         engine.final_settlement().unwrap();
         assert_eq!(engine.supplier_lines[0].orders[0].delivered, 4);
         assert_eq!(engine.supplier_lines[0].orders[1].delivered, 1);
-        assert!(engine.ledger_transactions.iter().all(|transaction| {
-            transaction.reason != "supplier-refund"
-        }));
+        assert!(
+            engine
+                .ledger_transactions
+                .iter()
+                .all(|transaction| { transaction.reason != "supplier-refund" })
+        );
 
         let mut relabelled = GameEngine::new(plan()).unwrap();
         relabelled.day = 219;
