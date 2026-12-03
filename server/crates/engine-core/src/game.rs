@@ -4594,9 +4594,9 @@ impl GameEngine {
                             self.reputation_ppm(line_index, agent),
                         )?;
                         if request
-                .max_unit_price
-                .is_some_and(|maximum| maximum < posted)
-            {
+                            .max_unit_price
+                            .is_some_and(|maximum| maximum < posted)
+                        {
                             continue;
                         }
                         if maximum_cumulative_quantity(
@@ -4877,8 +4877,7 @@ impl GameEngine {
                 )
                 .map_err(|_| ArithmeticError::Overflow)?;
                 let order_id = self.agents[agent].customer_orders[index].id.clone();
-                self.agents[agent].customer_orders[index].status =
-                    CustomerOrderStatus::Delivered;
+                self.agents[agent].customer_orders[index].status = CustomerOrderStatus::Delivered;
                 let settlement = CustomerSettlement {
                     id: self.next_entity_id("customer-settlement", "final-settlement"),
                     order_id: order_id.clone(),
