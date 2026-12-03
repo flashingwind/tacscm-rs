@@ -32,7 +32,7 @@ pub const ENGINE_PACKAGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Semantic identity of the TAC SCM-08 reproduction engine.
 pub const ENGINE_SEMANTIC_ID: &str =
     concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
-pub const EVENT_SCHEMA_ID: &str = "tac-scm-event/3";
+pub const EVENT_SCHEMA_ID: &str = "tac-scm-event/4";
 pub const SLICE_SCHEMA_ID: &str = "tac-scm-architecture-slice/1";
 pub const AGENT_IDS: [&str; 6] = [
     "agent-a", "agent-b", "agent-c", "agent-d", "agent-e", "agent-f",
@@ -786,7 +786,7 @@ mod tests {
         assert_eq!(ENGINE_SEMANTIC_ID, "tac-scm-engine-core/0.5.1");
         assert_eq!(PROFILE_ID, "tac-scm-08");
         assert_eq!(PROFILE_REVISION, 1);
-        assert_eq!(EVENT_SCHEMA_ID, "tac-scm-event/3");
+        assert_eq!(EVENT_SCHEMA_ID, "tac-scm-event/4");
     }
 
     #[test]
