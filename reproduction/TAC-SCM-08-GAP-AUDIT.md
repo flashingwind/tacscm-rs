@@ -6,9 +6,11 @@
 - Baseline source commit: `3362f983429fbe579be5a5a2b88a7bca9cc8a289`
 - Current profile documented by upstream: `tac-scm-2026-draft3`, revision 1
 - Engine semantic version documented by upstream: `tac-scm-engine-core/0.5.1`
-- Status: initial source-document audit; not a complete comparison with TAC SCM-08
+- Status: historical audit of the pre-reset upstream baseline. It records why the original 2026 challenge implementation could not be treated as TAC SCM-08; subsequent removal work is tracked in [ENGINE-RESET-TAC-SCM-08.md](ENGINE-RESET-TAC-SCM-08.md).
 
 ## Executive finding
+
+**This document describes the upstream baseline before the TAC SCM-08-only reset.** It is retained as an audit trail, not as a description of the current runtime profile.
 
 The selected codebase is not an implementation of TAC SCM-08. Its own README says it is a reconstruction based on published game specifications and makes no claim to reproduce the original game server or competitions exactly. Its normative rules describe a 2026 challenge profile. The upstream `rules/CHANGES.md` explicitly compares that profile with a **published 2007 TAC SCM rules document**, not a TAC SCM-08 specification.
 
