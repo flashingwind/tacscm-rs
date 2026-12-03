@@ -3211,6 +3211,7 @@ impl GameEngine {
                     market.rfq_quantity += quantity;
                     let rfq = CustomerRfq {
                         id,
+                        issued_day: self.day,
                         product_id: product.id.into(),
                         quantity: u32::try_from(quantity).unwrap(),
                         due_day,
