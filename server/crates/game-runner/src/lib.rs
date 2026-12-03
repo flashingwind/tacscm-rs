@@ -396,7 +396,7 @@ fn plan_value(
                 ),
                 (
                     "shutdown_policy".into(),
-                    Value::Text("close-stdin-bounded-grace-then-kill/v2".into()),
+                    Value::Text("local-runner-shutdown-policy/v1".into()),
                 ),
             ]),
         ),
@@ -1168,8 +1168,8 @@ pub(crate) fn run_game_with_sessions(
         for (slot, cause) in terminal.iter().enumerate() {
             if cause.is_some() && !quarantined[slot] {
                 if sessions[slot].reconnectable() {
-                    // Remote recovery (draft1 section 10): drop a violating
-                    // connection, never the slot; it defaults until it returns.
+                    // Local-adapter recovery: drop the connection, not the
+                    // frozen slot; it defaults until a matching agent reconnects.
                     if !connection_lost[slot] {
                         sessions[slot].disconnect();
                     }
@@ -1912,11 +1912,11 @@ fn catalog_value() -> Value {
 
 fn semantic_configuration(plan: &GamePlan) -> Value {
     let profile = artifact_reference(&plan.profile_id, plan.profile_revision);
-    let finance_rounding_id = "whole-credit-math-round-with-directed-decimal-storage/v1";
+    let finance_rounding_id = "tac-scm-08-finance-storage-rounding/v1";
     let modules = vec![
-        artifact_reference("supplier-market-draft1", plan.supplier_module_revision),
-        artifact_reference("component-contracts-draft2", plan.contracts_revision),
-        artifact_reference("conformance-draft1", plan.conformance_revision),
+        artifact_reference("supplier-market-08", plan.supplier_module_revision),
+        artifact_reference("component-contracts-08", plan.contracts_revision),
+        artifact_reference("conformance-08", plan.conformance_revision),
     ];
     let seed = seed_manifest(plan);
     Value::Map(vec![
@@ -2028,9 +2028,9 @@ fn semantic_configuration(plan: &GamePlan) -> Value {
 fn bootstrap_message(plan: &FrozenGamePlan, slot: usize) -> Value {
     let engine = &plan.engine_plan;
     let modules = vec![
-        artifact_reference("supplier-market-draft1", engine.supplier_module_revision),
-        artifact_reference("component-contracts-draft2", engine.contracts_revision),
-        artifact_reference("conformance-draft1", engine.conformance_revision),
+        artifact_reference("supplier-market-08", engine.supplier_module_revision),
+        artifact_reference("component-contracts-08", engine.contracts_revision),
+        artifact_reference("conformance-08", engine.conformance_revision),
     ];
     let payload = Value::Map(vec![
         ("type".into(), Value::Text("game-bootstrap".into())),
@@ -2040,7 +2040,7 @@ fn bootstrap_message(plan: &FrozenGamePlan, slot: usize) -> Value {
         ),
         (
             "schema".into(),
-            artifact_reference("contracts-draft2", engine.contracts_revision),
+            artifact_reference("contracts-08", engine.contracts_revision),
         ),
         (
             "profile".into(),
@@ -3459,18 +3459,18 @@ mod tests {
     }
 
     #[test]
-    fn successor_plan_and_bootstrap_name_successor_contracts() {
+    fn tac_scm_08_plan_and_bootstrap_name_08_contracts() {
         let engine_plan = GamePlan::materialize([0x24; 32]).unwrap();
         let configuration = semantic_configuration(&engine_plan).encode();
         assert!(
             configuration
-                .windows(b"component-contracts-draft2".len())
-                .any(|value| { value == b"component-contracts-draft2" })
+                .windows(b"component-contracts-08".len())
+                .any(|value| { value == b"component-contracts-08" })
         );
         assert!(
             !configuration
-                .windows(b"component-contracts-draft1".len())
-                .any(|value| { value == b"component-contracts-draft1" })
+                .windows(b"draft".len())
+                .any(|value| { value == b"draft" })
         );
 
         let agents = std::array::from_fn(|slot| AgentArtifact {
@@ -3484,7 +3484,7 @@ mod tests {
             engine_plan,
             agents,
             OperationalPolicy::default(),
-            "successor-contract-test",
+            "tac-scm-08-contract-test",
             0,
         )
         .unwrap();
@@ -3501,19 +3501,19 @@ mod tests {
         assert!(
             frozen
                 .canonical_bytes
-                .windows(b"close-stdin-bounded-grace-then-kill/v2".len())
-                .any(|value| value == b"close-stdin-bounded-grace-then-kill/v2")
+                .windows(b"local-runner-shutdown-policy/v1".len())
+                .any(|value| value == b"local-runner-shutdown-policy/v1")
         );
         let bootstrap = bootstrap_message(&frozen, 0).encode();
         assert!(
             bootstrap
-                .windows(b"contracts-draft2".len())
-                .any(|value| { value == b"contracts-draft2" })
+                .windows(b"contracts-08".len())
+                .any(|value| { value == b"contracts-08" })
         );
         assert!(
             !bootstrap
-                .windows(b"contracts-draft1".len())
-                .any(|value| { value == b"contracts-draft1" })
+                .windows(b"draft".len())
+                .any(|value| { value == b"draft" })
         );
     }
 }
