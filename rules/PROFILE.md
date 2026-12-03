@@ -52,6 +52,7 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 - A production schedule submitted on day d is executed on day d+1. PCs produced during day d+1 enter finished-goods inventory at the end of that day and are available for the next day's delivery schedule.
 - A delivery schedule submitted on day d causes deliveries to arrive at the customer on day d+1. Thus the delivery schedule submitted on day d+1 can use PCs produced during day d+1 for arrival on day d+2.
 - Each customer RFQ's daily late penalty is sampled as 5–15% of its per-unit reserve price; the penalty amount is not multiplied by the RFQ quantity.
+- For each segment, the next Poisson mean uses the current trend: Q(d+1) = clamp(τ(d) × Q(d)); the next trend is τ(d+1) = clamp(τ(d) + ε), with ε uniformly sampled from −0.01 to +0.01. If the Q transition crosses its bounds, Q is clamped and the next trend resets to 1.0.
 
 ## Important implementation status
 
@@ -84,8 +85,10 @@ line execution still needs verification. The current CBOR/stdio and optional
 TCP protocols are local runner adapters, not the original TAC SCM-08 AgentWare
 communication interface.
 
-Customer demand generation, the remaining manufacturing/delivery behavior,
-stochastic stream equivalence, and the original 2008 communication protocol
+Customer RFQ issue-day processing, the trend recurrence, and the per-RFQ
+penalty amount now have source-derived tests. Exact equivalence of the
+underlying random-number generator and sampling precision, the remaining
+manufacturing/delivery behavior, and the original 2008 communication protocol
 still require source-by-source audit and tests.
 
 Do not use values from the former 2026 challenge profile as TAC SCM-08 defaults.
