@@ -3,7 +3,7 @@
 - Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
 - Public specification: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
-- Status: isolated 2008 helper module added for equations (4)–(9); no local build/test has been run, and PDF glyph verification remains pending
+- Status: former 2026 supplier posted-price and weighted allocator paths have been removed from runtime; TAC SCM-08 helpers are present. Exact supplier pricing/tier allocation remains unimplemented; CI verification is in progress.
 
 ## 1. Corrections to the initial gap audit
 
@@ -11,14 +11,14 @@ The initial audit overstated the difference in capacity planning. The current `c
 
 The main known differences are more specific:
 
-- **Pricing:** the 2026 standard profile uses `supplier_posted_price(base, supply, committed)`, a simple posted-price expression. The research historical mode uses `historical_supplier_price`, which its own source calls an observable approximation. Neither is the Section 4.6 formula.
-- **RFQ selection and allocation:** the standard profile uses `weighted_cumulative_allocation`; the research path uses a sequential maximum-cumulative-quantity approximation. Neither implements the full Section 4.7.1–4.7.3 procedure.
+- **Pricing:** the former runtime `supplier_posted_price(base, supply, committed)` path has been deleted. Runtime now calls `historical_supplier_price`, which remains an observable approximation and is not the Section 4.6 formula.
+- **RFQ selection and allocation:** the former weighted progressive allocator has been deleted. Runtime now uses sequential maximum-cumulative-quantity approximation. This still does not implement the full Section 4.7.1–4.7.3 procedure.
 - **Capacity planning:** parts of the 2008 recurrence are already present. Their exact equivalence, especially the cumulative availability calculation and pricing-specific projected actual-capacity terms, still needs equation-by-equation tests.
 - **Actual capacity:** `arithmetic::supplier_capacity` appears algebraically structured to implement the 2008 mean-reverting random walk with nominal capacity 550. The draw source/distribution and initialization must still be compared; matching the scalar equation does not prove matching original random streams.
 - **Reputation:** current code has the expected state variables and source-count-dependent acceptable ratios, but the denominator in `game.rs::reputation_ppm` applies the acceptable ratio only to accumulated offers, not to the initial endowment and daily recovery. That differs from `min(apr, purchased/offered)/apr` when those baseline quantities are included. Its offer exposure also uses 20% of the original RFQ quantity rather than the reserve-price-adjusted `q'` described by the specification. The isolated helper implements the ratio formula; engine state/exposure integration remains to be done.
 - **Terminal settlement:** current research-only terminal factor retains the historical down payment rather than refunding it; standard 2026 behavior refunds pro rata. The 2008 spec says late outstanding orders are shipped partially on the final day and billed. This appears closer to the historical factor, but exact allocation/order priority still needs checking.
 
-This correction supersedes broader wording in the initial audit wherever it implied that all future-capacity planning was absent or wholly different.
+This correction supersedes broader wording in the initial audit wherever it implied that all future-capacity planning was absent or wholly different. The 2026 supplier pricing and weighted-allocation code paths have since been removed; see [ENGINE-RESET-TAC-SCM-08.md](ENGINE-RESET-TAC-SCM-08.md).
 
 ## 2. Equations transcribed from the 2008 specification
 
