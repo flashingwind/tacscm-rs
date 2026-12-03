@@ -208,12 +208,12 @@ mod tests {
             1_000_000
         );
         assert_eq!(
-            reputation_ppm(0, 2_000, 2_000, 100, 0, 450_000).unwrap(),
-            500_000
+            reputation_ppm(0, 6_000, 2_000, 100, 0, 450_000).unwrap(),
+            555_555
         );
         assert_eq!(
-            reputation_ppm(0, 2_000, 2_000, 100, 10, 450_000).unwrap(),
-            523_809
+            reputation_ppm(0, 6_000, 2_000, 100, 10, 450_000).unwrap(),
+            740_740
         );
     }
 }
