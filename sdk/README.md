@@ -1,6 +1,6 @@
 # SDK
 
-The Python SDK for TAC SCM 2026 agents, the protocol specification and a
+The Python SDK for TAC SCM-08 agents, the protocol specification and a
 template agent.
 
 | Path | Contents |
@@ -9,11 +9,11 @@ template agent.
 | `tac_scm_baselines/` | three transparent baseline policies (random, heuristic, rolling-horizon optimizer), as examples and opponents |
 | `template/my_agent.py` | a minimal agent that plays legally, to start from |
 | `PROTOCOL.md` | the stdio protocol, for an agent in any language |
-| `schema/contracts-v0.4.0.cddl` | the closed schema of every message and event |
+| `schema/contracts-v0.5.0.cddl` | the closed schema of every message and event |
 | `tests/` | SDK checks (`python -m pytest sdk/tests`) |
 
-The SDK speaks `tac-scm-message/2`, the message schema of engine 0.5.1, under both
-profiles; it needs Python 3.11 or later.
+The SDK speaks `tac-scm-message/3` version `[3, 0, 0]` for the fixed
+`tac-scm-08` profile; it needs Python 3.11 or later.
 
 ## Install
 
@@ -68,13 +68,17 @@ Things worth knowing:
 
 ## Changes from earlier SDK versions
 
-This SDK is the one the house agents were built against (`tac-scm-message/2`
-records), published as source. Relative to its predecessor: the schema id and
-version are `tac-scm-message/2` `[2, 0, 0]`; inventory items, schedule
-results, supplier offers (`valid_day`, `reputation_exposure`), supplier
-orders (`down_payment`), deliveries (`delivery_id`), reputations
-(`reputation_id`, `component_id`), customer orders (`delivery_day`) and
-settlements (`settlement_id`, `penalty_count`) carry their message/2 fields;
-the read limit for frames from the runner is 32 MiB instead of 2 MiB; and the
-supplier RFQ limit is checked per supplier-component pair, as the draft3
-rules state.
+This SDK is the one the house agents are built against
+(`tac-scm-message/3` records), published as source. Relative to its
+predecessor, the schema id and version are `tac-scm-message/3`
+`[3, 0, 0]`. Supplier reputation records now represent one supplier-agent
+relationship (`reputation_id`, `supplier_id`, `agent_id`) shared across
+that supplier's component lines; they no longer carry `component_id`.
+Authoritative state stores supplier reputations separately from supplier
+component-line state. Inventory items, schedule results, supplier offers
+(`valid_day`, `reputation_exposure`), supplier orders (`down_payment`),
+deliveries (`delivery_id`), customer orders (`delivery_day`) and
+settlements (`settlement_id`, `penalty_count`) retain their existing
+message fields. The read limit for frames from the runner is 32 MiB instead
+of 2 MiB. The supplier RFQ limit is five per supplier/component/day, including
+zero-quantity probes, under the TAC SCM-08 rules.
