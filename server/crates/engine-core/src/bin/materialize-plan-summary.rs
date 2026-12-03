@@ -4,9 +4,9 @@ use tac_scm_engine_core::crypto::{hex, sha256};
 use tac_scm_engine_core::game::GamePlan;
 
 fn main() {
-    let root = std::env::args().nth(1).unwrap_or_else(|| {
-        panic!("usage: materialize-plan-summary ROOT_SEED_HEX")
-    });
+    let root = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| panic!("usage: materialize-plan-summary ROOT_SEED_HEX"));
     let seed = parse_digest(&root);
     let plan = GamePlan::materialize(seed).expect("valid TAC SCM-08 game plan");
     println!(
