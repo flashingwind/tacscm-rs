@@ -6838,7 +6838,9 @@ mod tests {
         assert_eq!(rejected.len(), 1);
         assert_eq!(rejected[0].command_id, "rfq-command-5");
         assert_eq!(rejected[0].code, "cardinality");
-        let accepted_offers = engine.supplier_lines.iter()
+        let accepted_offers = engine
+            .supplier_lines
+            .iter()
             .flat_map(|line| line.offers.iter())
             .filter(|offer| offer.agent_id == day0[0].agent_id && offer.valid_day == 1)
             .count();
