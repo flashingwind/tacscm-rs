@@ -1,4 +1,4 @@
-//! Local six-process runner for the TAC SCM 2026 reference transport.
+//! Local six-process runner for the TAC SCM-08 reproduction engine.
 //!
 //! The runner is deliberately outside the authoritative engine. Wall-clock
 //! outcomes are reduced to accepted actions or declared defaults before the
@@ -25,10 +25,7 @@ use tac_scm_engine_core::game::{
     Observation, PRODUCTS, ProductionLine, SupplierOrderCommand, SupplierRfqCommand,
 };
 use tac_scm_engine_core::historical::HistoricalProfile;
-use tac_scm_engine_core::{
-    DRAFT3_ENGINE_SEMANTIC_ID, DRAFT3_PROFILE_ID, ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID,
-    EVENT_SCHEMA_ID, PROFILE_ID,
-};
+use tac_scm_engine_core::{ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID};
 
 pub const TRANSPORT_ID: &str = "tac-scm-framed-cbor-stdio/1";
 pub const MESSAGE_SCHEMA_ID: &str = "tac-scm-message/2";
@@ -1760,12 +1757,12 @@ pub fn identity_document() -> Result<String, RunnerError> {
             "\"event_delivery_default\":\"off\",",
             "\"message_schema_id\":\"{}\",",
             "\"profile_id\":\"{}\",",
-            "\"profile_selection\":\"TAC_SCM_PROFILE\",",
+            "\"profile_selection\":\"fixed\",",
             "\"remote_session_protocol\":\"tac-scm-session/1\",",
             "\"run_evidence_contract\":\"tac-scm-run-evidence/1\",",
             "\"runner_cargo_version\":\"{}\",",
             "\"runner_executable_sha256\":\"{}\",",
-            "\"selectable_profiles\":{{\"{}\":\"{}\",\"{}\":\"{}\"}}}}\n"
+            "\"selectable_profiles\":[\"{}\"]}}\\n"
         ),
         ENGINE_PACKAGE_VERSION,
         ENGINE_SEMANTIC_ID,
@@ -1776,22 +1773,16 @@ pub fn identity_document() -> Result<String, RunnerError> {
         env!("CARGO_PKG_VERSION"),
         hex(&runner_identity()?),
         PROFILE_ID,
-        ENGINE_SEMANTIC_ID,
-        DRAFT3_PROFILE_ID,
-        DRAFT3_ENGINE_SEMANTIC_ID,
     ))
 }
 
-/// The normative profile for plans that `one`, `batch`, `planned`, and
-/// `serve` materialize. `TAC_SCM_PROFILE` selects it explicitly and is frozen
-/// into every plan through its profile id; unset means the default draft 2.
+/// The runner materializes only the fixed TAC SCM-08 profile. The environment
+/// variable is accepted solely as an explicit assertion of that same profile.
 fn engine_plan_from_environment(root_seed: [u8; 32]) -> Result<GamePlan, RunnerError> {
     match std::env::var("TAC_SCM_PROFILE") {
         Err(std::env::VarError::NotPresent) => Ok(GamePlan::materialize(root_seed)?),
-        Ok(profile) if profile == PROFILE_ID || profile == DRAFT3_PROFILE_ID => {
-            Ok(GamePlan::materialize_profile(root_seed, &profile)?)
-        }
-        _ => Err(RunnerError::Plan("profile environment")),
+        Ok(profile) if profile == PROFILE_ID => Ok(GamePlan::materialize(root_seed)?),
+        _ => Err(RunnerError::Plan("only tac-scm-08 is supported")),
     }
 }
 
@@ -3082,7 +3073,6 @@ pub fn cli(arguments: &[String]) -> Result<(), RunnerError> {
         Some("serve") => run_cli_remote(arguments),
         Some("one") => run_cli_games(arguments, 1),
         Some("planned") => run_cli_planned(arguments),
-        Some("planned-research") => run_cli_planned_research(arguments),
         Some("batch") => {
             let count = arguments
                 .get(2)
@@ -3092,7 +3082,7 @@ pub fn cli(arguments: &[String]) -> Result<(), RunnerError> {
             run_cli_games(arguments, count)
         }
         _ => Err(RunnerError::Plan(
-            "usage: tac-scm-game-runner identity | serve BIND OUTPUT ROOT_SEED_HEX | one OUTPUT AGENT... | batch OUTPUT COUNT AGENT... | planned OUTPUT ROOT_SEED_HEX CAMPAIGN_ID CAMPAIGN_SHA256 BLOCK CONTEXT ROTATION ORDINAL AGENT... | planned-research OUTPUT ROOT_SEED_HEX PROFILE_ID CAMPAIGN_ID CAMPAIGN_SHA256 BLOCK CONTEXT ROTATION ORDINAL AGENT...",
+            "usage: tac-scm-game-runner identity | serve BIND OUTPUT ROOT_SEED_HEX | one OUTPUT AGENT... | batch OUTPUT COUNT AGENT... | planned OUTPUT ROOT_SEED_HEX CAMPAIGN_ID CAMPAIGN_SHA256 BLOCK CONTEXT ROTATION ORDINAL AGENT...",
         )),
     }
 }
@@ -3203,56 +3193,6 @@ fn run_cli_planned(arguments: &[String]) -> Result<(), RunnerError> {
     }
 }
 
-fn run_cli_planned_research(arguments: &[String]) -> Result<(), RunnerError> {
-    let output = PathBuf::from(arguments.get(1).ok_or(RunnerError::Plan("output"))?);
-    let root_seed = parse_hex_digest(arguments.get(2).ok_or(RunnerError::Plan("root seed"))?)?;
-    let profile = HistoricalProfile::from_id(
-        arguments
-            .get(3)
-            .ok_or(RunnerError::Plan("research profile id"))?,
-    )
-    .ok_or(RunnerError::Plan("research profile id"))?;
-    let campaign_id = arguments.get(4).ok_or(RunnerError::Plan("campaign id"))?;
-    let campaign_manifest_sha256 = parse_hex_digest(
-        arguments
-            .get(5)
-            .ok_or(RunnerError::Plan("campaign manifest"))?,
-    )?;
-    let block_index = parse_cli_number(arguments.get(6), "block index")?;
-    let context_id = arguments.get(7).ok_or(RunnerError::Plan("context id"))?;
-    let seat_rotation = u32::try_from(parse_cli_number(arguments.get(8), "seat rotation")?)
-        .map_err(|_| RunnerError::Plan("seat rotation"))?;
-    if seat_rotation >= 6 {
-        return Err(RunnerError::Plan("seat rotation"));
-    }
-    let schedule_ordinal = parse_cli_number(arguments.get(9), "schedule ordinal")?;
-    let paths = arguments.get(10..).ok_or(RunnerError::Plan("agents"))?;
-    if paths.len() != 6 {
-        return Err(RunnerError::Plan("exactly six agent executables required"));
-    }
-    let agents = inspect_campaign_agent_specs(paths, campaign_id, block_index)?;
-    let plan = FrozenGamePlan::freeze_scheduled(
-        GamePlan::materialize_research(root_seed, profile)?,
-        agents,
-        operational_policy_from_environment()?,
-        campaign_id,
-        campaign_manifest_sha256,
-        schedule_ordinal,
-        block_index,
-        context_id,
-        seat_rotation,
-    )?;
-    if output.join("identities.txt").is_file() {
-        return Ok(());
-    }
-    let evidence = evidence_policy_from_environment()?;
-    let result = run_game_with_evidence(&plan, evidence)?;
-    if evidence == EvidencePolicy::FULL {
-        result.write_to(&plan, &output)
-    } else {
-        result.write_summary_to(&plan, &output)
-    }
-}
 
 fn parse_cli_number(value: Option<&String>, field: &'static str) -> Result<u64, RunnerError> {
     value
