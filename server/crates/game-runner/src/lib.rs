@@ -30,6 +30,7 @@ use tac_scm_engine_core::{
 
 pub const TRANSPORT_ID: &str = "tac-scm-framed-cbor-stdio/1";
 pub const MESSAGE_SCHEMA_ID: &str = "tac-scm-message/3";
+const MESSAGE_SCHEMA_VERSION: [u64; 3] = [3, 0, 0];
 pub const PLAN_SCHEMA_ID: &str = "tac-scm-runner-plan/1";
 pub const AUDIT_SCHEMA_ID: &str = "tac-scm-protocol-audit/1";
 pub const MAX_FRAME_BYTES: usize = 2 * 1024 * 1024;
@@ -2291,6 +2292,10 @@ fn game_finished_message(
 }
 
 #[allow(clippy::too_many_arguments)]
+fn message_schema_version_value() -> Value {
+    Value::Array(MESSAGE_SCHEMA_VERSION.into_iter().map(Value::U64).collect())
+}
+
 fn envelope(
     game_id: &str,
     message_id: &str,
@@ -2307,7 +2312,7 @@ fn envelope(
         ("schema_id".into(), Value::Text(MESSAGE_SCHEMA_ID.into())),
         (
             "schema_version".into(),
-            Value::Array(vec![Value::U64(2), Value::U64(0), Value::U64(0)]),
+            message_schema_version_value(),
         ),
         ("game_id".into(), Value::Text(game_id.into())),
         ("message_id".into(), Value::Text(message_id.into())),
@@ -2352,7 +2357,7 @@ fn parse_action_message(
     )?;
     expect_text(message, "schema_id", MESSAGE_SCHEMA_ID)?;
     if get(message, "schema_version")?
-        != &Value::Array(vec![Value::U64(2), Value::U64(0), Value::U64(0)])
+        != &message_schema_version_value()
     {
         return Err("schema-version".into());
     }
@@ -3344,14 +3349,84 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{
-        AgentArtifact, FrozenGamePlan, OperationalPolicy, bootstrap_message,
-        check_action_structure, decode_canonical, fixture_structural_violation, receipt_ordinal,
-        runner_identity_from, semantic_configuration, valid_engine_id,
+        AgentArtifact, FrozenGamePlan, OperationalPolicy, bootstrap_message, decode_canonical,
+        envelope, fixture_structural_violation, message_schema_version_value,
+        parse_action_message, receipt_ordinal, runner_identity_from, semantic_configuration,
+        valid_engine_id, check_action_structure,
     };
     use tac_scm_engine_core::cbor::Value;
     use tac_scm_engine_core::game::{
         ActionInput, DefaultCause, GameActionSet, GameEngine, GamePlan,
     };
+
+    fn message_schema_version(message: &Value) -> &Value {
+        let Value::Map(entries) = message else {
+            panic!("message must be a map");
+        };
+        entries
+            .iter()
+            .find_map(|(key, value)| (key == "schema_version").then_some(value))
+            .expect("message schema version")
+    }
+
+    #[test]
+    fn runner_messages_use_sdk_schema_v3_in_both_directions() {
+        let engine_plan = GamePlan::materialize([0x35; 32]).unwrap();
+        let mut engine = GameEngine::new(engine_plan.clone()).unwrap();
+        let observation = engine.open_day().unwrap()[0].clone();
+        let agents = std::array::from_fn(|slot| AgentArtifact {
+            agent_id: engine_plan.participants[slot].clone(),
+            executable: PathBuf::from("unused-test-artifact"),
+            arguments: Vec::new(),
+            sha256: [u8::try_from(slot).unwrap(); 32],
+            byte_length: 0,
+        });
+        let plan = FrozenGamePlan::freeze(
+            engine_plan,
+            agents,
+            OperationalPolicy::default(),
+            "tac-scm-08-message-schema-test",
+            0,
+        )
+        .unwrap();
+
+        let bootstrap = bootstrap_message(&plan, 0);
+        assert_eq!(
+            message_schema_version(&bootstrap),
+            &message_schema_version_value()
+        );
+
+        let action = GameActionSet::empty(
+            &observation.agent_id,
+            &observation.id,
+            observation.day,
+            1,
+        )
+        .value();
+        let action_message = envelope(
+            &plan.game_definition_id,
+            &format!("message/{}/0/1", observation.agent_id),
+            "manufacturer",
+            &observation.agent_id,
+            "runner",
+            Some(observation.day),
+            "action-window",
+            1,
+            action,
+        );
+        assert_eq!(
+            message_schema_version(&action_message),
+            &message_schema_version_value()
+        );
+        assert!(
+            parse_action_message(
+                &action_message.encode(),
+                &plan.game_definition_id,
+                &observation,
+            )
+            .is_ok()
+        );
+    }
 
     #[test]
     fn decoder_accepts_only_canonical_closed_values() {
