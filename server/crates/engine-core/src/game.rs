@@ -652,7 +652,6 @@ struct SupplierLine {
     next_ordinal: u64,
     orders: Vec<SupplierOrder>,
     offers: Vec<SupplierOffer>,
-    reputations: BTreeMap<String, Reputation>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -708,7 +707,6 @@ pub struct SupplierDelivery {
 pub struct SupplierReputation {
     pub id: String,
     pub supplier_id: String,
-    pub component_id: String,
     pub agent_id: String,
     pub offered: u64,
     pub purchased: u64,
@@ -1145,6 +1143,7 @@ pub struct GameEngine {
     streams: NamedStreams,
     pub agents: Vec<AgentState>,
     supplier_lines: Vec<SupplierLine>,
+    supplier_reputations: BTreeMap<(String, String), Reputation>,
     segments: Vec<Segment>,
     customer_rfqs: Vec<CustomerRfq>,
     customer_bids: Vec<(u32, String, CustomerOffer)>,
@@ -1251,25 +1250,24 @@ impl GameEngine {
                     next_ordinal: 0,
                     orders: Vec::new(),
                     offers: Vec::new(),
-                    reputations: plan
-                        .participants
-                        .iter()
-                        .map(|id| {
-                            (
-                                id.clone(),
-                                Reputation {
-                                    offered: 0,
-                                    purchased: 0,
-                                },
-                            )
-                        })
-                        .collect(),
                 });
             }
         }
         supplier_lines.sort_by(|a, b| {
             (&a.supplier_id, &a.component_id).cmp(&(&b.supplier_id, &b.component_id))
         });
+        let mut supplier_reputations = BTreeMap::new();
+        for supplier_id in supplier_ids() {
+            for agent_id in &plan.participants {
+                supplier_reputations.insert(
+                    (supplier_id.clone(), agent_id.clone()),
+                    Reputation {
+                        offered: 0,
+                        purchased: 0,
+                    },
+                );
+            }
+        }
         let capacity_market = supplier_lines
             .iter()
             .map(|line| {
@@ -1312,6 +1310,7 @@ impl GameEngine {
             streams,
             agents,
             supplier_lines,
+            supplier_reputations,
             segments,
             customer_rfqs: Vec::new(),
             customer_bids: Vec::new(),
@@ -1698,28 +1697,25 @@ impl GameEngine {
 
     fn emit_initial_entities(&mut self) -> Result<(), GameError> {
         let mut reputations = Vec::new();
-        for line_index in 0..self.supplier_lines.len() {
-            let supplier_id = self.supplier_lines[line_index].supplier_id.clone();
-            let component_id = self.supplier_lines[line_index].component_id.clone();
+        for supplier_id in supplier_ids() {
+            let line_index = self
+                .supplier_lines
+                .iter()
+                .position(|line| line.supplier_id == supplier_id)
+                .expect("registered supplier id");
             for agent in &self.agents {
-                let raw = &self.supplier_lines[line_index].reputations[&agent.id];
-                reputations.push((
-                    line_index,
-                    supplier_id.clone(),
-                    component_id.clone(),
-                    SupplierReputation {
-                        id: reputation_id(&supplier_id, &component_id, &agent.id),
-                        supplier_id: supplier_id.clone(),
-                        component_id: component_id.clone(),
-                        agent_id: agent.id.clone(),
-                        offered: raw.offered,
-                        purchased: raw.purchased,
-                        reputation_ppm: self.reputation_ppm(line_index, &agent.id),
-                    },
-                ));
+                let raw = &self.supplier_reputations[&(supplier_id.clone(), agent.id.clone())];
+                reputations.push(SupplierReputation {
+                    id: reputation_id(&supplier_id, &agent.id),
+                    supplier_id: supplier_id.clone(),
+                    agent_id: agent.id.clone(),
+                    offered: raw.offered,
+                    purchased: raw.purchased,
+                    reputation_ppm: self.reputation_ppm(line_index, &agent.id),
+                });
             }
         }
-        for (_, _, _, reputation) in reputations {
+        for reputation in reputations {
             self.entity_event(
                 "setup",
                 "supplier-reputation",
@@ -3509,20 +3505,19 @@ impl GameEngine {
                 .filter(|order| order.agent_id == self.agents[agent].id)
                 .cloned()
                 .collect();
-            let supplier_reputations = self
-                .supplier_lines
-                .iter()
-                .enumerate()
-                .map(|(line_index, line)| {
-                    let reputation = &line.reputations[&self.agents[agent].id];
+            let supplier_reputations = supplier_ids()
+                .into_iter()
+                .map(|supplier_id| {
+                    let line_index = self
+                        .supplier_lines
+                        .iter()
+                        .position(|line| line.supplier_id == supplier_id)
+                        .expect("registered supplier id");
+                    let reputation = &self.supplier_reputations
+                        [&(supplier_id.clone(), self.agents[agent].id.clone())];
                     SupplierReputation {
-                        id: reputation_id(
-                            &line.supplier_id,
-                            &line.component_id,
-                            &self.agents[agent].id,
-                        ),
-                        supplier_id: line.supplier_id.clone(),
-                        component_id: line.component_id.clone(),
+                        id: reputation_id(&supplier_id, &self.agents[agent].id),
+                        supplier_id,
                         agent_id: self.agents[agent].id.clone(),
                         offered: reputation.offered,
                         purchased: reputation.purchased,
@@ -4167,7 +4162,7 @@ impl GameEngine {
     }
 
     fn expire_supplier_offers(&mut self) -> Result<(), GameError> {
-        let mut changes = Vec::new();
+        let mut changes: BTreeMap<(String, String), (u64, u64)> = BTreeMap::new();
         let mut removed_offers = Vec::new();
         for line in &mut self.supplier_lines {
             let mut groups: BTreeMap<(String, String), Vec<SupplierOffer>> = BTreeMap::new();
@@ -4195,16 +4190,11 @@ impl GameEngine {
                 {
                     exposure = exposure.max(quantity);
                 }
-                let reputation = line.reputations.get_mut(&agent_id).unwrap();
-                reputation.offered += u64::from(exposure);
-                reputation.purchased += u64::from(purchased);
-                changes.push((
-                    line.supplier_id.clone(),
-                    line.component_id.clone(),
-                    agent_id,
-                    reputation.offered,
-                    reputation.purchased,
-                ));
+                let delta = changes
+                    .entry((line.supplier_id.clone(), agent_id))
+                    .or_insert((0, 0));
+                delta.0 += u64::from(exposure);
+                delta.1 += u64::from(purchased);
             }
             removed_offers.extend(
                 line.offers
@@ -4255,18 +4245,24 @@ impl GameEngine {
                 .supplier_rfqs
                 .retain(|rfq| live_rfq_ids.contains(&rfq.id));
         }
-        for (supplier_id, component_id, agent_id, offered, purchased) in changes {
+        for ((supplier_id, agent_id), (offered_delta, purchased_delta)) in changes {
+            let (offered, purchased) = {
+                let reputation = self
+                    .supplier_reputations
+                    .get_mut(&(supplier_id.clone(), agent_id.clone()))
+                    .expect("registered supplier-agent reputation");
+                reputation.offered += offered_delta;
+                reputation.purchased += purchased_delta;
+                (reputation.offered, reputation.purchased)
+            };
             let line = self
                 .supplier_lines
                 .iter()
-                .position(|line| {
-                    line.supplier_id == supplier_id && line.component_id == component_id
-                })
-                .unwrap();
+                .position(|line| line.supplier_id == supplier_id)
+                .expect("registered supplier id");
             let value = SupplierReputation {
-                id: reputation_id(&supplier_id, &component_id, &agent_id),
-                supplier_id: supplier_id.clone(),
-                component_id: component_id.clone(),
+                id: reputation_id(&supplier_id, &agent_id),
+                supplier_id,
                 agent_id: agent_id.clone(),
                 offered,
                 purchased,
@@ -4566,7 +4562,8 @@ impl GameEngine {
     }
 
     fn reputation_ppm(&self, line: usize, agent: &str) -> u32 {
-        let reputation = &self.supplier_lines[line].reputations[agent];
+        let supplier_id = &self.supplier_lines[line].supplier_id;
+        let reputation = &self.supplier_reputations[&(supplier_id.clone(), agent.to_owned())];
         let acceptable_ratio_ppm = if COMPONENTS
             .iter()
             .find(|component| component.id == self.supplier_lines[line].component_id)
@@ -5118,8 +5115,7 @@ impl GameEngine {
         let suppliers = self
             .supplier_lines
             .iter()
-            .enumerate()
-            .map(|(line_index, line)| {
+            .map(|line| {
                 let mut pending_rfqs = self
                     .agents
                     .iter()
@@ -5172,33 +5168,29 @@ impl GameEngine {
                         "pending_offers".into(),
                         Value::Array(line.offers.iter().map(supplier_offer_value).collect()),
                     ),
-                    (
-                        "reputations".into(),
-                        Value::Array(
-                            self.agents
-                                .iter()
-                                .map(|agent| {
-                                    let reputation = &line.reputations[&agent.id];
-                                    supplier_reputation_value(&SupplierReputation {
-                                        id: reputation_id(
-                                            &line.supplier_id,
-                                            &line.component_id,
-                                            &agent.id,
-                                        ),
-                                        supplier_id: line.supplier_id.clone(),
-                                        component_id: line.component_id.clone(),
-                                        agent_id: agent.id.clone(),
-                                        offered: reputation.offered,
-                                        purchased: reputation.purchased,
-                                        reputation_ppm: self.reputation_ppm(line_index, &agent.id),
-                                    })
-                                })
-                                .collect(),
-                        ),
-                    ),
                 ])
             })
             .collect();
+        let mut supplier_reputations = Vec::new();
+        for supplier_id in supplier_ids() {
+            let line_index = self
+                .supplier_lines
+                .iter()
+                .position(|line| line.supplier_id == supplier_id)
+                .expect("registered supplier id");
+            for agent in &self.agents {
+                let reputation =
+                    &self.supplier_reputations[&(supplier_id.clone(), agent.id.clone())];
+                supplier_reputations.push(supplier_reputation_value(&SupplierReputation {
+                    id: reputation_id(&supplier_id, &agent.id),
+                    supplier_id: supplier_id.clone(),
+                    agent_id: agent.id.clone(),
+                    offered: reputation.offered,
+                    purchased: reputation.purchased,
+                    reputation_ppm: self.reputation_ppm(line_index, &agent.id),
+                }));
+            }
+        }
         let customer_orders = self
             .agents
             .iter()
@@ -5248,6 +5240,10 @@ impl GameEngine {
             ("phase".into(), Value::Text(phase.into())),
             ("agents".into(), Value::Array(agents)),
             ("supplier_lines".into(), Value::Array(suppliers)),
+            (
+                "supplier_reputations".into(),
+                Value::Array(supplier_reputations),
+            ),
             (
                 "customer".into(),
                 Value::Map(vec![
@@ -5870,13 +5866,30 @@ fn supplier_line_state_id(supplier_id: &str, component_id: &str) -> String {
     )
 }
 
-fn reputation_id(supplier_id: &str, component_id: &str, agent_id: &str) -> String {
+fn reputation_id(supplier_id: &str, agent_id: &str) -> String {
     let agent = AGENT_IDS
         .iter()
         .position(|candidate| *candidate == agent_id)
         .expect("registered agent id");
-    let ordinal = supplier_line_ordinal(supplier_id, component_id) * AGENT_IDS.len() + agent;
+    let ordinal = supplier_ordinal(supplier_id) * AGENT_IDS.len() + agent;
     format!("supplier-reputation/0/setup/{ordinal}")
+}
+
+fn supplier_ids() -> Vec<String> {
+    COMPONENTS
+        .iter()
+        .flat_map(|component| component.suppliers.iter().copied())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+}
+
+fn supplier_ordinal(supplier_id: &str) -> usize {
+    supplier_ids()
+        .iter()
+        .position(|candidate| candidate == supplier_id)
+        .expect("registered supplier id")
 }
 
 fn supplier_rfq_id(agent_id: &str, supplier_id: &str, client_rfq_id: &str) -> String {
@@ -6149,10 +6162,6 @@ fn supplier_order_value(order: &SupplierOrder, supplier_id: &str) -> Value {
 fn supplier_reputation_value(reputation: &SupplierReputation) -> Value {
     Value::Map(vec![
         ("reputation_id".into(), Value::Text(reputation.id.clone())),
-        (
-            "component_id".into(),
-            Value::Text(reputation.component_id.clone()),
-        ),
         (
             "supplier_id".into(),
             Value::Text(reputation.supplier_id.clone()),
@@ -8101,8 +8110,44 @@ mod tests {
         assert_eq!(day1[0].default_history, vec![(0, DefaultCause::Timeout)]);
         assert_eq!(
             day1[0].supplier_reputations.len(),
-            engine.supplier_lines.len()
+            supplier_ids().len()
         );
+    }
+
+    #[test]
+    fn supplier_reputation_is_shared_across_component_lines() {
+        let mut engine = GameEngine::new(plan()).unwrap();
+        let agent_id = engine.agents[0].id.clone();
+        let line_indices = engine
+            .supplier_lines
+            .iter()
+            .enumerate()
+            .filter(|(_, line)| line.supplier_id == "pintel")
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>();
+        assert_eq!(line_indices.len(), 2);
+
+        let reputation = engine
+            .supplier_reputations
+            .get_mut(&("pintel".into(), agent_id.clone()))
+            .unwrap();
+        reputation.offered = 1_000;
+        reputation.purchased = 750;
+
+        assert_eq!(
+            engine.reputation_ppm(line_indices[0], &agent_id),
+            engine.reputation_ppm(line_indices[1], &agent_id)
+        );
+
+        let observations = engine.open_day().unwrap();
+        let records = observations[0]
+            .supplier_reputations
+            .iter()
+            .filter(|reputation| reputation.supplier_id == "pintel")
+            .collect::<Vec<_>>();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].offered, 1_000);
+        assert_eq!(records[0].purchased, 750);
     }
 
     #[test]
