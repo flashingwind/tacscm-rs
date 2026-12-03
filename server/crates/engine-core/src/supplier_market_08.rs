@@ -1,10 +1,11 @@
 //! TAC SCM-08 supplier-market primitives transcribed from CMU-ISR-08-117.
 //!
 //! The fixed TAC SCM-08 runtime uses these primitives for capacity planning
-//! and normalized reputation. The module contains only equations whose
-//! structure is sufficiently clear in the published 2008 specification. It
-//! does not yet implement tier-wise RFQ price optimization, conflict-set
-//! detection/iteration, or the supplier's full daily shipment queue.
+//! and normalized reputation. Price availability (Equations 11-14) and the
+//! unit-price equation are implemented as isolated, tested primitives. The
+//! module does not yet implement tier-wise RFQ price optimization,
+//! conflict-set detection/iteration, or the supplier's full daily shipment
+//! queue.
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
 /// Capacity values use milli-units to retain fractional expected capacity
@@ -15,6 +16,7 @@ pub const CAPACITY_SCALE: u128 = 1_000;
 pub enum SupplierMarket08Error {
     Arithmetic(ArithmeticError),
     InvalidHorizon,
+    InvalidPriceParameters,
     InvalidReputation,
     Overflow,
 }
@@ -87,6 +89,126 @@ pub fn free_capacity(
     willing
         .checked_sub(committed)
         .ok_or(SupplierMarket08Error::Overflow)
+}
+
+/// Equations (11)-(14): pricing availability using current actual capacity.
+///
+/// The slices are indexed by production lead time: index 0 is j=1, the first
+/// future production day. RFQ quantities are the current day's offers under
+/// consideration for the applicable reputation tier; commitments are
+/// existing unsatisfied orders. Unlike Equation (7), this calculation uses
+/// actual capacity and applies inventory only to existing commitments.
+pub fn price_available_capacity(
+    actual_capacity: u32,
+    inventory: u64,
+    rfq_by_lead: &[u64],
+    committed_by_lead: &[u64],
+    lead_time: usize,
+) -> Result<i64, SupplierMarket08Error> {
+    if actual_capacity == 0 || lead_time == 0 {
+        return Err(SupplierMarket08Error::InvalidPriceParameters);
+    }
+    if rfq_by_lead.len() != committed_by_lead.len() || lead_time > rfq_by_lead.len() {
+        return Err(SupplierMarket08Error::InvalidHorizon);
+    }
+
+    let actual = i128::from(actual_capacity);
+    let lead = i128::try_from(lead_time).map_err(|_| SupplierMarket08Error::Overflow)?;
+    let rfq_prior = rfq_by_lead[..lead_time].iter().try_fold(0_i128, |sum, value| {
+        sum.checked_add(i128::from(*value))
+            .ok_or(SupplierMarket08Error::Overflow)
+    })?;
+    let committed_prior =
+        committed_by_lead[..lead_time]
+            .iter()
+            .try_fold(0_i128, |sum, value| {
+                sum.checked_add(i128::from(*value))
+                    .ok_or(SupplierMarket08Error::Overflow)
+            })?;
+    let inventory = i128::from(inventory);
+    let prior_inventory_balance = inventory
+        .checked_sub(committed_prior)
+        .ok_or(SupplierMarket08Error::Overflow)?;
+    let prior = lead
+        .checked_mul(actual)
+        .and_then(|value| value.checked_sub(rfq_prior))
+        .and_then(|value| value.checked_add(prior_inventory_balance.min(0)))
+        .ok_or(SupplierMarket08Error::Overflow)?;
+    let inventory_after_prior = prior_inventory_balance.max(0);
+
+    let mut post = 0_i128;
+    let mut rfq_future = 0_i128;
+    let mut committed_future = 0_i128;
+    for index in lead_time..rfq_by_lead.len() {
+        rfq_future = rfq_future
+            .checked_add(i128::from(rfq_by_lead[index]))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        committed_future = committed_future
+            .checked_add(i128::from(committed_by_lead[index]))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let future_days =
+            i128::try_from(index + 1 - lead_time).map_err(|_| SupplierMarket08Error::Overflow)?;
+        let future_inventory_balance = inventory_after_prior
+            .checked_sub(committed_future)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let candidate = future_days
+            .checked_mul(actual)
+            .and_then(|value| value.checked_sub(rfq_future))
+            .and_then(|value| value.checked_add(future_inventory_balance.min(0)))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        post = post.min(candidate);
+    }
+
+    let available = prior
+        .checked_add(post)
+        .ok_or(SupplierMarket08Error::Overflow)?;
+    i64::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)
+}
+
+/// Equation (10): component offer price from pricing availability.
+///
+/// The availability is the signed result of price_available_capacity and
+/// discount_ppb is the discount factor in parts per billion.
+pub fn offer_price(
+    base_microcredits: i64,
+    discount_ppb: u32,
+    available_capacity: i64,
+    lead_time: u32,
+    actual_capacity: u32,
+) -> Result<i64, SupplierMarket08Error> {
+    if base_microcredits < 0
+        || discount_ppb > 1_000_000_000
+        || lead_time == 0
+        || actual_capacity == 0
+    {
+        return Err(SupplierMarket08Error::InvalidPriceParameters);
+    }
+    let denominator = u128::from(lead_time)
+        .checked_mul(u128::from(actual_capacity))
+        .ok_or(SupplierMarket08Error::Overflow)?;
+    let denominator_signed =
+        i128::try_from(denominator).map_err(|_| SupplierMarket08Error::Overflow)?;
+    let numerator = denominator_signed
+        .checked_mul(1_000_000_000)
+        .and_then(|value| {
+            value.checked_sub(i128::from(discount_ppb) * i128::from(available_capacity))
+        })
+        .ok_or(SupplierMarket08Error::Overflow)?;
+    if numerator < 0 {
+        return Err(SupplierMarket08Error::InvalidPriceParameters);
+    }
+    let factor_ppb = round_half_even(
+        u128::try_from(numerator).map_err(|_| SupplierMarket08Error::Overflow)?,
+        denominator,
+    )?;
+    let price = round_half_even(
+        u128::try_from(base_microcredits)
+            .map_err(|_| SupplierMarket08Error::Overflow)?
+            .checked_mul(factor_ppb)
+            .ok_or(SupplierMarket08Error::Overflow)?,
+        1_000_000_000,
+    )?;
+    i64::try_from(price).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
 /// Equation (7), expressed for a zero-based lead-time index.
@@ -378,7 +500,8 @@ pub fn reputation_ppm(
 mod tests {
     use super::{
         PartialOfferRequest, allocate_conflict_set, available_capacity, earliest_complete_days,
-        expected_capacity, free_capacity, reputation_ppm, willing_capacity, willingness_factor_ppm,
+        expected_capacity, free_capacity, offer_price, price_available_capacity, reputation_ppm,
+        willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
@@ -409,6 +532,36 @@ mod tests {
         assert_eq!(available_capacity(0, &free, 1).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 2).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 3).unwrap(), 50_000);
+    }
+
+    #[test]
+    fn pricing_availability_uses_actual_capacity_and_future_commitments() {
+        assert_eq!(
+            price_available_capacity(100, 100, &[0, 0], &[0, 0], 1).unwrap(),
+            100
+        );
+        assert_eq!(
+            price_available_capacity(100, 100, &[0, 0], &[150, 0], 1).unwrap(),
+            50
+        );
+        assert_eq!(
+            price_available_capacity(100, 100, &[0, 150], &[0, 0], 1).unwrap(),
+            50
+        );
+        assert_eq!(
+            price_available_capacity(100, 100, &[0, 0], &[0, 250], 1).unwrap(),
+            50
+        );
+    }
+
+    #[test]
+    fn offer_price_matches_equation_ten_for_positive_and_negative_availability() {
+        let base = 100_000_000;
+        let discount = 500_000_000;
+        assert_eq!(offer_price(base, discount, 200, 1, 200).unwrap(), 50_000_000);
+        assert_eq!(offer_price(base, discount, 100, 1, 200).unwrap(), 75_000_000);
+        assert_eq!(offer_price(base, discount, 0, 1, 200).unwrap(), 100_000_000);
+        assert_eq!(offer_price(base, discount, -100, 1, 200).unwrap(), 125_000_000);
     }
 
     #[test]
