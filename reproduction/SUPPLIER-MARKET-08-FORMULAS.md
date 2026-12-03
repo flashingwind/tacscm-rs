@@ -2,8 +2,8 @@
 
 - Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
 - Public specification: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
-- Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`
-- Status: formula-level transcription from the public searchable copy and source inspection; PDF glyph verification and executable tests still pending
+- Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
+- Status: isolated 2008 helper module added for equations (4)–(9); no local build/test has been run, and PDF glyph verification remains pending
 
 ## 1. Corrections to the initial gap audit
 
@@ -142,13 +142,17 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 
 ## 3. Current code mapping
 
+A new isolated module, `server/crates/engine-core/src/supplier_market_08.rs`, now exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, and normalized reputation. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. The module is exported from `lib.rs` but is **not yet wired into `game.rs`**; this deliberately leaves the 2026 and research paths unchanged. Its unit tests cover the 99/1 recurrence, standard 20-day / 0.5% willingness schedule, suffix reservation in available capacity, and reputation normalization. These tests are authored but not executed in this environment.
+
+## 3. Current code mapping
+
 | 2008 rule | Current code | Preliminary disposition |
 |---|---|---|
 | Equation (3), actual capacity | `arithmetic.rs::supplier_capacity` | Likely same scalar transition; validate initialization and RNG draw mapping |
-| Equation (4), expected capacity | `game.rs::clear_supplier_rfqs`, expected recurrence | Same recurrence appears present; validate integer rounding |
-| Equation (5), willing capacity | `game.rs::clear_supplier_rfqs`, `h <= 20` then `(220-h)/200` | Algebraically equivalent for standard (T_{short}=20,z=0.005); validate horizon indexing |
-| Equations (6)–(7), commitments and available capacity | `game.rs::clear_supplier_rfqs`, `supply`, `committed`, `budgets`, `maximum_cumulative_quantity` | Related cumulative budget model; not yet proven equivalent to full equation (7) |
-| Equations (8)–(9), reputation | `game.rs::reputation_ppm`, `expire_supplier_offers` | Similar state variables and ratios; verify exposure and rounding semantics |
+| Equation (4), expected capacity | `game.rs::clear_supplier_rfqs`; new `supplier_market_08::expected_capacity` | Isolated 2008 helper added; compare exact indexing/rounding before engine integration |
+| Equation (5), willing capacity | `game.rs::clear_supplier_rfqs`; new `supplier_market_08::willing_capacity` | Isolated 2008 helper added with standard 20-day / 0.5% parameters; not wired in |
+| Equations (6)–(7), commitments and available capacity | new `supplier_market_08::free_capacity` and `available_capacity` | Isolated equation-level helpers added; commitment indexing still requires golden-vector verification |
+| Equations (8)–(9), reputation | `game.rs::reputation_ppm`; new `supplier_market_08::reputation_ppm` | Isolated normalized-ratio helper added; offer exposure and integration remain open |
 | Equations (10)–(14), price | `arithmetic.rs::supplier_posted_price`; `historical.rs::historical_supplier_price` | Neither is the 2008 formula |
 | Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
 | Equations (22)–(24), partial offers | `weighted_cumulative_allocation` or research sequential approximation | Not the specified conflict-set formula |
