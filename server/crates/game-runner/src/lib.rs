@@ -3529,6 +3529,4 @@ mod tests {
                 .any(|value| { value == b"contracts-draft1" })
         );
     }
-
-
 }
