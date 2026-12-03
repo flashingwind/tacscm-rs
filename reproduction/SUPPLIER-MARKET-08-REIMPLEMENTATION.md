@@ -44,7 +44,7 @@ These arrays are horizon-wide and cumulative. The current `clear_supplier_rfqs` 
 
 Section 4.5 defines each agent's order ratio as purchased quantity divided by offered quantity. Initial offered and purchased endowments are equal (2,000 in the standard profile), and both quantities recover by 100 per day.
 
-The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and a 20% fallback exposure contribute.
+The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and 20% of the reserve-price-adjusted quantity contribute. The current challenge code appears to use 20% of the original requested quantity and applies the acceptable-ratio multiplier differently to the initial endowment and daily recovery. The isolated 2008 helper now implements the normalized ratio formula, but state accounting and offer-exposure semantics still need to be connected.
 
 This is materially different from treating reputation as a static score or simply multiplying a request's priority by a reputation power.
 
