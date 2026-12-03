@@ -14,7 +14,7 @@ The supplier market should therefore be implemented as a target-specific subsyst
 
 ## 2008 algorithm, decomposed
 
-Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module currently provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. It is exported by the crate but not yet fully integrated into the supplier RFQ pricing/allocation procedure. Its tests are not evidence of full TAC SCM-08 reproduction.
+Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. Expected/willing capacity and reputation are now integrated into the runtime. Free/available capacity helpers remain to be integrated into the exact multi-request allocation procedure. Its tests are not evidence of full TAC SCM-08 reproduction.
 
 ### A. Per-line state and daily production
 
