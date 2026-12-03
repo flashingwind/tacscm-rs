@@ -36,13 +36,17 @@ unit-test comparison, are behind `cfg(test)` and are not exposed by the runner.
 - Profile identity is now `tac-scm-08`, revision 1.
 - Financial rate materialization uses the 2008 whole-percent / half-step
   sample helpers rather than the former 2026 fine-grained rate draws.
+- Expected/willing supplier capacity and normalized reputation now call the
+  dedicated `supplier_market_08` integer-arithmetic helpers.
 - Finance accrual and storage assessment use the 2008-style opening-balance
   and storage-assessment calculations.
 - Supplier final settlement uses sequential ordinal partial shipment and
   retains the down payment; the pro-rata refund path is removed.
 - Supplier RFQ pricing no longer calls the former posted-price function.
   The remaining historical-price helper is explicitly an approximation and
-  must be replaced with the exact 2008 Section 4.6–4.7 procedure.
+  must be replaced with the exact 2008 Section 4.6–4.7 procedure. Supplier
+  RFQ allocation no longer uses randomized supplier ordering or the 2026
+  weighted progressive allocator.
 
 ## Not yet a complete reproduction
 
