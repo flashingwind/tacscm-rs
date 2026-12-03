@@ -272,11 +272,11 @@ pub fn earliest_complete_days(
     let mut tiers: Vec<(u32, Vec<usize>)> = Vec::new();
     for index in order {
         let reputation = requests[index].reputation_ppm;
-        if let Some((last_reputation, indices)) = tiers.last_mut() {
-            if *last_reputation == reputation {
-                indices.push(index);
-                continue;
-            }
+        if let Some((last_reputation, indices)) = tiers.last_mut()
+            && *last_reputation == reputation
+        {
+            indices.push(index);
+            continue;
         }
         tiers.push((reputation, vec![index]));
     }
