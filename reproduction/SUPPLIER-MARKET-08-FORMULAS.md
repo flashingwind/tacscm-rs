@@ -125,13 +125,14 @@ Important: the OCR rendering of equation (12)–(14) is ambiguous in the placeme
 The objective is to maximize (sum_r q'_r P_{d,i_r}), approximated by maximizing (sum_r q'_r), subject to capacity and reserve-price constraints.
 
 1. Group RFQs by equal reputation; process reputation groups from highest to lowest. Solve the reserve-price constraints jointly within each group because each RFQ changes prices for other RFQs in the group. Respect (q'_r\le q_r) and (P_{d,i_r}\le\rho_r). Resolve remaining ties in favor of earlier due dates.
-2. Reduce individually impossible requests to the quantity physically producible by the due date. Then identify conflict sets from negative available capacity and distribute excess demand according to inverse reputation raised to exponent (m):
+2. Reduce individually impossible requests to the quantity physically producible by the due date. Then identify conflict sets from negative available capacity and distribute excess demand according to:
 [
 q_r^{partial}=q'_r-
 C^{conflict}
-\frac{(1/rep_r)^m}{\sum_{r'\in R^{conflict}}(1/rep_{r'})^m}
+\frac{q'_r/rep_r^m}{\sum_{r'\in R^{conflict}}q'_{r'}/rep_{r'}^m}
 ]
-Standard (m=3.0). Integer rounding and residual assignment need to follow the example and be verified.
+Standard (m=3.0). The request quantity q'_r is part of the weight. Omitting it does not reproduce the published worked example. Integer rounding uses largest remainders; exact ties prefer earlier due dates, then input order. The current helper reproduces the Table 4 vector: q'=[120,1500,2000,1000], reputations=[0.9,0.7,0.9,1.0], excess=1026 gives partial quantities [100,958,1660,876].
+
 3. For conflict requests, process highest reputation first and allocate remaining capacity to earliest complete offers. Tied reputations receive equal quantities on each day with non-zero available capacity while requests remain. Earliest-complete offers retain the partial offer's unit price. Do not create an earliest-complete offer if the partial quantity was reduced solely by the reserve-price constraint.
 
 A zero-quantity RFQ is a price probe. An RFQ due date is at least two days in the future and at most the game end; requested delivery day is (d+i+1).
@@ -155,7 +156,7 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 | Equations (8)–(9), reputation | `game.rs::reputation_ppm` via `supplier_market_08::reputation_ppm` | Integrated; reserve-price-adjusted offer exposure `q'` remains pending; zero-quantity probes now have zero exposure |
 | Equations (10)–(14), price | `historical.rs::historical_supplier_price` (current runtime approximation) | Not the 2008 formula; replace with the verified tier-specific pricing procedure |
 | Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
-| Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential maximum-cumulative-quantity approximation | Not the specified conflict-set formula |
+| Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential maximum-cumulative-quantity approximation; `supplier_market_08::allocate_conflict_set` isolated Eq. (24) helper | Conflict-set detection/iteration and runtime integration remain outstanding |
 | Section 4.7.3, earliest complete | `maximum_cumulative_quantity` / alternatives logic | Current approach is not shown equivalent to reputation-tier day-by-day equal allocation |
 | Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Compare order priority and partial shipment exactly |
 

@@ -3,9 +3,8 @@
 //! The fixed TAC SCM-08 runtime uses these primitives for capacity planning
 //! and normalized reputation. The module contains only equations whose
 //! structure is sufficiently clear in the published 2008 specification. It
-//! does not yet implement tier-wise RFQ
-//! price optimization, conflict-set allocation, or the supplier's full daily
-//! shipment queue.
+//! does not yet implement tier-wise RFQ price optimization, conflict-set
+//! detection/iteration, or the supplier's full daily shipment queue.
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
 /// Capacity values use milli-units to retain fractional expected capacity
@@ -124,6 +123,119 @@ pub fn available_capacity(
     i64::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
+/// A request in one TAC SCM-08 conflict set, after reserve-price filtering
+/// and individual-capacity reduction (q'_r).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PartialOfferRequest {
+    pub quantity: u32,
+    pub reputation_ppm: u32,
+    pub due_day: u32,
+}
+
+/// Equation (24): distribute a conflict-set excess in proportion to
+/// q'_r / reputation_r^3. The returned quantities are the partial offers.
+///
+/// Integer apportionment uses largest remainders so the total reduction is
+/// exactly conflict_excess. Equal remainders prefer earlier due dates, then
+/// the original input order.
+pub fn allocate_conflict_set(
+    requests: &[PartialOfferRequest],
+    conflict_excess: u32,
+) -> Result<Vec<u32>, SupplierMarket08Error> {
+    const WEIGHT_SCALE: u128 = 1_000_000_000_000_000_000_000_000_000_000;
+    let mut total_quantity = 0_u128;
+    let mut weights = Vec::with_capacity(requests.len());
+    for request in requests {
+        if request.reputation_ppm == 0 || request.reputation_ppm > 1_000_000 {
+            return Err(SupplierMarket08Error::InvalidReputation);
+        }
+        total_quantity = total_quantity
+            .checked_add(u128::from(request.quantity))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let reputation_cube = u128::from(request.reputation_ppm)
+            .checked_pow(3)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let weight = u128::from(request.quantity)
+            .checked_mul(WEIGHT_SCALE)
+            .ok_or(SupplierMarket08Error::Overflow)?
+            / reputation_cube;
+        weights.push(weight);
+    }
+
+    let reduction_target = u128::from(conflict_excess).min(total_quantity);
+    if reduction_target == 0 || total_quantity == 0 {
+        return Ok(requests.iter().map(|request| request.quantity).collect());
+    }
+
+    let mut reductions = vec![0_u32; requests.len()];
+    let mut remaining = reduction_target;
+    while remaining > 0 {
+        let active = (0..requests.len())
+            .filter(|index| reductions[*index] < requests[*index].quantity && weights[*index] > 0)
+            .collect::<Vec<_>>();
+        if active.is_empty() {
+            return Err(SupplierMarket08Error::Overflow);
+        }
+        let total_weight = active.iter().try_fold(0_u128, |sum, index| {
+            sum.checked_add(weights[*index])
+                .ok_or(SupplierMarket08Error::Overflow)
+        })?;
+        let mut assigned = 0_u128;
+        let mut remainders = Vec::with_capacity(active.len());
+        for index in active {
+            let numerator = remaining
+                .checked_mul(weights[index])
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            let share = numerator / total_weight;
+            let capacity_left = u128::from(
+                requests[index].quantity - reductions[index],
+            );
+            let allocation = share.min(capacity_left);
+            reductions[index] = reductions[index]
+                .checked_add(u32::try_from(allocation).map_err(|_| SupplierMarket08Error::Overflow)?)
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            assigned = assigned
+                .checked_add(allocation)
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            if allocation < capacity_left {
+                remainders.push((index, numerator % total_weight));
+            }
+        }
+        remaining = remaining
+            .checked_sub(assigned)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        if remaining == 0 {
+            break;
+        }
+        remainders.sort_by(|(left_index, left_remainder), (right_index, right_remainder)| {
+            right_remainder
+                .cmp(left_remainder)
+                .then_with(|| requests[*left_index].due_day.cmp(&requests[*right_index].due_day))
+                .then_with(|| left_index.cmp(right_index))
+        });
+        for (index, _) in remainders {
+            if remaining == 0 {
+                break;
+            }
+            if reductions[index] < requests[index].quantity {
+                reductions[index] += 1;
+                remaining -= 1;
+            }
+        }
+    }
+
+    requests
+        .iter()
+        .zip(reductions)
+        .map(|(request, reduction)| {
+            request
+                .quantity
+                .checked_sub(reduction)
+                .ok_or(SupplierMarket08Error::Overflow)
+        })
+        .collect()
+}
+
 /// Equations (8)-(9): normalized supplier reputation, in parts per million.
 /// purchased and offered are cumulative quantities, excluding the common
 /// initial endowment and daily recovery; those are added by the caller.
@@ -166,7 +278,8 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        available_capacity, expected_capacity, free_capacity, reputation_ppm, willing_capacity,
+        allocate_conflict_set, available_capacity, expected_capacity, free_capacity,
+        reputation_ppm, willing_capacity, PartialOfferRequest,
         willingness_factor_ppm,
     };
 
@@ -198,6 +311,36 @@ mod tests {
         assert_eq!(available_capacity(0, &free, 1).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 2).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 3).unwrap(), 50_000);
+    }
+
+    #[test]
+    fn conflict_set_allocation_matches_the_2008_worked_example() {
+        let requests = [
+            PartialOfferRequest {
+                quantity: 120,
+                reputation_ppm: 900_000,
+                due_day: 17,
+            },
+            PartialOfferRequest {
+                quantity: 1_500,
+                reputation_ppm: 700_000,
+                due_day: 17,
+            },
+            PartialOfferRequest {
+                quantity: 2_000,
+                reputation_ppm: 900_000,
+                due_day: 18,
+            },
+            PartialOfferRequest {
+                quantity: 1_000,
+                reputation_ppm: 1_000_000,
+                due_day: 19,
+            },
+        ];
+        assert_eq!(
+            allocate_conflict_set(&requests, 1_026).unwrap(),
+            vec![100, 958, 1_660, 876]
+        );
     }
 
     #[test]
