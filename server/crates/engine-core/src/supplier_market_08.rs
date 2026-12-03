@@ -187,12 +187,12 @@ pub fn allocate_conflict_set(
                 .checked_mul(weights[index])
                 .ok_or(SupplierMarket08Error::Overflow)?;
             let share = numerator / total_weight;
-            let capacity_left = u128::from(
-                requests[index].quantity - reductions[index],
-            );
+            let capacity_left = u128::from(requests[index].quantity - reductions[index]);
             let allocation = share.min(capacity_left);
             reductions[index] = reductions[index]
-                .checked_add(u32::try_from(allocation).map_err(|_| SupplierMarket08Error::Overflow)?)
+                .checked_add(
+                    u32::try_from(allocation).map_err(|_| SupplierMarket08Error::Overflow)?,
+                )
                 .ok_or(SupplierMarket08Error::Overflow)?;
             assigned = assigned
                 .checked_add(allocation)
@@ -207,12 +207,18 @@ pub fn allocate_conflict_set(
         if remaining == 0 {
             break;
         }
-        remainders.sort_by(|(left_index, left_remainder), (right_index, right_remainder)| {
-            right_remainder
-                .cmp(left_remainder)
-                .then_with(|| requests[*left_index].due_day.cmp(&requests[*right_index].due_day))
-                .then_with(|| left_index.cmp(right_index))
-        });
+        remainders.sort_by(
+            |(left_index, left_remainder), (right_index, right_remainder)| {
+                right_remainder
+                    .cmp(left_remainder)
+                    .then_with(|| {
+                        requests[*left_index]
+                            .due_day
+                            .cmp(&requests[*right_index].due_day)
+                    })
+                    .then_with(|| left_index.cmp(right_index))
+            },
+        );
         for (index, _) in remainders {
             if remaining == 0 {
                 break;
@@ -278,9 +284,8 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        allocate_conflict_set, available_capacity, expected_capacity, free_capacity,
-        reputation_ppm, willing_capacity, PartialOfferRequest,
-        willingness_factor_ppm,
+        PartialOfferRequest, allocate_conflict_set, available_capacity, expected_capacity,
+        free_capacity, reputation_ppm, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
