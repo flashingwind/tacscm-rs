@@ -6816,6 +6816,36 @@ mod tests {
     }
 
     #[test]
+    fn supplier_rfqs_are_limited_to_five_per_agent_supplier_product() {
+        let mut engine = GameEngine::new(plan()).unwrap();
+        let day0 = engine.open_day().unwrap().to_vec();
+        let component = &COMPONENTS[0];
+        let supplier = component.suppliers[0];
+        let mut action = GameActionSet::empty(&day0[0].agent_id, &day0[0].id, 0, 1);
+        for ordinal in 0..6 {
+            action.supplier_rfqs.push(SupplierRfqCommand {
+                command_id: format!("rfq-command-{ordinal}"),
+                rfq_id: format!("rfq-{ordinal}"),
+                supplier_id: supplier.into(),
+                component_id: component.id.into(),
+                quantity: if ordinal == 4 { 0 } else { 1 },
+                due_day: 2,
+                max_unit_price: None,
+            });
+        }
+        engine.commit_day(defaults_except(&day0, action)).unwrap();
+        let rejected = &engine.latest_rejections()[0];
+        assert_eq!(rejected.len(), 1);
+        assert_eq!(rejected[0].command_id, "rfq-command-5");
+        assert_eq!(rejected[0].code, "cardinality");
+        let accepted_offers = engine.supplier_lines.iter()
+            .flat_map(|line| line.offers.iter())
+            .filter(|offer| offer.agent_id == day0[0].agent_id && offer.valid_day == 1)
+            .count();
+        assert_eq!(accepted_offers, 5);
+    }
+
+    #[test]
     fn supplier_market_batch_probe_changes_price_without_commitment() {
         let run = |with_probe: bool| {
             let mut engine =
