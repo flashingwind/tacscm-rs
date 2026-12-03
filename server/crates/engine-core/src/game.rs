@@ -3201,7 +3201,7 @@ impl GameEngine {
                     i64::try_from(i128::from(nominal) * i128::from(reserve_percent) / 100)
                         .map_err(|_| ArithmeticError::Overflow)?;
                 let penalty = i64::try_from(
-                    i128::from(quantity) * i128::from(reserve) * i128::from(penalty_percent) / 100,
+                    i128::from(reserve) * i128::from(penalty_percent) / 100,
                 )
                 .map_err(|_| ArithmeticError::Overflow)?;
                 let due_day = self.day + u32::try_from(lead).unwrap();
@@ -7171,6 +7171,25 @@ mod tests {
             .flat_map(|event| event.canonical_bytes.iter().copied())
             .collect::<Vec<u8>>();
         crate::conformance::validate_event_log(&log).unwrap();
+    }
+
+    #[test]
+    fn customer_penalty_is_sampled_from_unit_reserve_not_total_order_value() {
+        let mut engine = GameEngine::new(plan()).unwrap();
+        engine.open_day().unwrap();
+        assert!(engine.customer_rfqs.iter().any(|rfq| rfq.quantity > 1));
+
+        let mut streams = NamedStreams::new([7_u8; 32], PROFILE_ID);
+        for rfq in &engine.customer_rfqs {
+            let (penalty_percent, _) = streams
+                .uniform_u64(&format!("customer/{}/penalty", rfq.id), 5, 15)
+                .unwrap();
+            let expected = i64::try_from(
+                i128::from(rfq.reserve) * i128::from(penalty_percent) / 100,
+            )
+            .unwrap();
+            assert_eq!(rfq.penalty, expected, "RFQ {}", rfq.id);
+        }
     }
 
     #[test]
