@@ -64,52 +64,6 @@ pub fn mul_rate(amount: u128, rate_ppb: u32) -> Result<u128, ArithmeticError> {
     )
 }
 
-/// Returns one simulated-day interest amount for either loan or deposit cash.
-pub fn daily_interest(balance: i64, annual_rate_ppb: u32) -> Result<i64, ArithmeticError> {
-    let magnitude = if balance < 0 {
-        u128::try_from(-i128::from(balance)).map_err(|_| ArithmeticError::Overflow)?
-    } else {
-        u128::try_from(balance).map_err(|_| ArithmeticError::Overflow)?
-    };
-    let numerator = magnitude
-        .checked_mul(u128::from(annual_rate_ppb))
-        .ok_or(ArithmeticError::Overflow)?;
-    i64::try_from(round_half_even(numerator, RATE_SCALE * GAME_DAYS)?)
-        .map_err(|_| ArithmeticError::Overflow)
-}
-
-/// Profile storage charge for the aggregate base value held at inventory close.
-pub fn storage_charge(
-    inventory_value_microcredits: u128,
-    annual_rate_ppb: u32,
-) -> Result<i64, ArithmeticError> {
-    let numerator = inventory_value_microcredits
-        .checked_mul(u128::from(annual_rate_ppb))
-        .ok_or(ArithmeticError::Overflow)?;
-    i64::try_from(round_half_even(numerator, RATE_SCALE * GAME_DAYS)?)
-        .map_err(|_| ArithmeticError::Overflow)
-}
-
-/// Posted supplier price from a pre-batch supply and commitment snapshot.
-pub fn supplier_posted_price(
-    base_microcredits: i64,
-    supply: u64,
-    committed: u64,
-) -> Result<i64, ArithmeticError> {
-    let base = u128::try_from(base_microcredits).map_err(|_| ArithmeticError::Overflow)?;
-    if supply == 0 {
-        return i64::try_from(base.checked_mul(3).ok_or(ArithmeticError::Overflow)? / 2)
-            .map_err(|_| ArithmeticError::Overflow);
-    }
-    // base * (1/2 + min(2, committed/supply)/2)
-    let bounded = committed.min(supply.saturating_mul(2));
-    let numerator = base
-        .checked_mul(u128::from(supply.saturating_add(bounded)))
-        .ok_or(ArithmeticError::Overflow)?;
-    i64::try_from(round_half_even(numerator, u128::from(supply) * 2)?)
-        .map_err(|_| ArithmeticError::Overflow)
-}
-
 /// Exact supplier capacity transition, truncating the final rational toward zero.
 pub fn supplier_capacity(prior: u32, raw: u64) -> Result<u32, ArithmeticError> {
     let two64 = i128::from(u64::MAX) + 1;
@@ -154,38 +108,6 @@ pub fn customer_trend(
     }
 }
 
-/// Down payment and final partial-delivery settlement.
-pub fn supplier_final_settlement(
-    ordered_quantity: u32,
-    delivered_quantity: u32,
-    unit_price_microcredits: i64,
-    original_down_microcredits: i64,
-) -> Result<(i64, i64, i64), ArithmeticError> {
-    if ordered_quantity == 0 || delivered_quantity > ordered_quantity {
-        return Err(ArithmeticError::DivisionByZero);
-    }
-    let retained = round_half_even(
-        u128::try_from(original_down_microcredits)
-            .map_err(|_| ArithmeticError::Overflow)?
-            .checked_mul(u128::from(delivered_quantity))
-            .ok_or(ArithmeticError::Overflow)?,
-        u128::from(ordered_quantity),
-    )?;
-    let retained = i64::try_from(retained).map_err(|_| ArithmeticError::Overflow)?;
-    let refund = original_down_microcredits
-        .checked_sub(retained)
-        .ok_or(ArithmeticError::Overflow)?;
-    let delivered_total = i128::from(delivered_quantity)
-        .checked_mul(i128::from(unit_price_microcredits))
-        .and_then(|value| value.checked_sub(i128::from(retained)))
-        .ok_or(ArithmeticError::Overflow)?;
-    Ok((
-        retained,
-        refund,
-        i64::try_from(delivered_total).map_err(|_| ArithmeticError::Overflow)?,
-    ))
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AllocationRequest {
     pub id: String,
@@ -196,46 +118,9 @@ pub struct AllocationRequest {
     pub symmetry_rank: u64,
 }
 
-/// Weighted progressive filling for one cumulative capacity budget.
-pub fn weighted_allocation(mut budget: u32, requests: &[AllocationRequest]) -> Vec<(String, u32)> {
-    let mut allocated = vec![0_u32; requests.len()];
-    while budget > 0 {
-        let candidate = requests
-            .iter()
-            .enumerate()
-            .filter(|(index, request)| allocated[*index] < request.quantity)
-            .min_by(|(left_index, left), (right_index, right)| {
-                let left_rep = u128::from(left.reputation_ppm.max(1));
-                let right_rep = u128::from(right.reputation_ppm.max(1));
-                let left_denominator =
-                    u128::from(left.quantity).saturating_mul(left_rep.saturating_pow(3));
-                let right_denominator =
-                    u128::from(right.quantity).saturating_mul(right_rep.saturating_pow(3));
-                let left_cross =
-                    u128::from(allocated[*left_index] + 1).saturating_mul(right_denominator);
-                let right_cross =
-                    u128::from(allocated[*right_index] + 1).saturating_mul(left_denominator);
-                left_cross.cmp(&right_cross).then_with(|| {
-                    (left.due_day, left.symmetry_rank).cmp(&(right.due_day, right.symmetry_rank))
-                })
-            });
-        let Some((index, _)) = candidate else { break };
-        allocated[index] += 1;
-        budget -= 1;
-    }
-    requests
-        .iter()
-        .zip(allocated)
-        .map(|(request, quantity)| (request.id.clone(), quantity))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{
-        AllocationRequest, customer_trend, daily_loan_interest, round_half_even, storage_charge,
-        supplier_capacity, supplier_final_settlement, supplier_posted_price, weighted_allocation,
-    };
+    use super::{customer_trend, daily_loan_interest, round_half_even, supplier_capacity};
 
     #[test]
     fn ties_round_to_even() {
@@ -256,16 +141,9 @@ mod tests {
     }
 
     #[test]
-    fn remaining_scalar_contract_vectors() {
-        assert_eq!(storage_charge(3_950_000_000, 250_000_000), Ok(4_488_636));
-        assert_eq!(supplier_posted_price(100_000_000, 100, 0), Ok(50_000_000));
-        assert_eq!(supplier_posted_price(100_000_000, 100, 60), Ok(80_000_000));
+    fn tac_scm_08_capacity_and_customer_trend_vectors() {
         assert_eq!(supplier_capacity(550, 0), Ok(522));
         assert_eq!(supplier_capacity(700, 1_u64 << 63), Ok(698));
-        assert_eq!(
-            supplier_final_settlement(10, 4, 100, 100),
-            Ok((40, 60, 360))
-        );
         assert_eq!(
             customer_trend(
                 25_000_000_000,
@@ -275,64 +153,6 @@ mod tests {
                 100_000_000_000,
             ),
             Ok((25_000_000_000, 1_000_000_000))
-        );
-    }
-
-    #[test]
-    fn weighted_supplier_vectors() {
-        let equal = [
-            AllocationRequest {
-                id: "a".into(),
-                quantity: 60,
-                reputation_ppm: 1_000_000,
-                due_day: 5,
-                symmetry_rank: 0,
-            },
-            AllocationRequest {
-                id: "b".into(),
-                quantity: 60,
-                reputation_ppm: 1_000_000,
-                due_day: 5,
-                symmetry_rank: 1,
-            },
-        ];
-        assert_eq!(
-            weighted_allocation(100, &equal),
-            vec![("a".into(), 50), ("b".into(), 50)]
-        );
-        let reputation = [
-            AllocationRequest {
-                id: "a".into(),
-                quantity: 10,
-                reputation_ppm: 1_000_000,
-                due_day: 5,
-                symmetry_rank: 0,
-            },
-            AllocationRequest {
-                id: "b".into(),
-                quantity: 10,
-                reputation_ppm: 500_000,
-                due_day: 5,
-                symmetry_rank: 1,
-            },
-        ];
-        assert_eq!(
-            weighted_allocation(10, &reputation),
-            vec![("a".into(), 9), ("b".into(), 1)]
-        );
-
-        let mut first = equal.clone();
-        first[0].quantity = 1;
-        first[1].quantity = 1;
-        assert_eq!(
-            weighted_allocation(1, &first),
-            vec![("a".into(), 1), ("b".into(), 0)]
-        );
-        first[0].symmetry_rank = 1;
-        first[1].symmetry_rank = 0;
-        assert_eq!(
-            weighted_allocation(1, &first),
-            vec![("a".into(), 0), ("b".into(), 1)]
         );
     }
 }
