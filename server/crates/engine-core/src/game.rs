@@ -23,9 +23,8 @@ use crate::historical::{
 };
 use crate::random::{NamedStreams, RandomDraw, RandomError};
 use crate::{
-    AGENT_IDS, CONFORMANCE_REVISION, CONTRACTS_REVISION, DRAFT3_ENGINE_SEMANTIC_ID,
-    DRAFT3_PROFILE_ID, DRAFT3_PROFILE_REVISION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID,
-    PROFILE_REVISION, SUPPLIER_MODULE_REVISION,
+    AGENT_IDS, CONFORMANCE_REVISION, CONTRACTS_REVISION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID,
+    PROFILE_ID, PROFILE_REVISION, SUPPLIER_MODULE_REVISION,
 };
 
 pub const DAYS: u32 = 220;
@@ -198,8 +197,7 @@ pub const PRODUCTS: [ProductSpec; 16] = [
     },
 ];
 
-/// Rule switches that distinguish the normative profiles. Draft 2
-/// and every research profile use `DRAFT2`; draft 3 enables all five.
+/// Fixed rule switches for the single TAC SCM-08 profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ProfileRules {
     /// A completely delivered supplier order is reported in one observation
@@ -219,19 +217,12 @@ pub struct ProfileRules {
 }
 
 impl ProfileRules {
-    pub const DRAFT2: Self = Self {
+    pub const TAC_SCM_08: Self = Self {
         retire_delivered_supplier_orders: false,
         supplier_rfq_pair_limit: false,
         issue_day_customer_bids: false,
         no_day_zero_customer_rfqs: false,
         one_delivery_line_per_order: false,
-    };
-    pub const DRAFT3: Self = Self {
-        retire_delivered_supplier_orders: true,
-        supplier_rfq_pair_limit: true,
-        issue_day_customer_bids: true,
-        no_day_zero_customer_rfqs: true,
-        one_delivery_line_per_order: true,
     };
 }
 
@@ -358,42 +349,17 @@ impl GamePlan {
         })
     }
 
-    /// Materialize the explicitly selected draft-3 rule-sync profile. It keeps
-    /// draft 2's random-stream namespace and stream registry, so one root seed
-    /// gives the same exogenous configuration and market draws under both
-    /// revisions; only the profile, its revision, and the engine semantic
-    /// identity (and therefore the configuration identity and game id) differ.
-    pub fn materialize_draft3(root_seed: [u8; 32]) -> Result<Self, GameError> {
-        let mut plan = Self::materialize(root_seed)?;
-        plan.profile_id = DRAFT3_PROFILE_ID.into();
-        plan.profile_revision = DRAFT3_PROFILE_REVISION;
-        plan.engine_identity = sha256(DRAFT3_ENGINE_SEMANTIC_ID.as_bytes());
-        plan.configuration_identity = research_configuration_identity(&plan);
-        plan.game_id = configuration_game_id(plan.configuration_identity, plan.engine_identity);
-        Ok(plan)
-    }
-
-    /// Materialize any profile this engine runs by its id: the default draft
-    /// 2, draft 3, or one research-only historical profile.
+    /// The engine accepts only the TAC SCM-08 profile.
     pub fn materialize_profile(root_seed: [u8; 32], profile_id: &str) -> Result<Self, GameError> {
-        if profile_id == PROFILE_ID {
-            Self::materialize(root_seed)
-        } else if profile_id == DRAFT3_PROFILE_ID {
-            Self::materialize_draft3(root_seed)
-        } else {
-            let profile = HistoricalProfile::from_id(profile_id)
-                .ok_or(GameError::ConfigurationInvalid("unknown profile id"))?;
-            Self::materialize_research(root_seed, profile)
+        if profile_id != PROFILE_ID {
+            return Err(GameError::ConfigurationInvalid("unsupported profile id"));
         }
+        Self::materialize(root_seed)
     }
 
     #[must_use]
     pub fn rules(&self) -> ProfileRules {
-        if self.profile_id == DRAFT3_PROFILE_ID {
-            ProfileRules::DRAFT3
-        } else {
-            ProfileRules::DRAFT2
-        }
+        ProfileRules::TAC_SCM_08
     }
 
     /// Materialize one closed research-only historical-rule profile while
@@ -431,8 +397,12 @@ impl GamePlan {
 
     #[must_use]
     pub fn historical_factors(&self) -> HistoricalFactors {
-        self.historical_profile()
-            .map_or(HistoricalFactors::NONE, HistoricalProfile::factors)
+        if self.profile_id == PROFILE_ID {
+            HistoricalFactors::TAC_SCM_08
+        } else {
+            self.historical_profile()
+                .map_or(HistoricalFactors::NONE, HistoricalProfile::factors)
+        }
     }
 
     /// Bind the complete outer manifest identity without changing semantic
@@ -445,26 +415,13 @@ impl GamePlan {
     }
 
     pub fn validate(&self) -> Result<(), GameError> {
-        let historical_profile = self.historical_profile();
-        let profile_valid = if self.profile_id == PROFILE_ID {
-            self.profile_revision == PROFILE_REVISION
-        } else if self.profile_id == DRAFT3_PROFILE_ID {
-            self.profile_revision == DRAFT3_PROFILE_REVISION
-        } else {
-            historical_profile.is_some() && self.profile_revision == RESEARCH_PROFILE_REVISION
-        };
-        if !profile_valid
+        if self.profile_id != PROFILE_ID
+            || self.profile_revision != PROFILE_REVISION
             || self.supplier_module_revision != SUPPLIER_MODULE_REVISION
             || self.contracts_revision != CONTRACTS_REVISION
             || self.conformance_revision != CONFORMANCE_REVISION
             || self.participants != AGENT_IDS.map(str::to_owned)
-            || self.engine_identity
-                != sha256(if self.profile_id == DRAFT3_PROFILE_ID {
-                    DRAFT3_ENGINE_SEMANTIC_ID.as_bytes()
-                } else {
-                    ENGINE_SEMANTIC_ID.as_bytes()
-                })
-        {
+            || self.engine_identity != sha256(ENGINE_SEMANTIC_ID.as_bytes())        {
             return Err(GameError::ConfigurationInvalid(
                 "profile/module/participant identity",
             ));
@@ -9020,531 +8977,5 @@ mod tests {
 
     // ---- Draft-3 rule sync ----
 
-    fn draft3_plan() -> GamePlan {
-        GamePlan::materialize_draft3([7_u8; 32]).unwrap()
-    }
 
-    fn supplier_rfq(
-        command: &str,
-        supplier: &str,
-        component: &str,
-        quantity: u32,
-        due: u32,
-    ) -> SupplierRfqCommand {
-        SupplierRfqCommand {
-            command_id: command.into(),
-            rfq_id: command.into(),
-            supplier_id: supplier.into(),
-            component_id: component.into(),
-            quantity,
-            due_day: due,
-            max_unit_price: None,
-        }
-    }
-
-    fn entity_removals(engine: &GameEngine, entity_type: &str) -> Vec<String> {
-        engine
-            .events
-            .iter()
-            .filter(|event| event.event_type == "entity-changed")
-            .filter_map(|event| {
-                let (decoded, _) = crate::cbor::decode_one(&event.canonical_bytes).unwrap();
-                let payload = map_field(&decoded, "payload");
-                (map_field(payload, "entity_type") == &Value::Text(entity_type.into())
-                    && map_field(payload, "operation") == &Value::Text("removed".into()))
-                    .then(|| match map_field(payload, "entity_id") {
-                        Value::Text(id) => id.clone(),
-                        _ => panic!("entity id is text"),
-                    })
-            })
-            .collect()
-    }
-
-    /// A deterministic test policy that, during the first 40 days, bids on two
-    /// visible customer RFQs at their reserve, requests one component pair
-    /// every day, and orders every positive supplier offer; it then idles to
-    /// final settlement. A full game thus exercises the draft-3 paths without
-    /// the quadratic state-commitment cost of a fully active 220-day ledger.
-    fn exercising_inputs(observations: &[Observation]) -> Vec<ActionInput> {
-        observations
-            .iter()
-            .enumerate()
-            .map(|(slot, observation)| {
-                let day = observation.day;
-                let mut action =
-                    GameActionSet::empty(&observation.agent_id, &observation.id, day, 1);
-                if day >= 40 {
-                    return ActionInput::Accepted(action);
-                }
-                action.customer_offers = observation
-                    .customer_rfqs
-                    .iter()
-                    .skip(slot)
-                    .step_by(6)
-                    .take(2)
-                    .enumerate()
-                    .map(|(index, rfq)| CustomerOffer {
-                        command_id: format!("c{index}"),
-                        rfq_id: rfq.id.clone(),
-                        unit_price: rfq.reserve,
-                    })
-                    .collect();
-                action.supplier_orders = observation
-                    .supplier_offers
-                    .iter()
-                    .filter(|offer| offer.kind == SupplierOfferKind::OnDate)
-                    .enumerate()
-                    .map(|(index, offer)| SupplierOrderCommand {
-                        command_id: format!("o{index}"),
-                        offer_id: offer.id.clone(),
-                    })
-                    .collect();
-                if day + 5 <= 219 {
-                    let component = &COMPONENTS[(slot + usize::try_from(day).unwrap()) % 10];
-                    action.supplier_rfqs.push(supplier_rfq(
-                        &format!("r{day}"),
-                        component.suppliers[0],
-                        component.id,
-                        20,
-                        day + 5,
-                    ));
-                }
-                ActionInput::Accepted(action)
-            })
-            .collect()
-    }
-
-    fn run_exercising_game(plan: GamePlan) -> (GameEngine, GameResult, Vec<Vec<ActionInput>>) {
-        let mut engine = GameEngine::new_with_event_capture(plan).unwrap();
-        let mut inputs = Vec::new();
-        loop {
-            let observations = engine.open_day().unwrap().to_vec();
-            let day_inputs = exercising_inputs(&observations);
-            inputs.push(day_inputs.clone());
-            if let Some(result) = engine.commit_day(day_inputs).unwrap() {
-                return (engine, result, inputs);
-            }
-        }
-    }
-
-    #[test]
-    fn draft3_plan_shares_draft2_streams_and_differs_only_in_identity() {
-        for seed in [[0_u8; 32], [7_u8; 32]] {
-            let draft2 = GamePlan::materialize(seed).unwrap();
-            let draft3 = GamePlan::materialize_draft3(seed).unwrap();
-            assert_eq!(draft3.profile_id, DRAFT3_PROFILE_ID);
-            assert_eq!(draft3.profile_revision, DRAFT3_PROFILE_REVISION);
-            assert_eq!(draft3.rules(), ProfileRules::DRAFT3);
-            assert_eq!(draft2.rules(), ProfileRules::DRAFT2);
-            assert_eq!(draft3.loan_rate_ppb, draft2.loan_rate_ppb);
-            assert_eq!(draft3.deposit_rate_ppb, draft2.deposit_rate_ppb);
-            assert_eq!(draft3.storage_rate_ppb, draft2.storage_rate_ppb);
-            assert_eq!(draft3.initial_means_nano, draft2.initial_means_nano);
-            assert_eq!(draft3.stream_patterns, draft2.stream_patterns);
-            assert_eq!(draft3.engine_identity, sha256(b"tac-scm-engine-core/0.5.1"));
-            assert_eq!(draft2.engine_identity, sha256(b"tac-scm-engine-core/0.4.1"));
-            assert_ne!(draft3.configuration_identity, draft2.configuration_identity);
-            assert_ne!(draft3.game_id, draft2.game_id);
-            draft3.validate().unwrap();
-            assert_eq!(
-                GamePlan::materialize_profile(seed, DRAFT3_PROFILE_ID).unwrap(),
-                draft3
-            );
-            assert_eq!(
-                GamePlan::materialize_profile(seed, PROFILE_ID).unwrap(),
-                draft2
-            );
-        }
-        assert!(GamePlan::materialize_profile([0; 32], "tac-scm-2026-draft9").is_err());
-        let mut relabelled = GamePlan::materialize([0; 32]).unwrap();
-        relabelled.profile_id = DRAFT3_PROFILE_ID.into();
-        relabelled.profile_revision = DRAFT3_PROFILE_REVISION;
-        assert!(GameEngine::new(relabelled).is_err());
-        let mut wrong_engine = GamePlan::materialize_draft3([0; 32]).unwrap();
-        wrong_engine.engine_identity = sha256(ENGINE_SEMANTIC_ID.as_bytes());
-        assert!(GameEngine::new(wrong_engine).is_err());
-    }
-
-    #[test]
-    fn draft3_issues_no_day_zero_rfqs_and_keeps_later_demand() {
-        let mut draft2 = GameEngine::new(plan()).unwrap();
-        let mut draft3 = GameEngine::new(draft3_plan()).unwrap();
-        for day in 0..6 {
-            let left = draft2.open_day().unwrap().to_vec();
-            let right = draft3.open_day().unwrap().to_vec();
-            if day == 0 {
-                assert!(!left[0].customer_rfqs.is_empty());
-                assert!(
-                    right
-                        .iter()
-                        .all(|observation| observation.customer_rfqs.is_empty())
-                );
-            } else {
-                assert!(!right[0].customer_rfqs.is_empty());
-                assert_eq!(left[0].customer_rfqs, right[0].customer_rfqs);
-            }
-            let walk = |engine: &GameEngine| {
-                engine
-                    .segments
-                    .iter()
-                    .map(|segment| (segment.q_nano, segment.trend_ppb))
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(walk(&draft2), walk(&draft3));
-            draft2
-                .commit_day(defaults_except(
-                    &left,
-                    GameActionSet::empty(&left[0].agent_id, &left[0].id, day, 1),
-                ))
-                .unwrap();
-            draft3
-                .commit_day(defaults_except(
-                    &right,
-                    GameActionSet::empty(&right[0].agent_id, &right[0].id, day, 1),
-                ))
-                .unwrap();
-        }
-    }
-
-    #[test]
-    fn draft3_customer_rfq_takes_bids_only_on_its_issue_day() {
-        let mut engine = GameEngine::new_with_event_capture(draft3_plan()).unwrap();
-        let day0 = engine.open_day().unwrap().to_vec();
-        engine
-            .commit_day(defaults_except(
-                &day0,
-                GameActionSet::empty(&day0[0].agent_id, &day0[0].id, 0, 1),
-            ))
-            .unwrap();
-        let day1 = engine.open_day().unwrap().to_vec();
-        let late = day1[0].customer_rfqs[0].clone();
-        let same_day = day1[0].customer_rfqs[1].clone();
-        // Day 1: bid on one RFQ the day it is issued; leave the other open.
-        let mut bid = GameActionSet::empty(&day1[0].agent_id, &day1[0].id, 1, 1);
-        bid.customer_offers.push(CustomerOffer {
-            command_id: "same-day-bid".into(),
-            rfq_id: same_day.id.clone(),
-            unit_price: 1,
-        });
-        engine.commit_day(defaults_except(&day1, bid)).unwrap();
-        assert!(engine.latest_rejections()[0].is_empty());
-        let day2 = engine.open_day().unwrap().to_vec();
-        assert_eq!(day2[0].new_customer_orders.len(), 1);
-        assert_eq!(day2[0].new_customer_orders[0].rfq_id, same_day.id);
-        // The unawarded day-1 RFQ closed at day-2 settlement, long before due.
-        assert!(late.due_day > 2);
-        assert!(
-            engine
-                .customer_rfqs
-                .iter()
-                .all(|row| !row.id.starts_with("customer-rfq/1/"))
-        );
-        assert_customer_rfq_removed_once(&engine, &late, 2);
-        assert_customer_rfq_removed_once(&engine, &same_day, 2);
-        let mut late_bid = GameActionSet::empty(&day2[0].agent_id, &day2[0].id, 2, 1);
-        late_bid.customer_offers.push(CustomerOffer {
-            command_id: "late-first-bid".into(),
-            rfq_id: late.id.clone(),
-            unit_price: 1,
-        });
-        engine.commit_day(defaults_except(&day2, late_bid)).unwrap();
-        assert_eq!(engine.latest_rejections()[0].len(), 1);
-        assert_eq!(engine.latest_rejections()[0][0].code, "unknown-reference");
-        let day3 = engine.open_day().unwrap();
-        assert!(day3[0].new_customer_orders.is_empty());
-        validate_captured_events(&engine);
-    }
-
-    #[test]
-    fn draft3_limits_supplier_rfqs_per_pair_and_rejects_the_whole_class() {
-        let action_for = |observations: &[Observation]| {
-            let mut action =
-                GameActionSet::empty(&observations[0].agent_id, &observations[0].id, 0, 1);
-            // Two components from one supplier: five each is within the
-            // per-pair limit although ten exceed a per-supplier count.
-            for index in 0..5 {
-                action.supplier_rfqs.push(supplier_rfq(
-                    &format!("pin{index}"),
-                    "basus",
-                    "board-pintel",
-                    10,
-                    5,
-                ));
-                action.supplier_rfqs.push(supplier_rfq(
-                    &format!("imd{index}"),
-                    "basus",
-                    "board-imd",
-                    10,
-                    5,
-                ));
-            }
-            action
-                .supplier_rfqs
-                .push(supplier_rfq("probe-a", "basus", "board-imd", 0, 6));
-            // Six positive requests for one pair and two probes for another.
-            for index in 0..6 {
-                action.supplier_rfqs.push(supplier_rfq(
-                    &format!("mem{index}"),
-                    "mec",
-                    "memory-1",
-                    10,
-                    5,
-                ));
-            }
-            action
-                .supplier_rfqs
-                .push(supplier_rfq("probe-b", "mec", "memory-2", 0, 6));
-            action
-                .supplier_rfqs
-                .push(supplier_rfq("probe-c", "mec", "memory-2", 0, 7));
-            // An otherwise invalid request is rejected for its own reason and
-            // does not count toward the limit.
-            action
-                .supplier_rfqs
-                .push(supplier_rfq("late", "mec", "memory-2", 0, 1));
-            action
-        };
-        let mut draft3 = GameEngine::new_with_event_capture(draft3_plan()).unwrap();
-        let observations = draft3.open_day().unwrap().to_vec();
-        draft3
-            .commit_day(defaults_except(&observations, action_for(&observations)))
-            .unwrap();
-        let rejected = draft3.latest_rejections()[0]
-            .iter()
-            .map(|rejection| (rejection.command_id.as_str(), rejection.code))
-            .collect::<BTreeMap<_, _>>();
-        let mut expected = (0..6)
-            .map(|index| (format!("mem{index}"), "cardinality"))
-            .collect::<Vec<_>>();
-        expected.push(("probe-b".into(), "cardinality"));
-        expected.push(("probe-c".into(), "cardinality"));
-        expected.push(("late".into(), "out-of-range"));
-        assert_eq!(
-            rejected,
-            expected
-                .iter()
-                .map(|(id, code)| (id.as_str(), *code))
-                .collect::<BTreeMap<_, _>>()
-        );
-        let next = draft3.open_day().unwrap().to_vec();
-        let answered = next[0]
-            .supplier_offers
-            .iter()
-            .map(|offer| offer.rfq_id.clone())
-            .collect::<BTreeSet<_>>();
-        for index in 0..5 {
-            assert!(answered.contains(&supplier_rfq_id(
-                "agent-a",
-                "basus",
-                &format!("pin{index}")
-            )));
-            assert!(answered.contains(&supplier_rfq_id(
-                "agent-a",
-                "basus",
-                &format!("imd{index}")
-            )));
-        }
-        assert!(answered.contains(&supplier_rfq_id("agent-a", "basus", "probe-a")));
-        for id in ["mem0", "mem5", "probe-b", "probe-c"] {
-            assert!(!answered.contains(&supplier_rfq_id("agent-a", "mec", id)));
-        }
-        validate_captured_events(&draft3);
-        // Draft 2 keeps its unchanged behaviour: no limit is enforced.
-        let mut draft2 = GameEngine::new(plan()).unwrap();
-        let observations = draft2.open_day().unwrap().to_vec();
-        draft2
-            .commit_day(defaults_except(&observations, action_for(&observations)))
-            .unwrap();
-        assert_eq!(
-            draft2.latest_rejections()[0]
-                .iter()
-                .map(|rejection| rejection.command_id.as_str())
-                .collect::<Vec<_>>(),
-            ["late"]
-        );
-    }
-
-    #[test]
-    fn draft3_delivered_supplier_order_is_observed_once_then_removed() {
-        let mut engine = GameEngine::new_with_event_capture(draft3_plan()).unwrap();
-        let mut observations = engine.open_day().unwrap().to_vec();
-        let mut action = GameActionSet::empty(&observations[0].agent_id, &observations[0].id, 0, 1);
-        action
-            .supplier_rfqs
-            .push(supplier_rfq("small", "mec", "memory-1", 5, 2));
-        engine
-            .commit_day(defaults_except(&observations, action))
-            .unwrap();
-        observations = engine.open_day().unwrap().to_vec();
-        let offer = observations[0]
-            .supplier_offers
-            .iter()
-            .find(|offer| offer.kind == SupplierOfferKind::OnDate)
-            .expect("small request receives an on-date offer")
-            .clone();
-        assert_eq!(offer.quantity, 5);
-        let mut order = GameActionSet::empty(&observations[0].agent_id, &observations[0].id, 1, 1);
-        order.supplier_orders.push(SupplierOrderCommand {
-            command_id: "buy".into(),
-            offer_id: offer.id.clone(),
-        });
-        engine
-            .commit_day(defaults_except(&observations, order))
-            .unwrap();
-        let mut delivered_day = None;
-        for day in 2..10 {
-            observations = engine.open_day().unwrap().to_vec();
-            let orders = &observations[0].supplier_orders;
-            if let Some(delivered) = delivered_day {
-                assert!(
-                    orders.is_empty(),
-                    "day {day} still reports the delivered order"
-                );
-                assert!(day > delivered);
-            } else if !observations[0].supplier_deliveries.is_empty() {
-                assert_eq!(orders.len(), 1);
-                assert_eq!(orders[0].delivered, orders[0].quantity);
-                delivered_day = Some(day);
-            } else {
-                assert_eq!(orders.len(), 1);
-            }
-            engine
-                .commit_day(defaults_except(
-                    &observations,
-                    GameActionSet::empty(&observations[0].agent_id, &observations[0].id, day, 1),
-                ))
-                .unwrap();
-        }
-        assert!(delivered_day.is_some());
-        assert_eq!(entity_removals(&engine, "supplier-order").len(), 1);
-        assert_eq!(engine.retired_supplier_units[0], 5);
-        assert!(
-            engine
-                .supplier_lines
-                .iter()
-                .all(|line| line.orders.is_empty())
-        );
-        validate_captured_events(&engine);
-    }
-
-    #[test]
-    fn draft3_rejects_a_second_delivery_line_for_one_order() {
-        // Same action under both profiles: two delivery lines for one open
-        // order, the earlier listed one with the later line id.
-        let outcome = |plan: GamePlan| {
-            let mut engine = GameEngine::new(plan).unwrap();
-            let day0 = engine.open_day().unwrap().to_vec();
-            let product = PRODUCTS[0].id;
-            let agent_id = engine.agents[0].id.clone();
-            engine.agents[0].customer_orders.push(CustomerOrder {
-                id: "customer-order/customer-rfq/0/low/998".into(),
-                rfq_id: "customer-rfq/0/low/998".into(),
-                agent_id,
-                product_id: product.into(),
-                quantity: 2,
-                due_day: 5,
-                unit_price: 100,
-                penalty: 17,
-                penalty_count: 0,
-                status: CustomerOrderStatus::Open,
-                delivery_day: None,
-            });
-            engine.agents[0].pcs.insert(product.into(), 4);
-            let mut action = GameActionSet::empty(&day0[0].agent_id, &day0[0].id, 0, 1);
-            for line_id in ["z-first", "a-second"] {
-                action.delivery_schedule.push(DeliveryLine {
-                    line_id: line_id.into(),
-                    priority: 0,
-                    customer_order_id: "customer-order/customer-rfq/0/low/998".into(),
-                    quantity: 2,
-                });
-            }
-            engine.commit_day(defaults_except(&day0, action)).unwrap();
-            let rejections = engine.latest_rejections()[0].clone();
-            let day1 = engine.open_day().unwrap().to_vec();
-            let executed: Vec<_> = day1[0]
-                .delivery_results
-                .iter()
-                .filter(|result| result.executed)
-                .map(|result| result.line_id.clone())
-                .collect();
-            (rejections, executed, engine.agents[0].pcs[product])
-        };
-
-        let (rejections, executed, pcs) = outcome(draft3_plan());
-        assert_eq!(rejections.len(), 1);
-        assert_eq!(rejections[0].command_id, "a-second");
-        assert_eq!(rejections[0].code, "cardinality");
-        assert_eq!(rejections[0].field_path, "delivery_schedule");
-        assert_eq!(executed, vec!["z-first".to_owned()]);
-        assert_eq!(pcs, 2);
-
-        // Draft 2 keeps its 0.4.1 semantics: both lines execute.
-        let (rejections, executed, pcs) = outcome(GamePlan::materialize([7_u8; 32]).unwrap());
-        assert!(rejections.is_empty());
-        assert_eq!(executed.len(), 2);
-        assert_eq!(pcs, 0);
-    }
-
-    #[test]
-    fn draft3_complete_game_is_conformant_replayable_and_bounded() {
-        let (engine, result, inputs) = run_exercising_game(draft3_plan());
-        validate_captured_events(&engine);
-        assert!(!entity_removals(&engine, "supplier-order").is_empty());
-        let mut replay = GameEngine::new_with_event_capture(draft3_plan()).unwrap();
-        let mut replayed = None;
-        for day_inputs in inputs {
-            replay.open_day().unwrap();
-            replayed = replay.commit_day(day_inputs).unwrap();
-        }
-        compare_results(&replayed.unwrap(), &result).unwrap();
-        // Only open orders remain; delivered ones were reported and retired.
-        assert!(
-            engine
-                .supplier_lines
-                .iter()
-                .flat_map(|line| &line.orders)
-                .all(|order| order.delivered < order.quantity)
-        );
-        // The same policy under draft 2 accumulates every order ever placed.
-        let (draft2, _, _) = run_exercising_game(plan());
-        let draft2_orders: usize = draft2
-            .supplier_lines
-            .iter()
-            .map(|line| line.orders.len())
-            .sum();
-        let draft3_orders: usize = engine
-            .supplier_lines
-            .iter()
-            .map(|line| line.orders.len())
-            .sum();
-        assert!(draft2_orders > 100, "{draft2_orders}");
-        assert!(
-            draft3_orders * 10 < draft2_orders,
-            "{draft3_orders} vs {draft2_orders}"
-        );
-        // Receipt totals in the economic summary include retired orders.
-        let received = |engine: &GameEngine, slot: usize| -> u64 {
-            engine
-                .supplier_lines
-                .iter()
-                .flat_map(|line| &line.orders)
-                .filter(|order| order.agent_id == AGENT_IDS[slot])
-                .map(|order| u64::from(order.delivered))
-                .sum::<u64>()
-                + engine.retired_supplier_units[slot]
-        };
-        assert!(received(&engine, 0) > 0);
-    }
-
-    #[test]
-    fn draft2_default_game_is_unchanged_by_the_draft3_switches() {
-        // The existing 0.4.1 locks cover the zero root; this adds the
-        // exercising policy so every gated path is taken under draft 2 too.
-        let (engine, result, _) = run_exercising_game(plan());
-        validate_captured_events(&engine);
-        assert!(entity_removals(&engine, "supplier-order").is_empty());
-        assert_eq!(engine.retired_supplier_units, [0; 6]);
-        assert!(result.event_count > 0);
-    }
 }
