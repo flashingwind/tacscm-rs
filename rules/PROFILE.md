@@ -49,6 +49,7 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 - Customer RFQs are issued at the start of each day; agents bid on that day's RFQs, and the resulting customer orders are reported on the following day. They are not carried forward as a multi-day bidding opportunity.
 - Each agent may issue up to five RFQs per supplier for each component product per day. A zero-quantity price probe counts as an RFQ within that limit.
 - Supplier RFQ due dates must be at least two days ahead and cannot exceed the game horizon.
+- A production schedule sent on day d is executed on day d+1. After observing that production, the agent sends the delivery schedule during day d+1 for shipment on day d+2.
 
 ## Important implementation status
 
@@ -62,7 +63,18 @@ synthetic priority/equal-tier fixture. Neither helper is integrated into
 `clear_supplier_rfqs`. Conflict-set detection/iteration, exact supplier tier
 pricing, reserve-price-adjusted quantities, adjusted reputation exposure,
 capacity reservation, and end-to-end earliest-complete integration remain
-outstanding. Customer demand generation, manufacturing and delivery,
+outstanding.
+
+The manufacturing timeline is also not yet conformant: `GameActionSet` accepts
+production and delivery schedules together, and `factory_execution` executes
+both in the same next-day phase. The 2008 sequence requires production on day
+d+1, then a delivery schedule submitted after observing that production for
+shipment on day d+2. The action/observation boundary must be redesigned to
+preserve this one-day separation. The current CBOR/stdio and optional TCP
+protocols are local runner adapters, not the original TAC SCM-08 AgentWare
+communication interface.
+
+Customer demand generation, the remaining manufacturing/delivery behavior,
 stochastic stream equivalence, and the original 2008 communication protocol
 still require source-by-source audit and tests.
 
