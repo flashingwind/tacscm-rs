@@ -11,8 +11,8 @@ from typing import Any, Protocol, runtime_checkable
 
 EXTERNAL_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
 ENGINE_ID = re.compile(r"^[a-z0-9][a-z0-9._/-]{0,95}$")
-MESSAGE_SCHEMA_ID = "tac-scm-message/2"
-MESSAGE_SCHEMA_VERSION = (2, 0, 0)
+MESSAGE_SCHEMA_ID = "tac-scm-message/3"
+MESSAGE_SCHEMA_VERSION = (3, 0, 0)
 DEFAULT_CAUSES = frozenset(
     {"agent-submission", "missing", "timeout", "process-exit", "resource-limit", "transport-error"}
 )
@@ -293,7 +293,6 @@ class SupplierDelivery:
 class SupplierReputation:
     reputation_id: str
     supplier_id: str
-    component_id: str
     agent_id: str
     offered: int
     purchased: int
@@ -719,7 +718,7 @@ _supplier_rfq = _plain(SupplierRfq, {"rfq_id", "agent_id", "client_rfq_id", "sup
 _supplier_offer = _plain(SupplierOffer, {"offer_id", "alternative_group_id", "rfq_id", "agent_id", "supplier_id", "component_id", "kind", "quantity", "due_day", "unit_price", "valid_day", "reputation_exposure", "no_offer_reason"})
 _supplier_order = _plain(SupplierOrder, {"order_id", "offer_id", "agent_id", "supplier_id", "component_id", "quantity", "due_day", "unit_price", "down_payment", "acceptance_ordinal", "delivered_quantity"})
 _supplier_delivery = _plain(SupplierDelivery, {"delivery_id", "order_id", "component_id", "quantity", "unit_price", "invoice"})
-_supplier_reputation = _plain(SupplierReputation, {"reputation_id", "supplier_id", "component_id", "agent_id", "offered", "purchased", "reputation_ppm"})
+_supplier_reputation = _plain(SupplierReputation, {"reputation_id", "supplier_id", "agent_id", "offered", "purchased", "reputation_ppm"})
 _customer_rfq = _plain(CustomerRfq, {"rfq_id", "product_id", "quantity", "due_day", "unit_reserve", "daily_penalty"})
 _customer_order = _plain(CustomerOrder, {"order_id", "rfq_id", "agent_id", "product_id", "quantity", "due_day", "unit_price", "daily_penalty", "penalty_count", "status", "payment_status", "delivery_day"})
 _customer_settlement = _plain(CustomerSettlement, {"settlement_id", "order_id", "delivered", "payment", "penalty", "penalty_count", "cancelled"})
