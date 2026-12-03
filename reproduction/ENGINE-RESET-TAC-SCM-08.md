@@ -16,9 +16,12 @@ to one fixed 2008 target.
 ## Removed from runtime
 
 - 2026 draft-2 and draft-3 profile identities and profile selection.
-- Draft-3-only rule switches for issue-day-only customer bids, no day-zero
-  RFQs, per-supplier/component RFQ cardinality limits, one delivery line per
-  order, and retirement of fully delivered supplier orders.
+- Draft-3 profile switches and their selectable runtime path. The rules were
+  re-derived from TAC SCM-08 instead: customer bids apply only to RFQs issued
+  that day (including day zero), and each agent may send at most five RFQs per
+  supplier/component per day, with zero-quantity probes counting toward five.
+  No draft-3 one-delivery-line restriction or delivered-order retirement is
+  retained.
 - The 2026 supplier posted-price function.
 - The 2026 weighted progressive supplier allocation implementation.
 - The 2026 pro-rata final supplier down-payment refund and due-date-group
@@ -51,9 +54,10 @@ unit-test comparison, are behind `cfg(test)` and are not exposed by the runner.
 ## Not yet a complete reproduction
 
 Removing the 2026 code paths does not make the remaining engine automatically
-conform to TAC SCM-08. Customer demand, production, product/market parameters,
-capacity initialization and random streams, supplier offer allocation,
-payment timing, observation/protocol behavior, and other rules still require
+conform to TAC SCM-08. Customer demand generation and bidding timing now follow the 2008 day boundary;
+production, product/market parameters, capacity initialization and random
+streams, supplier offer allocation, payment timing, observation/protocol
+behavior, and other rules still require
 source-by-source comparison and conformance tests. In particular, the current
 supplier-market sequential allocation remains an approximation, not the full
 reputation-tier and conflict-set algorithm.
