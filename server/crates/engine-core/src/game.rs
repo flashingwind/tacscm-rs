@@ -4116,7 +4116,21 @@ impl GameEngine {
                 }
             }
 
+            let mut rfq_counts = BTreeMap::<(&str, &str), u32>::new();
             for rfq in &action.supplier_rfqs {
+                let pair = (rfq.supplier_id.as_str(), rfq.component_id.as_str());
+                let count = rfq_counts.entry(pair).or_default();
+                *count += 1;
+                if *count > 5 {
+                    self.reject_command(
+                        agent,
+                        &rfq.command_id,
+                        "cardinality",
+                        "supplier_rfqs",
+                        "at most five RFQs per supplier and component per day",
+                    )?;
+                    continue;
+                }
                 let (code, detail) = match self.supplier_rfq_rejection(rfq) {
                     Some((code, detail)) => (Some(code), detail),
                     None => (None, ""),
