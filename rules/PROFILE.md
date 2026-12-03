@@ -53,11 +53,16 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 ## Important implementation status
 
 The values above are specification facts, not a claim that every engine subsystem
-already conforms. Supplier capacity and reputation helper functions have been
-started in `supplier_market_08.rs`; pricing, reputation exposure accounting,
-tier-wise RFQ processing, conflict-set allocation, earliest-complete offers,
-customer market, finance, factory, delivery, and final settlement still require
-item-by-item implementation and conformance tests.
+already conforms. The fixed runtime integrates expected/willing supplier capacity,
+normalized reputation, 2008-style finance/storage calculations, terminal partial
+settlement, customer RFQ issue-day rules, and the five-RFQ cardinality rule
+(including zero-quantity probes). An isolated Eq. (24) conflict-allocation helper
+has a fixture for the published Table 4 vector, but conflict-set detection and
+runtime integration remain outstanding. Exact supplier tier pricing,
+reserve-price quantity reduction, adjusted reputation exposure, and
+earliest-complete scheduling remain incomplete. Customer demand generation,
+manufacturing and delivery, stochastic stream equivalence, and the original
+2008 communication protocol still require source-by-source audit and tests.
 
 Do not use values from the former 2026 challenge profile as TAC SCM-08 defaults.
 When the 2008 source does not specify a value, keep it marked unconfirmed rather

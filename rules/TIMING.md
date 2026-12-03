@@ -1,16 +1,15 @@
 # Timing, defaults and startup
 
 How an agent's day is timed, what happens when it is late, crashes or
-sends something malformed, and how a game starts and ends. This describes
-the game runner shipped with engine `tac-scm-engine-core` 0.5.1 when it
-runs each agent as a process over stdin/stdout (the transport the
-challenge uses). The message format itself is specified in
-`sdk/PROTOCOL.md`.
+sends something malformed, and how a game starts and ends. This describes the local runner shipped with engine `tac-scm-engine-core`
+0.5.1 when it runs each agent as a process over stdin/stdout. This is a
+development adapter, not a claim about the original TAC SCM-08 tournament
+agent interface. The message format is specified in `sdk/PROTOCOL.md`.
 
-**Challenge values.** The container limits (CPU, memory), the startup
-grace and any runner setting the challenge changes from the defaults below
-are given in `tournament/SUBMISSION.md`; where it gives a value, that value
-applies. The daily decision deadline of the game is 15 seconds.
+**Local harness values.** Container limits (CPU, memory), startup grace and
+runner settings that differ from the defaults below are specified in
+`tournament/SUBMISSION.md`; those are operational adapter settings, not
+TAC SCM-08 game rules. The local daily decision deadline is 15 seconds.
 
 ## 1. Messages in a game
 
@@ -155,8 +154,10 @@ the day-0 window, and SHOULD drain stdin promptly: the runner buffers a
 bounded number of outgoing frames per agent, and an agent that stops
 reading for very long is treated as gone (`process-exit`).
 
-Day 0 has no customer RFQs (`RULES.md` section 8.1), so a missed day 0
-costs at most a day of supplier ordering and nothing on the customer side.
+Day 0 includes customer RFQs. The fixed TAC SCM-08 profile issues customer
+RFQs at the start of every day, including day 0. An agent that misses the
+day-0 window can therefore lose customer opportunities as well as supplier
+ordering opportunities.
 
 ## 6. End of game
 
@@ -169,9 +170,9 @@ games.
 
 ## 7. Running locally
 
-The kit's runner reads its timing from the environment:
-`TAC_SCM_ACTION_DEADLINE_MS`, `TAC_SCM_STARTUP_GRACE_MS`,
-`TAC_SCM_SHUTDOWN_GRACE_MS` (the last must be 1..15,000). It plays this profile only with
-`TAC_SCM_PROFILE=tac-scm-2026-draft3`; without it the runner plays the
-older default profile `tac-scm-2026-draft2`. An agent's stderr is
-discarded unless `TAC_SCM_RUNNER_INHERIT_STDERR` is set.
+The local runner reads timing from the environment:
+`TAC_SCM_ACTION_DEADLINE_MS`, `TAC_SCM_STARTUP_GRACE_MS`, and
+`TAC_SCM_SHUTDOWN_GRACE_MS` (the last must be 1..15,000). The game profile is
+fixed to `tac-scm-08`; there is no runtime profile selector or compatibility
+mode, and `TAC_SCM_PROFILE` is ignored. An agent's stderr is discarded
+unless `TAC_SCM_RUNNER_INHERIT_STDERR` is set.

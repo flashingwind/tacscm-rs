@@ -111,7 +111,7 @@ runner closes the agent's standard input; the agent exits
   | Array | Record | Bound |
   |---|---|---|
   | `customer_offers` | command id, customer RFQ id, unit price | at most one per RFQ; only today's RFQs accept offers |
-  | `supplier_rfqs` | command id, own RFQ id, supplier, component, quantity (0 = price probe), due day, maximum unit price or null | at most five positive RFQs and one probe per supplier-component pair and day |
+  | `supplier_rfqs` | command id, own RFQ id, supplier, component, quantity (0 = price probe), due day, maximum unit price or null | at most five total RFQs per supplier-component pair and day, including zero-quantity probes |
   | `supplier_orders` | command id, supplier offer id | at most one per alternative group |
   | `production_schedule` | line id, priority, product, positive quantity | at most 256 lines |
   | `delivery_schedule` | line id, priority, customer order id, the order's full quantity | at most 4096 lines; at most one per customer order |
