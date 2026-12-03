@@ -30,7 +30,8 @@ pub const CONTRACTS_REVISION: u32 = 2;
 pub const CONFORMANCE_REVISION: u32 = 2;
 pub const ENGINE_PACKAGE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Semantic identity of the TAC SCM-08 reproduction engine.
-pub const ENGINE_SEMANTIC_ID: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
+pub const ENGINE_SEMANTIC_ID: &str =
+    concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
 pub const EVENT_SCHEMA_ID: &str = "tac-scm-event/3";
 pub const SLICE_SCHEMA_ID: &str = "tac-scm-architecture-slice/1";
 pub const AGENT_IDS: [&str; 6] = [
@@ -772,8 +773,8 @@ pub fn verify_replay(
 #[cfg(test)]
 mod tests {
     use super::{
-        AGENT_IDS, ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID, PROFILE_REVISION,
-        SliceConfig, SliceError, fixture_actions, run_slice, verify_replay,
+        AGENT_IDS, ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID,
+        PROFILE_REVISION, SliceConfig, SliceError, fixture_actions, run_slice, verify_replay,
     };
     use crate::crypto::hex;
 
