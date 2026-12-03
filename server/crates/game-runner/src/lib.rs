@@ -29,7 +29,7 @@ use tac_scm_engine_core::{
 };
 
 pub const TRANSPORT_ID: &str = "tac-scm-framed-cbor-stdio/1";
-pub const MESSAGE_SCHEMA_ID: &str = "tac-scm-message/2";
+pub const MESSAGE_SCHEMA_ID: &str = "tac-scm-message/3";
 pub const PLAN_SCHEMA_ID: &str = "tac-scm-runner-plan/1";
 pub const AUDIT_SCHEMA_ID: &str = "tac-scm-protocol-audit/1";
 pub const MAX_FRAME_BYTES: usize = 2 * 1024 * 1024;
