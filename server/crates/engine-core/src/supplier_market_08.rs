@@ -504,9 +504,9 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        PartialOfferRequest, allocate_conflict_set, available_capacity, earliest_complete_days,
-        expected_capacity, free_capacity, offer_price, candidate_price_available_capacity, reputation_ppm,
-        willing_capacity, willingness_factor_ppm,
+        PartialOfferRequest, allocate_conflict_set, available_capacity,
+        candidate_price_available_capacity, earliest_complete_days, expected_capacity,
+        free_capacity, offer_price, reputation_ppm, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
