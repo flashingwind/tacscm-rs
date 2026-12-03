@@ -95,11 +95,11 @@ and exact integer samplers as a deterministic implementation choice; this
 does not establish bit-for-bit equivalence with the original server.
 Sampling precision and the exact RNG mapping remain open. The remaining
 manufacturing/delivery behavior and original 2008 communication mapping also
-require source-by-source audit and tests. The published rules refer to the
-AgentWare software documentation for message details; the TAC SCM competition
-literature describes the compact-binary Internet protocol as unspecified.
-The Rust CBOR/stdio interface remains a local adapter, not an implementation
-of that historical wire protocol.
+require source-by-source audit and tests. The 2008 competition page confirms a TCP-based agent-programming
+interface; the rules refer to AgentWare software documentation for exact
+message details. The compact-binary-unspecified note belongs to the 2006 SICS
+paper, not a complete 2008 wire specification. The Rust CBOR/stdio/TCP adapter
+has not been shown compatible with the original AgentWare framing or schema.
 
 Do not use values from the former 2026 challenge profile as TAC SCM-08 defaults.
 When the 2008 source does not specify a value, keep it marked unconfirmed rather
