@@ -4,7 +4,7 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: algorithm decomposition and implementation plan; no engine behavior changed by this document
+- Status: algorithm decomposition plus isolated helper implementation for equations (4)–(9); the live engine behavior is unchanged
 
 ## Why this subsystem is first
 
@@ -13,6 +13,8 @@ The supplier market is one of the most consequential divergences between the 202
 The supplier market should therefore be implemented as a target-specific subsystem with tests, rather than by changing a few constants in the existing allocator.
 
 ## 2008 algorithm, decomposed
+
+Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module currently provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. It is exported by the crate but intentionally not connected to the 2026 game loop. Its tests have been written but not run; it is not yet evidence of full TAC SCM-08 reproduction.
 
 ### A. Per-line state and daily production
 
