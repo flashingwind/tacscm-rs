@@ -4298,9 +4298,13 @@ impl GameEngine {
                 .base_microcredits;
             let mut requests = Vec::new();
             for (action, _) in actions {
+                let agent_index = self.agent_index(&action.agent_id)?;
                 for command in action.supplier_rfqs.iter().filter(|rfq| {
                     rfq.supplier_id == supplier
                         && rfq.component_id == component
+                        && !self.rejections[agent_index]
+                            .iter()
+                            .any(|rejection| rejection.command_id == rfq.command_id)
                         && rfq.due_day >= self.day + 2
                         && rfq.due_day <= 219
                         && rfq.quantity <= 100_000
