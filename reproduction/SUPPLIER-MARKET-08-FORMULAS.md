@@ -1,0 +1,200 @@
+# TAC SCM-08 supplier market: formula transcription and code-level comparison
+
+- Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
+- Public specification: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`
+- Status: formula-level transcription from the public searchable copy and source inspection; PDF glyph verification and executable tests still pending
+
+## 1. Corrections to the initial gap audit
+
+The initial audit overstated the difference in capacity planning. The current `clear_supplier_rfqs` already computes a 99/1 expected-capacity recurrence, a 20-day short-term horizon, and a linearly declining long-term willingness factor. These correspond closely to equations (4) and (5) and the standard parameters in the 2008 specification.
+
+The main known differences are more specific:
+
+- **Pricing:** the 2026 standard profile uses `supplier_posted_price(base, supply, committed)`, a simple posted-price expression. The research historical mode uses `historical_supplier_price`, which its own source calls an observable approximation. Neither is the Section 4.6 formula.
+- **RFQ selection and allocation:** the standard profile uses `weighted_cumulative_allocation`; the research path uses a sequential maximum-cumulative-quantity approximation. Neither implements the full Section 4.7.1–4.7.3 procedure.
+- **Capacity planning:** parts of the 2008 recurrence are already present. Their exact equivalence, especially the cumulative availability calculation and pricing-specific projected actual-capacity terms, still needs equation-by-equation tests.
+- **Actual capacity:** `arithmetic::supplier_capacity` appears algebraically structured to implement the 2008 mean-reverting random walk with nominal capacity 550. The draw source/distribution and initialization must still be compared; matching the scalar equation does not prove matching original random streams.
+- **Reputation:** current reputation calculation has initial endowment, daily recovery and source-count-dependent acceptable ratios. It must be checked against equations (8)–(9) and offer-exposure semantics, not automatically replaced.
+- **Terminal settlement:** current research-only terminal factor retains the historical down payment rather than refunding it; standard 2026 behavior refunds pro rata. The 2008 spec says late outstanding orders are shipped partially on the final day and billed. This appears closer to the historical factor, but exact allocation/order priority still needs checking.
+
+This correction supersedes broader wording in the initial audit wherever it implied that all future-capacity planning was absent or wholly different.
+
+## 2. Equations transcribed from the 2008 specification
+
+Notation below follows the 2008 document. (d) is the current day; (i) is a lead-time index; (E=220); (C^{nom}) is nominal line capacity; (C_d^{ac}) is actual capacity; (I) is current supplier inventory; (C^{cm}) is existing committed capacity; (C^{rfq}) is RFQ quantity considered for the current reputation tier; and (C^{fr}) is free capacity.
+
+### Actual capacity — equation (3)
+
+[
+C_d^{ac} = \max\left(1, C_{d-1}^{ac}
++ U(-0.05,0.05) C^{nom}
++ 0.01(C^{nom}-C_{d-1}^{ac})\right)
+]
+
+Standard profile: (C^{nom}=550), start capacity typically (C^{nom}\pm35\%). Existing orders have priority if actual capacity is insufficient; missed orders queue with most-overdue priority. Complete orders ship on/after due date; only final-day shipments may be partial.
+
+### Expected capacity — equation (4)
+
+[
+C_{d,i}^{ex} =
+\begin{cases}
+C_d^{ac} & i=0\\
+0.99 C_{d,i-1}^{ex}+0.01 C^{nom} & i>0
+\end{cases}
+]
+
+### Willing capacity — equation (5)
+
+[
+C_{d,i}^{w} =
+\begin{cases}
+C_{d,i}^{ex} & i\le T_{short}\\
+(1-z\max(0,i-T_{short}))C_{d,i}^{ex} & i>T_{short}
+\end{cases}
+]
+
+Standard values: (T_{short}=20), (z=0.005).
+
+### Free capacity — equation (6)
+
+[
+C_{d,i}^{fr}=C_{d,i}^{w}-C_{d,i}^{cm}
+]
+
+A commitment due for shipment on day (d+i+1) consumes production capacity no later than day (d+i).
+
+### Available capacity — equation (7)
+
+[
+C_{d,i}^{avl}=I+\sum_{j=1}^{i}C_{d,j}^{fr}
++\min_{k\in\{d+i+1,\ldots,E\}}
+\left(0,\sum_{j=i+1}^{k-d}C_{d,j}^{fr}\right)
+]
+
+The last term reserves capacity needed for later commitments. The inventory (I) is measured after that day's supplier shipments.
+
+### Reputation — equations (8) and (9)
+
+[
+\zeta_a=\frac{quantityPurchased_a}{quantityOffered_a}
+\qquad
+rep_a=\frac{\min(apr,\zeta_a)}{apr}
+]
+
+The initial nominal endowment is 2,000 offered and 2,000 purchased; each day adds 100 to both. Standard acceptable ratios: (apr_1=0.75) for single-source CPU suppliers and (apr_2=0.45) for multi-source components.
+
+For each RFQ, offered quantity for reputation purposes is the greatest of: partial-offer quantity; actual quantity ordered when accepting earliest-complete; or 20% of the possibly reserve-price-reduced quantity. The exact interaction when both alternatives are generated must be tested.
+
+### Supplier price — equations (10)–(14)
+
+[
+P_{d,i}=P_c^{base}\left(1-\delta
+\frac{C_{d,i}^{avl\prime}}{i C_d^{ac}}\right)
+]
+
+[
+C_{d,i}^{avl\prime}=C_{d,i}^{prior}+C_{d,i}^{post}
+]
+
+[
+C_{d,i}^{prior}
+=i C_d^{ac}
+-\sum_{j=1}^{i}
+\left(C_{d,j}^{rfq}
++\min\left(0,I-\sum_{j=1}^{i}C_{d,j}^{cm}\right)C_{d,j}^{cm}\right)
+]
+
+[
+C_{d,i}^{post}
+=\min_{k\in\{d+i+1,\ldots,E\}}
+\left(0,(k-d-i)C_d^{ac}
+-\sum_{j=i+1}^{k-d}
+\left(C_{d,j}^{rfq}
++\min\left(0,I_{d,i}^{post}-\sum_{j=i+1}^{k-d}C_{d,j}^{cm}\right)C_{d,j}^{cm}\right)\right)
+]
+
+[
+I_{d,i}^{post}=\max\left(0,I-\sum_{j=1}^{i}C_{d,j}^{cm}\right)
+]
+
+Important: the OCR rendering of equation (12)–(14) is ambiguous in the placement of subscripts and summation limits. The expressions above are a structural transcription, **not yet a verified executable specification**. Check the PDF page image before coding. Pricing demand includes RFQs from agents whose reputation is at least the tier currently being priced, plus unsatisfied existing commitments. Pricing uses projected actual capacity, not expected capacity. Standard (delta=0.5).
+
+### Offer processing — equations (15)–(24)
+
+The objective is to maximize (sum_r q'_r P_{d,i_r}), approximated by maximizing (sum_r q'_r), subject to capacity and reserve-price constraints.
+
+1. Group RFQs by equal reputation; process reputation groups from highest to lowest. Solve the reserve-price constraints jointly within each group because each RFQ changes prices for other RFQs in the group. Respect (q'_r\le q_r) and (P_{d,i_r}\le\rho_r). Resolve remaining ties in favor of earlier due dates.
+2. Reduce individually impossible requests to the quantity physically producible by the due date. Then identify conflict sets from negative available capacity and distribute excess demand according to inverse reputation raised to exponent (m):
+[
+q_r^{partial}=q'_r-
+C^{conflict}
+\frac{(1/rep_r)^m}{\sum_{r'\in R^{conflict}}(1/rep_{r'})^m}
+]
+Standard (m=3.0). Integer rounding and residual assignment need to follow the example and be verified.
+3. For conflict requests, process highest reputation first and allocate remaining capacity to earliest complete offers. Tied reputations receive equal quantities on each day with non-zero available capacity while requests remain. Earliest-complete offers retain the partial offer's unit price. Do not create an earliest-complete offer if the partial quantity was reduced solely by the reserve-price constraint.
+
+A zero-quantity RFQ is a price probe. An RFQ due date is at least two days in the future and at most the game end; requested delivery day is (d+i+1).
+
+### Payment — Section 4.8
+
+The agent pays a down payment (typically 10%) when placing an order. The remainder is charged on shipment. Complete orders ship on or after due date, respecting earlier due-date orders. On the last game day, late outstanding orders are shipped partially as possible and billed. The document does not specify a pro-rata down-payment refund for undelivered quantity.
+
+## 3. Current code mapping
+
+| 2008 rule | Current code | Preliminary disposition |
+|---|---|---|
+| Equation (3), actual capacity | `arithmetic.rs::supplier_capacity` | Likely same scalar transition; validate initialization and RNG draw mapping |
+| Equation (4), expected capacity | `game.rs::clear_supplier_rfqs`, expected recurrence | Same recurrence appears present; validate integer rounding |
+| Equation (5), willing capacity | `game.rs::clear_supplier_rfqs`, `h <= 20` then `(220-h)/200` | Algebraically equivalent for standard (T_{short}=20,z=0.005); validate horizon indexing |
+| Equations (6)–(7), commitments and available capacity | `game.rs::clear_supplier_rfqs`, `supply`, `committed`, `budgets`, `maximum_cumulative_quantity` | Related cumulative budget model; not yet proven equivalent to full equation (7) |
+| Equations (8)–(9), reputation | `game.rs::reputation_ppm`, `expire_supplier_offers` | Similar state variables and ratios; verify exposure and rounding semantics |
+| Equations (10)–(14), price | `arithmetic.rs::supplier_posted_price`; `historical.rs::historical_supplier_price` | Neither is the 2008 formula |
+| Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
+| Equations (22)–(24), partial offers | `weighted_cumulative_allocation` or research sequential approximation | Not the specified conflict-set formula |
+| Section 4.7.3, earliest complete | `maximum_cumulative_quantity` / alternatives logic | Current approach is not shown equivalent to reputation-tier day-by-day equal allocation |
+| Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Compare order priority and partial shipment exactly |
+
+## 4. Published worked example: regression fixture
+
+Section 4.7 supplies a complete example. The initial conditions include (d=16), (P^{base}=100), (C^{nom}=2000), (C_d^{ac}=2100), (I=100), (T_{short}=5), and nine RFQs. The RFQ rows are:
+
+| RFQ | Reputation | Quantity | Reserve price | Due day |
+|---:|---:|---:|---:|---:|
+| 1 | 1.0 | 1000 | 85 | 19 |
+| 2 | 0.9 | 900 | 70 | 21 |
+| 3 | 0.7 | 1500 | 0 (unconstrained) | 17 |
+| 4 | 0.9 | 500 | 95 | 21 |
+| 5 | 1.0 | 200 | 90 | 23 |
+| 6 | 0.9 | 2000 | 95 | 18 |
+| 7 | 0.6 | 600 | 90 | 21 |
+| 8 | 0.9 | 1000 | 90 | 17 |
+| 9 | 1.0 | 0 (probe) | 0 | 20 |
+
+Published price-setting results include:
+- RFQ 1: price 80.3, quantity 1000
+- RFQ 5: price 71.7, quantity 200
+- RFQ 2: no quantity due to reserve-price constraint
+- RFQ 4: price 80.6, quantity 500
+- RFQ 6: price 94.7, quantity 2000
+- RFQ 8: price 90.0, quantity reduced to 120
+- RFQ 3: price 121.3, quantity 1500
+- RFQ 7: price 90.0, quantity reduced to 520
+- RFQ 9: zero-quantity probe
+
+After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess demand 1,026. Published partial quantities for that conflict set are 100, 958, 1,660 and 876 respectively. Earliest-complete offers are then generated for RFQ 1 (day 20) and RFQs 3, 6 and 8 (day 21); no earliest-complete offer is generated for RFQ 7 because its reduction was caused by the reserve-price constraint.
+
+**Caution:** the OCR text for the table layouts is flattened and the intermediate columns are not reliable enough to be hard-coded without checking the PDF page image. The final price and allocation values above should be checked visually against the PDF before becoming executable golden tests.
+
+## 5. Immediate implementation sequence
+
+1. Obtain page images for pages 7–14 (PDF pages containing Sections 4.3–4.8 and Tables 1–4); verify equation subscripts, summation bounds and table columns.
+2. Add a dedicated `tac-scm-08` supplier-market module and immutable profile parameters; keep the 2026 path unchanged.
+3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
+4. Implement reputation-tier price optimization and reserve-price quantity reduction.
+5. Implement conflict-set partial allocation and earliest-complete scheduling exactly as the published example.
+6. Add golden tests for every intermediate value in Tables 1–4.
+7. Implement the 2008 supplier delivery and payment/terminal rules.
+8. Run the Rust workspace test suite in a local checkout before claiming implementation conformance.
+
+Do not change the production path until each scalar formula and worked-example test passes. The current fork's source code has not yet been built or tested locally.
