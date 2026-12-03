@@ -49,7 +49,8 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 - Customer RFQs are issued at the start of each day; agents bid on that day's RFQs, and the resulting customer orders are reported on the following day. They are not carried forward as a multi-day bidding opportunity.
 - Each agent may issue up to five RFQs per supplier for each component product per day. A zero-quantity price probe counts as an RFQ within that limit.
 - Supplier RFQ due dates must be at least two days ahead and cannot exceed the game horizon.
-- A production schedule sent on day d is executed on day d+1. After observing that production, the agent sends the delivery schedule during day d+1 for shipment on day d+2.
+- A production schedule submitted on day d is executed on day d+1. PCs produced during day d+1 enter finished-goods inventory at the end of that day and are available for the next day's delivery schedule.
+- A delivery schedule submitted on day d causes deliveries to arrive at the customer on day d+1. Thus the delivery schedule submitted on day d+1 can use PCs produced during day d+1 for arrival on day d+2.
 
 ## Important implementation status
 
@@ -65,13 +66,21 @@ pricing, reserve-price-adjusted quantities, adjusted reputation exposure,
 capacity reservation, and end-to-end earliest-complete integration remain
 outstanding.
 
-The manufacturing timeline is also not yet conformant: `GameActionSet` accepts
-production and delivery schedules together, and `factory_execution` executes
-both in the same next-day phase. The 2008 sequence requires production on day
-d+1, then a delivery schedule submitted after observing that production for
-shipment on day d+2. The action/observation boundary must be redesigned to
-preserve this one-day separation. The current CBOR/stdio and optional TCP
-protocols are local runner adapters, not the original TAC SCM-08 AgentWare
+The daily production/delivery boundary currently matches the 2008 schedule
+model: `factory_execution` applies the delivery schedule submitted on the
+previous day before running that day's production. PCs produced on day d+1
+therefore cannot be shipped by the earlier delivery schedule; they are
+available to the delivery schedule submitted on day d+1 for arrival on day
+d+2. Including both schedules in one daily action is consistent with this
+pipeline.
+
+The remaining factory audit concerns line semantics. The engine sorts lines
+by `(priority, line_id)` and treats each line atomically, rejecting it if the
+entire requested quantity cannot be processed. The 2008 specification says
+schedule lines are processed sequentially until capacity or inventory is
+exhausted; whether the original AgentWare defines priority fields or partial
+line execution still needs verification. The current CBOR/stdio and optional
+TCP protocols are local runner adapters, not the original TAC SCM-08 AgentWare
 communication interface.
 
 Customer demand generation, the remaining manufacturing/delivery behavior,
