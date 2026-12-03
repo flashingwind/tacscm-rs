@@ -84,9 +84,16 @@ pub fn willing_capacity(
 }
 
 /// Equation (6): free capacity after existing commitments.
-pub fn free_capacity(willing_milli: u64, committed_milli: u64) -> i64 {
-    i64::try_from(willing_milli).unwrap_or(i64::MAX)
-        - i64::try_from(committed_milli).unwrap_or(i64::MAX)
+pub fn free_capacity(
+    willing_milli: u64,
+    committed_milli: u64,
+) -> Result<i64, SupplierMarket08Error> {
+    let willing = i64::try_from(willing_milli).map_err(|_| SupplierMarket08Error::Overflow)?;
+    let committed =
+        i64::try_from(committed_milli).map_err(|_| SupplierMarket08Error::Overflow)?;
+    willing
+        .checked_sub(committed)
+        .ok_or(SupplierMarket08Error::Overflow)
 }
 
 /// Equation (7), expressed for a zero-based lead-time index.
@@ -99,11 +106,11 @@ pub fn available_capacity(
     free_capacity: &[i64],
     lead_time: usize,
 ) -> Result<i64, SupplierMarket08Error> {
-    if lead_time >= free_capacity.len() {
+    if lead_time > free_capacity.len() {
         return Err(SupplierMarket08Error::InvalidHorizon);
     }
     let mut through_due = i128::from(inventory_milli);
-    for value in free_capacity.iter().take(lead_time + 1) {
+    for value in free_capacity.iter().take(lead_time) {
         through_due = through_due
             .checked_add(i128::from(*value))
             .ok_or(SupplierMarket08Error::Overflow)?;
@@ -111,7 +118,7 @@ pub fn available_capacity(
 
     let mut suffix = 0_i128;
     let mut minimum_suffix = 0_i128;
-    for value in free_capacity.iter().skip(lead_time + 1) {
+    for value in free_capacity.iter().skip(lead_time) {
         suffix = suffix
             .checked_add(i128::from(*value))
             .ok_or(SupplierMarket08Error::Overflow)?;
@@ -148,20 +155,17 @@ pub fn reputation_ppm(
         .checked_add(u128::from(offered))
         .and_then(|v| v.checked_add(recovery))
         .ok_or(SupplierMarket08Error::Overflow)?;
-    let ratio_ppm = if offered_total == 0 {
+    let normalized = if offered_total == 0 {
         1_000_000
     } else {
-        round_half_even(
-            purchased_total
-                .checked_mul(1_000_000)
-                .ok_or(SupplierMarket08Error::Overflow)?,
-            offered_total,
-        )?
+        let numerator = purchased_total
+            .checked_mul(1_000_000_000_000)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let denominator = offered_total
+            .checked_mul(u128::from(acceptable_ratio_ppm))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        (numerator / denominator).min(1_000_000)
     };
-    let normalized = ratio_ppm.min(u128::from(acceptable_ratio_ppm))
-        .checked_mul(1_000_000)
-        .ok_or(SupplierMarket08Error::Overflow)?
-        / u128::from(acceptable_ratio_ppm);
     u32::try_from(normalized).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
@@ -195,10 +199,11 @@ mod tests {
     #[test]
     fn available_capacity_reserves_later_commitments() {
         let free = [100_000, -80_000, 30_000];
-        assert_eq!(free_capacity(120_000, 20_000), 100_000);
-        assert_eq!(available_capacity(0, &free, 0).unwrap(), 20_000);
+        assert_eq!(free_capacity(120_000, 20_000).unwrap(), 100_000);
+        assert_eq!(available_capacity(0, &free, 0).unwrap(), 0);
         assert_eq!(available_capacity(0, &free, 1).unwrap(), 20_000);
-        assert_eq!(available_capacity(0, &free, 2).unwrap(), 50_000);
+        assert_eq!(available_capacity(0, &free, 2).unwrap(), 20_000);
+        assert_eq!(available_capacity(0, &free, 3).unwrap(), 50_000);
     }
 
     #[test]
