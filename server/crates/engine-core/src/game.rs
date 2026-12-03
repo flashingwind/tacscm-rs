@@ -197,35 +197,6 @@ pub const PRODUCTS: [ProductSpec; 16] = [
     },
 ];
 
-/// Fixed rule switches for the single TAC SCM-08 profile.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ProfileRules {
-    /// A completely delivered supplier order is reported in one observation
-    /// and then removed, as a settled customer order is.
-    pub retire_delivered_supplier_orders: bool,
-    /// At most five positive RFQs and one probe per supplier-component pair
-    /// and day; every RFQ of an exceeded class is rejected as `cardinality`.
-    pub supplier_rfq_pair_limit: bool,
-    /// A customer RFQ accepts offers only in the action window of its issue
-    /// day; unawarded RFQs are removed at the next customer settlement.
-    pub issue_day_customer_bids: bool,
-    /// Customers issue no RFQs on day 0; the demand walk still advances.
-    pub no_day_zero_customer_rfqs: bool,
-    /// At most one delivery line per customer order and action; a later
-    /// line for an order already scheduled is rejected as `cardinality`.
-    pub one_delivery_line_per_order: bool,
-}
-
-impl ProfileRules {
-    pub const TAC_SCM_08: Self = Self {
-        retire_delivered_supplier_orders: false,
-        supplier_rfq_pair_limit: false,
-        issue_day_customer_bids: false,
-        no_day_zero_customer_rfqs: false,
-        one_delivery_line_per_order: false,
-    };
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GamePlan {
     pub game_id: String,
@@ -355,11 +326,6 @@ impl GamePlan {
             return Err(GameError::ConfigurationInvalid("unsupported profile id"));
         }
         Self::materialize(root_seed)
-    }
-
-    #[must_use]
-    pub fn rules(&self) -> ProfileRules {
-        ProfileRules::TAC_SCM_08
     }
 
     /// Materialize one closed research-only historical-rule profile while
@@ -3293,13 +3259,10 @@ impl GameEngine {
     }
 
     fn generate_customer_rfqs(&mut self) -> Result<(), GameError> {
-        let rules = self.plan.rules();
-        // Draft 3: every RFQ still present was issued on an earlier day, and an
-        // RFQ takes offers only on its issue day, so it closes now.
         let expired_rfqs = self
             .customer_rfqs
             .iter()
-            .filter(|rfq| rfq.due_day < self.day || rules.issue_day_customer_bids)
+            .filter(|rfq| rfq.due_day < self.day)
             .cloned()
             .collect::<Vec<_>>();
         for rfq in expired_rfqs {
@@ -3312,27 +3275,15 @@ impl GameEngine {
                 EventVisibility::Public,
             )?;
         }
-        self.customer_rfqs
-            .retain(|rfq| rfq.due_day >= self.day && !rules.issue_day_customer_bids);
-        // Draft 3: customers issue no RFQs on day 0. The day-0 count and
-        // attribute streams are named per day and RFQ, so leaving them unread
-        // shifts no later draw; the demand walk below still takes its day-0
-        // step, so every later day sees the same demand as under draft 2.
-        let issue_rfqs = !(rules.no_day_zero_customer_rfqs && self.day == 0);
+        self.customer_rfqs.retain(|rfq| rfq.due_day >= self.day);
         for segment_index in 0..3 {
             let segment_id = self.segments[segment_index].id;
-            let count = if issue_rfqs {
-                let count_stream = format!("customer/{segment_id}/count/{}", self.day);
-                let (count, draw) = self
-                    .streams
-                    .poisson(&count_stream, self.segments[segment_index].q_nano)?;
-                self.segments[segment_index].next_ordinal = u64::from(count);
-                self.random_event("customer-settlement", &draw)?;
-                count
-            } else {
-                self.segments[segment_index].next_ordinal = 0;
-                0
-            };
+            let count_stream = format!("customer/{segment_id}/count/{}", self.day);
+            let (count, draw) = self
+                .streams
+                .poisson(&count_stream, self.segments[segment_index].q_nano)?;
+            self.segments[segment_index].next_ordinal = u64::from(count);
+            self.random_event("customer-settlement", &draw)?;
             let products: Vec<_> = PRODUCTS
                 .iter()
                 .filter(|product| product.segment == segment_id)
@@ -3914,9 +3865,6 @@ impl GameEngine {
                 EventVisibility::Private(self.agents[agent].id.clone()),
             )?;
         }
-        if self.plan.rules().retire_delivered_supplier_orders {
-            self.retire_delivered_supplier_orders()?;
-        }
         self.supplier_deliveries.iter_mut().for_each(Vec::clear);
         self.customer_settlements.iter_mut().for_each(Vec::clear);
         self.new_customer_orders.iter_mut().for_each(Vec::clear);
@@ -3926,45 +3874,6 @@ impl GameEngine {
             .values_mut()
             .for_each(|range| *range = (None, None));
         self.phase_close("observation")
-    }
-
-    /// Draft 3: a completely delivered supplier order has been carried by
-    /// this observation together with its delivery, so it leaves
-    /// authoritative state now, in supplier-line order and then line order.
-    fn retire_delivered_supplier_orders(&mut self) -> Result<(), GameError> {
-        let retired = self
-            .supplier_lines
-            .iter()
-            .flat_map(|line| {
-                line.orders
-                    .iter()
-                    .filter(|order| order.delivered == order.quantity)
-                    .map(|order| {
-                        (
-                            order.clone(),
-                            supplier_order_value(order, &line.supplier_id),
-                        )
-                    })
-            })
-            .collect::<Vec<_>>();
-        for (order, value) in retired {
-            let agent = self.agent_index(&order.agent_id)?;
-            self.retired_supplier_units[agent] = self.retired_supplier_units[agent]
-                .checked_add(u64::from(order.delivered))
-                .ok_or(ArithmeticError::Overflow)?;
-            self.entity_event(
-                "observation",
-                "supplier-order",
-                &order.id,
-                "removed",
-                value,
-                EventVisibility::Private(order.agent_id.clone()),
-            )?;
-        }
-        for line in &mut self.supplier_lines {
-            line.orders.retain(|order| order.delivered < order.quantity);
-        }
-        Ok(())
     }
 
     fn validate_inputs(
@@ -4233,8 +4142,6 @@ impl GameEngine {
                 }
             }
             self.agents[agent].delivery_schedule.clear();
-            let one_line_per_order = self.plan.rules().one_delivery_line_per_order;
-            let mut scheduled_orders = BTreeSet::new();
             for line in &action.delivery_schedule {
                 let ordered_quantity = self.agents[agent]
                     .customer_orders
@@ -4256,14 +4163,6 @@ impl GameEngine {
                         "term-mismatch",
                         "delivery must use the exact full quantity",
                     )
-                } else if one_line_per_order
-                    && !scheduled_orders.insert(line.customer_order_id.as_str())
-                {
-                    (
-                        false,
-                        "cardinality",
-                        "at most one delivery line per customer order is permitted",
-                    )
                 } else {
                     (true, "", "")
                 };
@@ -4274,14 +4173,9 @@ impl GameEngine {
                 }
             }
 
-            let over_limit = self.supplier_rfq_limit_violations(action);
             for rfq in &action.supplier_rfqs {
                 let (code, detail) = match self.supplier_rfq_rejection(rfq) {
                     Some((code, detail)) => (Some(code), detail),
-                    None if over_limit.contains(&rfq.command_id) => (
-                        Some("cardinality"),
-                        "at most five positive RFQs and one probe per supplier component and day",
-                    ),
                     None => (None, ""),
                 };
                 if let Some(code) = code {
@@ -4350,30 +4244,6 @@ impl GameEngine {
         } else {
             None
         }
-    }
-
-    /// Draft 3: command ids of the agent's otherwise valid supplier RFQs in a
-    /// supplier-component class that exceeds the daily limit of five positive
-    /// requests or one zero-quantity probe. Every RFQ of an exceeded class is
-    /// rejected, so command order never selects which requests survive.
-    fn supplier_rfq_limit_violations(&self, action: &GameActionSet) -> BTreeSet<String> {
-        if !self.plan.rules().supplier_rfq_pair_limit {
-            return BTreeSet::new();
-        }
-        let mut classes: BTreeMap<(&str, &str, bool), Vec<&str>> = BTreeMap::new();
-        for rfq in &action.supplier_rfqs {
-            if self.supplier_rfq_rejection(rfq).is_none() {
-                classes
-                    .entry((&rfq.supplier_id, &rfq.component_id, rfq.quantity == 0))
-                    .or_default()
-                    .push(&rfq.command_id);
-            }
-        }
-        classes
-            .into_iter()
-            .filter(|((_, _, probe), ids)| ids.len() > if *probe { 1 } else { 5 })
-            .flat_map(|(_, ids)| ids.into_iter().map(str::to_owned))
-            .collect()
     }
 
     fn accept_supplier_order(
@@ -4614,14 +4484,6 @@ impl GameEngine {
         if self.day >= 219 {
             return Ok(());
         }
-        let over_limit = actions
-            .iter()
-            .flat_map(|(action, _)| {
-                self.supplier_rfq_limit_violations(action)
-                    .into_iter()
-                    .map(|command_id| (action.agent_id.clone(), command_id))
-            })
-            .collect::<BTreeSet<_>>();
         for line_index in 0..self.supplier_lines.len() {
             let supplier = self.supplier_lines[line_index].supplier_id.clone();
             let component = self.supplier_lines[line_index].component_id.clone();
@@ -4638,7 +4500,7 @@ impl GameEngine {
                         && rfq.due_day >= self.day + 2
                         && rfq.due_day <= 219
                         && rfq.quantity <= 100_000
-                        && !over_limit.contains(&(action.agent_id.clone(), rfq.command_id.clone()))
+
                 }) {
                     requests.push((
                         action.agent_id.clone(),
