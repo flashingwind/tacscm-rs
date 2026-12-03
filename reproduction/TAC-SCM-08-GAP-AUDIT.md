@@ -69,7 +69,7 @@ The full upstream change list remains authoritative for what this reconstruction
 
 ### Must be revalidated or replaced before claiming compatibility
 
-- Supplier pricing, RFQ batching, allocation, alternatives and capacity planning.
+- Supplier pricing, reputation-tier RFQ selection, conflict-set allocation and earliest-complete alternatives. Capacity planning has matching recurrences in the current code and needs equation-level verification rather than wholesale replacement.
 - Supplier reputation and settlement/refund rules.
 - Finance sampling, daily interest, storage rate and charge formula.
 - Customer demand/RFQ generation, award tie-breaking, penalty timing and payment.
