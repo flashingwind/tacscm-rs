@@ -24,7 +24,6 @@ use tac_scm_engine_core::game::{
     DeliveryLine, FACTORY_CYCLES, GameActionSet, GameEngine, GameError, GamePlan, GameResult,
     Observation, PRODUCTS, ProductionLine, SupplierOrderCommand, SupplierRfqCommand,
 };
-use tac_scm_engine_core::historical::HistoricalProfile;
 use tac_scm_engine_core::{
     ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID,
 };
@@ -1925,11 +1924,7 @@ fn catalog_value() -> Value {
 
 fn semantic_configuration(plan: &GamePlan) -> Value {
     let profile = artifact_reference(&plan.profile_id, plan.profile_revision);
-    let finance_rounding_id = if plan.historical_factors().financial_carry {
-        "whole-credit-math-round-with-directed-decimal-storage/v1"
-    } else {
-        "round-half-even"
-    };
+    let finance_rounding_id = "whole-credit-math-round-with-directed-decimal-storage/v1";
     let modules = vec![
         artifact_reference("supplier-market-draft1", plan.supplier_module_revision),
         artifact_reference("component-contracts-draft2", plan.contracts_revision),
@@ -3369,7 +3364,6 @@ mod tests {
     use tac_scm_engine_core::game::{
         ActionInput, DefaultCause, GameActionSet, GameEngine, GamePlan,
     };
-    use tac_scm_engine_core::historical::HistoricalProfile;
 
     #[test]
     fn decoder_accepts_only_canonical_closed_values() {
@@ -3536,39 +3530,5 @@ mod tests {
         );
     }
 
-    #[test]
-    fn research_plan_and_bootstrap_bind_the_explicit_historical_profile() {
-        let engine_plan =
-            GamePlan::materialize_research([0x25; 32], HistoricalProfile::FinancialCarry).unwrap();
-        let configuration = semantic_configuration(&engine_plan).encode();
-        assert!(
-            configuration
-                .windows(b"whole-credit-math-round-with-directed-decimal-storage/v1".len())
-                .any(|value| {
-                    value == b"whole-credit-math-round-with-directed-decimal-storage/v1"
-                })
-        );
 
-        let agents = std::array::from_fn(|slot| AgentArtifact {
-            agent_id: engine_plan.participants[slot].clone(),
-            executable: PathBuf::from("unused-test-artifact"),
-            arguments: Vec::new(),
-            sha256: [u8::try_from(slot).unwrap(); 32],
-            byte_length: 0,
-        });
-        let frozen = FrozenGamePlan::freeze(
-            engine_plan,
-            agents,
-            OperationalPolicy::default(),
-            "historical-profile-test",
-            0,
-        )
-        .unwrap();
-        let bootstrap = bootstrap_message(&frozen, 0).encode();
-        assert!(
-            bootstrap
-                .windows(HistoricalProfile::FinancialCarry.id().len())
-                .any(|value| value == HistoricalProfile::FinancialCarry.id().as_bytes())
-        );
-    }
 }
