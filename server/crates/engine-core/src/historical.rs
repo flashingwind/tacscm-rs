@@ -7,11 +7,13 @@ use core::fmt;
 
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
+#[cfg(test)]
 pub const RESEARCH_PROFILE_REVISION: u32 = 1;
 pub const MICROCREDITS_PER_CREDIT: i64 = 1_000_000;
 const RATE_PERCENT_PPB: u32 = 10_000_000;
 const DECIMAL_SCALE: u128 = 1_000_000_000_000_000_000_000_000;
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct HistoricalFactors {
     pub financial_carry: bool,
@@ -20,6 +22,7 @@ pub struct HistoricalFactors {
     pub supplier_market: bool,
 }
 
+#[cfg(test)]
 impl HistoricalFactors {
     pub const TAC_SCM_08: Self = Self {
         financial_carry: true,
@@ -35,6 +38,7 @@ impl HistoricalFactors {
     };
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HistoricalProfile {
     FinancialCarry,
@@ -46,6 +50,7 @@ pub enum HistoricalProfile {
     FinancialTerminal,
 }
 
+#[cfg(test)]
 impl HistoricalProfile {
     pub const ALL: [Self; 7] = [
         Self::FinancialCarry,
