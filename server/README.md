@@ -1,95 +1,36 @@
-# Server
+# TAC SCM-08 server
 
-The TAC SCM-08 reproduction engine and runner, in Rust: `crates/engine-core` (the
-deterministic game: market, factory, bank, scoring, replay) and
-`crates/game-runner` (the `tac-scm-game-runner` executable that plays one
-game of six agent processes and writes its result). Engine 0.5.1; it supports only `tac-scm-08`.
+The Rust workspace contains:
 
-**Only `tac-scm-08` is supported.** The runner uses this fixed profile; the kit's
-`runner/play_game.py` always sets it, and every game plan records the
-profile it was played under. The rules are in `rules/`.
+- `crates/engine-core`: deterministic game state machine and rule calculations.
+- `crates/game-runner`: local six-agent process runner.
 
-## Build
+Only `tac-scm-08` is supported at runtime. There is no selectable 2026 profile
+or compatibility branch. Historical-rule hypothesis helpers used by tests are
+compiled only under `cfg(test)`; they are not runtime profiles.
 
-Needs Rust 1.96 or later (`rustup`), no other system libraries.
+## Build and test
+
+Requires Rust 1.96 or later.
 
 ```sh
 cd server
 cargo build --release --locked
-# the runner: target/release/tac-scm-game-runner
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-The only third-party crate is `sha2` 0.10.9 with its dependencies (all MIT or
-MIT OR Apache-2.0), pinned by `Cargo.lock`.
+## Run
 
-## Test
-
-The runner tests play games with the three Python baseline agents of `sdk/`,
-built as standalone executables first (needs Python 3.11 or later):
-
-```sh
-cd server
-python3 scripts/build-test-baselines     # writes server/baselines/
-cargo test --release --locked
-```
-
-Some runner tests bind loopback TCP ports (the remote mode); a sandbox that
-forbids that makes only those tests fail.
-
-## Run a game
-
-Use the kit's runner (`runner/README.md`), which sets the profile and the
-tournament's deadline and prints the scores:
-
-```sh
-python runner/play_game.py --root 0 --out runs/g0 AGENT AGENT AGENT AGENT AGENT AGENT
-```
-
-The runner binary directly, for reference:
+The runner accepts the fixed TAC SCM-08 profile:
 
 ```sh
 TAC_SCM_ACTION_DEADLINE_MS=15000 \
   target/release/tac-scm-game-runner one OUTPUT_DIR A1 A2 A3 A4 A5 A6
 ```
 
-`one` plays one game with a root seed derived from ordinal 0; `planned`
-takes an explicit root seed and a schedule position (see `play_game.py`);
-`identity` prints the engine and runner identity. Environment settings:
+The `identity` command reports the fixed profile identity. Setting
+`TAC_SCM_PROFILE` is optional; if set, only `tac-scm-08` is accepted.
 
-| Variable | Effect |
-|---|---|
-| `TAC_SCM_PROFILE` | Only `tac-scm-08` is accepted (unset selects it) |
-| `TAC_SCM_ACTION_DEADLINE_MS` | daily decision window, default 15000 |
-| `TAC_SCM_STARTUP_GRACE_MS` | pause after starting the agents, default 250 |
-| `TAC_SCM_SHUTDOWN_GRACE_MS` | time to exit after the game, default 100 (max 15000) |
-| `TAC_SCM_EVIDENCE` | `thin` (default) or `full` (adds the event log and audit) |
-| `TAC_SCM_RUNTIME_SUMMARY` | `1` writes per-agent decision times |
-| `TAC_SCM_TRAINING_RECORD` | a path: writes every seat's observations and committed actions as a CBOR sequence, for training |
-| `TAC_SCM_RUNNER_INHERIT_STDERR` | set: agents' standard error goes to the terminal |
-
-`engine-core` also builds `tac-scm-engine-core` (a self-test game with
-built-in policies) and `materialize-plan-summary` (the public parameters of
-one root seed). The `planned-research` command and `historical.rs` are
-research counterfactuals of historical rule sets, never used by the
-challenge profile.
-
-## Container image
-
-`Dockerfile` builds an image with the runner, the SDK and the house agents
-(Python 3.12, numpy, scipy). Build it from the repository root, after
-placing the release-asset models under `agents/models/` (`agents/MODELS.md`):
-
-```sh
-docker build -f server/Dockerfile -t tacscm-kit .
-docker run --rm tacscm-kit python runner/play_game.py --root 0 --out /tmp/g0 \
-  tactex-inspired-v4-m5 deepmaize-inspired-v4-m2 botticelli-inspired-v4 \
-  narc-inspired-v1 iota-inspired-v1 baseline-heuristic
-```
-
-The image is based on `python:3.12-slim-bookworm`, which carries Debian
-packages under their own licences (GPL and LGPL among them; sources from
-Debian). Nothing copyleft is part of this kit's own source.
-
-## Licence
-
-MIT, as the rest of the kit.
+The runner's process transport is an implementation interface. It is not
+claimed to be byte-compatible with the original TAC SCM-08 tournament server.
