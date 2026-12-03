@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Play one local game of six agents under the challenge profile and limits.
+"""Play one local game of six agents under the fixed TAC SCM-08 profile and local process limits.
 
     python runner/play_game.py --root 0 --out runs/game-0 \\
         tactex-inspired-v4-m5 deepmaize-inspired-v4-m2 botticelli-inspired-v4 \\
@@ -22,8 +22,8 @@ process-level approximation of the seat limits for machines without Docker
 (memory watchdog, thread-pool caps, network denied where the OS allows); it
 is labelled as such in the output and is not the tournament's container.
 
-Seats follow the order given (agent-a .. agent-f). The runner sets the profile
-`tac-scm-2026-draft3`, the 15 s daily action deadline and the challenge's
+Seats follow the order given (agent-a .. agent-f). The runner selects the sole supported profile
+`tac-scm-08`, the 15 s daily action deadline and the challenge's
 startup grace (rules/TIMING.md, tournament/SUBMISSION.md). The root seed is
 SHA-256 of `tacscm-challenge/local/<root>` unless --seed gives one. Scores are
 printed in M credits and written with the per-seat defaults, slowest decision
@@ -45,7 +45,7 @@ import subprocess
 import sys
 import time
 
-PROFILE = "tac-scm-2026-draft3"
+PROFILE = "tac-scm-08"
 ACTION_DEADLINE_MS = 15_000
 SHUTDOWN_GRACE_MS = 5_000
 # The tournament's seat class (tournament/SUBMISSION.md): requests = limits.
