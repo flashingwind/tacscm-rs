@@ -2310,10 +2310,7 @@ fn envelope(
     let digest = sha256(&payload.encode());
     let mut entries = vec![
         ("schema_id".into(), Value::Text(MESSAGE_SCHEMA_ID.into())),
-        (
-            "schema_version".into(),
-            message_schema_version_value(),
-        ),
+        ("schema_version".into(), message_schema_version_value()),
         ("game_id".into(), Value::Text(game_id.into())),
         ("message_id".into(), Value::Text(message_id.into())),
         ("sender_role".into(), Value::Text(sender_role.into())),
@@ -2356,9 +2353,7 @@ fn parse_action_message(
         &["causation_id", "final_submission"],
     )?;
     expect_text(message, "schema_id", MESSAGE_SCHEMA_ID)?;
-    if get(message, "schema_version")?
-        != &message_schema_version_value()
-    {
+    if get(message, "schema_version")? != &message_schema_version_value() {
         return Err("schema-version".into());
     }
     expect_text(message, "game_id", game_id)?;
@@ -3396,13 +3391,9 @@ mod tests {
             &message_schema_version_value()
         );
 
-        let action = GameActionSet::empty(
-            &observation.agent_id,
-            &observation.id,
-            observation.day,
-            1,
-        )
-        .value();
+        let action =
+            GameActionSet::empty(&observation.agent_id, &observation.id, observation.day, 1)
+                .value();
         let action_message = envelope(
             &plan.game_definition_id,
             &format!("message/{}/0/1", observation.agent_id),
