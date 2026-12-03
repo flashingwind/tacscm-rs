@@ -9,8 +9,7 @@ use std::fmt;
 use sha2::{Digest, Sha256};
 
 use crate::arithmetic::{
-    AllocationRequest, ArithmeticError, customer_trend, mul_rate,
-    supplier_capacity,
+    AllocationRequest, ArithmeticError, customer_trend, mul_rate, supplier_capacity,
 };
 use crate::cbor::Value;
 use crate::crypto::{hex, sha256, sha256_value};
@@ -224,8 +223,7 @@ impl GamePlan {
     pub fn materialize(root_seed: [u8; 32]) -> Result<Self, GameError> {
         let participants = AGENT_IDS.map(str::to_owned);
         let mut streams = NamedStreams::new(root_seed, PROFILE_ID);
-        let (loan_sample, _) =
-            streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11)?;
+        let (loan_sample, _) = streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11)?;
         let (storage_sample, _) =
             streams.uniform_u64("tac-scm-08/financial/storage-percent", 0, 49)?;
         let (low, _) = streams.uniform_u64("customer/low/initial-mean", 25, 100)?;
@@ -3588,7 +3586,6 @@ impl GameEngine {
                 )?;
                 self.inventory_transition("inventory-close", agent, "pc", &id, before, after)?;
             }
-
         }
         self.phase_close("inventory-close")
     }
@@ -4579,7 +4576,10 @@ impl GameEngine {
                             actual_capacity,
                             self.reputation_ppm(line_index, agent),
                         )?;
-                        if request.max_unit_price.is_some_and(|maximum| maximum < posted) {
+                        if request
+                .max_unit_price
+                .is_some_and(|maximum| maximum < posted)
+            {
                             continue;
                         }
                         if maximum_cumulative_quantity(
@@ -4846,70 +4846,70 @@ impl GameEngine {
                 )?;
             }
         }
-            for agent in 0..self.agents.len() {
-                for index in 0..self.agents[agent].customer_orders.len() {
-                    if !matches!(
-                        self.agents[agent].customer_orders[index].status,
-                        CustomerOrderStatus::DeliveredPending { .. }
-                    ) {
-                        continue;
-                    }
-                    let amount = i64::try_from(
-                        i128::from(self.agents[agent].customer_orders[index].quantity)
-                            * i128::from(self.agents[agent].customer_orders[index].unit_price),
-                    )
-                    .map_err(|_| ArithmeticError::Overflow)?;
-                    let order_id = self.agents[agent].customer_orders[index].id.clone();
-                    self.agents[agent].customer_orders[index].status =
-                        CustomerOrderStatus::Delivered;
-                    let settlement = CustomerSettlement {
-                        id: self.next_entity_id("customer-settlement", "final-settlement"),
-                        order_id: order_id.clone(),
-                        delivered: true,
-                        payment: amount,
-                        penalty: 0,
-                        penalty_count: self.agents[agent].customer_orders[index].penalty_count,
-                        cancelled: false,
-                    };
-                    self.customer_settlements[agent].push(settlement.clone());
-                    self.entity_event(
-                        "final-settlement",
-                        "customer-order",
-                        &order_id,
-                        "updated",
-                        customer_order_value(&self.agents[agent].customer_orders[index], self.day),
-                        EventVisibility::Private(self.agents[agent].id.clone()),
-                    )?;
-                    self.entity_event(
-                        "final-settlement",
-                        "customer-settlement",
-                        &settlement.id,
-                        "created",
-                        customer_settlement_value(&settlement),
-                        EventVisibility::Private(self.agents[agent].id.clone()),
-                    )?;
-                    let payment_id = self.next_economic_id("customer-payment", "final-settlement");
-                    self.economic_event_with_id(
-                        "customer-payment",
-                        "final-settlement",
-                        &payment_id,
-                        Some(&order_id),
-                        Value::Map(vec![
-                            ("settlement_id".into(), Value::Text(settlement.id.clone())),
-                            ("amount".into(), Value::I64(amount)),
-                        ]),
-                        EventVisibility::Private(self.agents[agent].id.clone()),
-                    )?;
-                    self.transfer(
-                        "final-settlement",
-                        agent,
-                        AgentTransfer::Credit("customer-market"),
-                        amount,
-                        "customer-payment",
-                        &payment_id,
-                    )?;
+        for agent in 0..self.agents.len() {
+            for index in 0..self.agents[agent].customer_orders.len() {
+                if !matches!(
+                    self.agents[agent].customer_orders[index].status,
+                    CustomerOrderStatus::DeliveredPending { .. }
+                ) {
+                    continue;
                 }
+                let amount = i64::try_from(
+                    i128::from(self.agents[agent].customer_orders[index].quantity)
+                        * i128::from(self.agents[agent].customer_orders[index].unit_price),
+                )
+                .map_err(|_| ArithmeticError::Overflow)?;
+                let order_id = self.agents[agent].customer_orders[index].id.clone();
+                self.agents[agent].customer_orders[index].status =
+                    CustomerOrderStatus::Delivered;
+                let settlement = CustomerSettlement {
+                    id: self.next_entity_id("customer-settlement", "final-settlement"),
+                    order_id: order_id.clone(),
+                    delivered: true,
+                    payment: amount,
+                    penalty: 0,
+                    penalty_count: self.agents[agent].customer_orders[index].penalty_count,
+                    cancelled: false,
+                };
+                self.customer_settlements[agent].push(settlement.clone());
+                self.entity_event(
+                    "final-settlement",
+                    "customer-order",
+                    &order_id,
+                    "updated",
+                    customer_order_value(&self.agents[agent].customer_orders[index], self.day),
+                    EventVisibility::Private(self.agents[agent].id.clone()),
+                )?;
+                self.entity_event(
+                    "final-settlement",
+                    "customer-settlement",
+                    &settlement.id,
+                    "created",
+                    customer_settlement_value(&settlement),
+                    EventVisibility::Private(self.agents[agent].id.clone()),
+                )?;
+                let payment_id = self.next_economic_id("customer-payment", "final-settlement");
+                self.economic_event_with_id(
+                    "customer-payment",
+                    "final-settlement",
+                    &payment_id,
+                    Some(&order_id),
+                    Value::Map(vec![
+                        ("settlement_id".into(), Value::Text(settlement.id.clone())),
+                        ("amount".into(), Value::I64(amount)),
+                    ]),
+                    EventVisibility::Private(self.agents[agent].id.clone()),
+                )?;
+                self.transfer(
+                    "final-settlement",
+                    agent,
+                    AgentTransfer::Credit("customer-market"),
+                    amount,
+                    "customer-payment",
+                    &payment_id,
+                )?;
             }
+        }
         for agent in 0..6 {
             for index in 0..self.agents[agent].customer_orders.len() {
                 while self.agents[agent].customer_orders[index].status == CustomerOrderStatus::Open
