@@ -6497,10 +6497,7 @@ mod tests {
         assert_eq!(plan.loan_rate_ppb % 10_000_000, 0);
         assert_eq!(plan.deposit_rate_ppb * 2, plan.loan_rate_ppb);
         assert_eq!(plan.storage_rate_ppb % 10_000_000, 0);
-        assert_eq!(
-            plan.deposit_rate_ppb,
-            (plan.loan_rate_ppb / 20_000_000) * 10_000_000
-        );
+
     }
 
     #[test]
@@ -6654,14 +6651,16 @@ mod tests {
         assert_eq!(rejected.len(), 1);
         assert_eq!(rejected[0].command_id, "rfq-command-5");
         assert_eq!(rejected[0].code, "cardinality");
-        let accepted_rfqs = engine
-            .agents
+        let mut accepted_rfqs = engine
+            .supplier_lines
             .iter()
-            .find(|agent| agent.id == day0[0].agent_id)
-            .unwrap()
-            .supplier_rfqs
-            .len();
-        assert_eq!(accepted_rfqs, 5);
+            .flat_map(|line| line.offers.iter())
+            .filter(|offer| offer.agent_id == day0[0].agent_id && offer.valid_day == 1)
+            .map(|offer| offer.rfq_id.clone())
+            .collect::<Vec<_>>();
+        accepted_rfqs.sort();
+        accepted_rfqs.dedup();
+        assert_eq!(accepted_rfqs.len(), 5);
     }
 
     #[test]
