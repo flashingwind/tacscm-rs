@@ -60,9 +60,10 @@ independent reconstructions that have not all been proven against the 2008
 specification. Supplier market work is in progress:
 
 - TAC SCM-08 customer RFQ issue-day bidding, including day zero;
-- customer demand-trend recurrence and per-RFQ late-penalty calculations have
-  source-derived regression tests; the bootstrap trend maximum matches
-  1/0.95;
+- customer demand-trend recurrence has source-derived regression tests;
+  the quantity-scaled late-penalty calculation matches SICS 0.8.18 source
+  behavior, while 2008 MinneTAC-specific confirmation remains open; the
+  bootstrap trend maximum matches 1/0.95;
 - TAC SCM-08 limit of five supplier RFQs per agent/supplier/component/day,
   counting zero-quantity probes;
 - integrated integer-arithmetic helpers for expected/willing capacity and
