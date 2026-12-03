@@ -53,17 +53,11 @@ pub fn expected_capacity(
 }
 
 /// Equation (5): willingness factor, in parts per million.
-pub fn willingness_factor_ppm(
-    lead_time: u32,
-    short_horizon: u32,
-    decline_per_day_ppm: u32,
-) -> u32 {
+pub fn willingness_factor_ppm(lead_time: u32, short_horizon: u32, decline_per_day_ppm: u32) -> u32 {
     if lead_time <= short_horizon {
         return 1_000_000;
     }
-    1_000_000_u32.saturating_sub(
-        decline_per_day_ppm.saturating_mul(lead_time - short_horizon),
-    )
+    1_000_000_u32.saturating_sub(decline_per_day_ppm.saturating_mul(lead_time - short_horizon))
 }
 
 /// Applies equation (5) to milli-capacity, rounded to the nearest milli-unit.
@@ -89,8 +83,7 @@ pub fn free_capacity(
     committed_milli: u64,
 ) -> Result<i64, SupplierMarket08Error> {
     let willing = i64::try_from(willing_milli).map_err(|_| SupplierMarket08Error::Overflow)?;
-    let committed =
-        i64::try_from(committed_milli).map_err(|_| SupplierMarket08Error::Overflow)?;
+    let committed = i64::try_from(committed_milli).map_err(|_| SupplierMarket08Error::Overflow)?;
     willing
         .checked_sub(committed)
         .ok_or(SupplierMarket08Error::Overflow)
@@ -172,8 +165,8 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        available_capacity, expected_capacity, free_capacity, reputation_ppm,
-        willingness_factor_ppm, willing_capacity,
+        available_capacity, expected_capacity, free_capacity, reputation_ppm, willing_capacity,
+        willingness_factor_ppm,
     };
 
     #[test]
