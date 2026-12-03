@@ -1515,9 +1515,7 @@ impl GameEngine {
             return Err(GameError::WrongPhase);
         }
         self.finance_open()?;
-        if self.plan.historical_factors().financial_carry {
-            self.historical_storage_open()?;
-        }
+        self.historical_storage_open()?;
         self.supplier_fulfillment()?;
         self.factory_execution()?;
         self.customer_settlement()?;
@@ -4739,7 +4737,7 @@ impl GameEngine {
             let inventory = self.supplier_lines[line_index].inventory;
             let mut remaining = inventory;
             let mut allocations = Vec::new();
-            if self.plan.historical_factors().terminal_settlement {
+            {
                 let mut indices = self.supplier_lines[line_index]
                     .orders
                     .iter()
@@ -4754,82 +4752,14 @@ impl GameEngine {
                     remaining -= delivered;
                     allocations.push((index, delivered));
                 }
-            } else {
-                let mut groups: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-                for index in 0..self.supplier_lines[line_index].orders.len() {
-                    let order = &self.supplier_lines[line_index].orders[index];
-                    if order.delivered < order.quantity {
-                        groups.entry(order.due_day).or_default().push(index);
-                    }
-                }
-                for indices in groups.values() {
-                    if remaining == 0 {
-                        allocations.extend(indices.iter().map(|index| (*index, 0_u32)));
-                        continue;
-                    }
-                    let wanted: u64 = indices
-                        .iter()
-                        .map(|index| {
-                            let order = &self.supplier_lines[line_index].orders[*index];
-                            u64::from(order.quantity - order.delivered)
-                        })
-                        .sum();
-                    if u64::from(remaining) >= wanted {
-                        for index in indices {
-                            let order = &self.supplier_lines[line_index].orders[*index];
-                            allocations.push((*index, order.quantity - order.delivered));
-                        }
-                        remaining -= u32::try_from(wanted).unwrap();
-                    } else {
-                        let mut group_allocations = Vec::new();
-                        let mut floor_sum = 0_u32;
-                        for index in indices {
-                            let order = &self.supplier_lines[line_index].orders[*index];
-                            let order_wanted = u64::from(order.quantity - order.delivered);
-                            let numerator = u64::from(remaining) * order_wanted;
-                            let floor = u32::try_from(numerator / wanted).unwrap();
-                            floor_sum += floor;
-                            group_allocations.push((*index, floor, numerator % wanted));
-                        }
-                        group_allocations.sort_by(|left, right| {
-                            let left_order = &self.supplier_lines[line_index].orders[left.0];
-                            let right_order = &self.supplier_lines[line_index].orders[right.0];
-                            right
-                                .2
-                                .cmp(&left.2)
-                                .then_with(|| left_order.ordinal.cmp(&right_order.ordinal))
-                        });
-                        let residual = remaining - floor_sum;
-                        for (position, (index, floor, _)) in
-                            group_allocations.into_iter().enumerate()
-                        {
-                            allocations.push((
-                                index,
-                                floor + u32::from(position < usize::try_from(residual).unwrap()),
-                            ));
-                        }
-                        remaining = 0;
-                    }
-                }
             }
             for (index, delivered) in allocations {
                 let order = self.supplier_lines[line_index].orders[index].clone();
-                let wanted = order.quantity - order.delivered;
-                let (retained, refund, debit) =
-                    if self.plan.historical_factors().terminal_settlement {
-                        historical_supplier_final_settlement(
-                            delivered,
-                            order.unit_price,
-                            order.down_payment,
-                        )?
-                    } else {
-                        supplier_final_settlement(
-                            wanted,
-                            delivered,
-                            order.unit_price,
-                            order.down_payment,
-                        )?
-                    };
+                let (retained, _refund, debit) = historical_supplier_final_settlement(
+                    delivered,
+                    order.unit_price,
+                    order.down_payment,
+                )?;
                 let agent = self.agent_index(&order.agent_id)?;
                 if delivered > 0 {
                     let delivery_id = self.next_entity_id("supplier-delivery", "final-settlement");
@@ -4859,32 +4789,7 @@ impl GameEngine {
                         &delivery_id,
                     )?;
                 }
-                if refund > 0 {
-                    let refund_id = self.next_economic_id("supplier-refund", "final-settlement");
-                    self.economic_event_with_id(
-                        "supplier-refund",
-                        "final-settlement",
-                        &refund_id,
-                        Some(&order.id),
-                        Value::Map(vec![
-                            ("order_id".into(), Value::Text(order.id.clone())),
-                            (
-                                "undelivered_quantity".into(),
-                                Value::U64(u64::from(wanted - delivered)),
-                            ),
-                            ("amount".into(), Value::I64(refund)),
-                        ]),
-                        EventVisibility::Private(order.agent_id.clone()),
-                    )?;
-                    self.transfer(
-                        "final-settlement",
-                        agent,
-                        AgentTransfer::Credit("supplier-market"),
-                        refund,
-                        "supplier-refund",
-                        &refund_id,
-                    )?;
-                }
+
                 if delivered > 0 {
                     let before = self.agents[agent].components[&order.component_id];
                     let after = before
@@ -4914,9 +4819,7 @@ impl GameEngine {
                     EventVisibility::Private(updated.agent_id.clone()),
                 )?;
             }
-            if self.plan.historical_factors().terminal_settlement {
-                remaining = 0;
-            }
+            remaining = 0;
             self.supplier_lines[line_index].inventory = remaining;
             if inventory != remaining {
                 let line_id = supplier_line_state_id(
@@ -4935,7 +4838,6 @@ impl GameEngine {
                 )?;
             }
         }
-        if self.plan.historical_factors().terminal_settlement {
             for agent in 0..self.agents.len() {
                 for index in 0..self.agents[agent].customer_orders.len() {
                     if !matches!(
@@ -5000,7 +4902,6 @@ impl GameEngine {
                     )?;
                 }
             }
-        }
         for agent in 0..6 {
             for index in 0..self.agents[agent].customer_orders.len() {
                 while self.agents[agent].customer_orders[index].status == CustomerOrderStatus::Open
