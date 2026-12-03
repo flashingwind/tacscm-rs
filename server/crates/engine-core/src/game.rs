@@ -8104,10 +8104,7 @@ mod tests {
         assert_eq!(day1[0].previous_action.as_ref().unwrap().day, 0);
         assert_eq!(day1[0].previous_action.as_ref().unwrap().cause, "timeout");
         assert_eq!(day1[0].default_history, vec![(0, DefaultCause::Timeout)]);
-        assert_eq!(
-            day1[0].supplier_reputations.len(),
-            supplier_ids().len()
-        );
+        assert_eq!(day1[0].supplier_reputations.len(), supplier_ids().len());
     }
 
     #[test]
