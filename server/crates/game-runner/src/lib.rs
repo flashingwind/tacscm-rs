@@ -2291,11 +2291,11 @@ fn game_finished_message(
     )
 }
 
-#[allow(clippy::too_many_arguments)]
 fn message_schema_version_value() -> Value {
     Value::Array(MESSAGE_SCHEMA_VERSION.into_iter().map(Value::U64).collect())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn envelope(
     game_id: &str,
     message_id: &str,
@@ -3349,10 +3349,10 @@ mod tests {
     use std::path::PathBuf;
 
     use super::{
-        AgentArtifact, FrozenGamePlan, OperationalPolicy, bootstrap_message, decode_canonical,
-        envelope, fixture_structural_violation, message_schema_version_value,
-        parse_action_message, receipt_ordinal, runner_identity_from, semantic_configuration,
-        valid_engine_id, check_action_structure,
+        AgentArtifact, FrozenGamePlan, OperationalPolicy, bootstrap_message,
+        check_action_structure, decode_canonical, envelope, fixture_structural_violation,
+        message_schema_version_value, parse_action_message, receipt_ordinal, runner_identity_from,
+        semantic_configuration, valid_engine_id,
     };
     use tac_scm_engine_core::cbor::Value;
     use tac_scm_engine_core::game::{
