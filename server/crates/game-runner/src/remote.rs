@@ -4,8 +4,8 @@
 //! authentication, bounded outer framing, remote connection lifecycle, and a
 //! read-only event fan-out before reducing all traffic through the same runner
 //! session boundary as local subprocesses. An agent whose connection is lost
-//! may authenticate again within the match; the server then replays the
-//! draft1 section 10 recovery sequence on the new connection.
+//! may authenticate again within the match under the local runner's
+//! reconnect policy; this is transport behavior, not a TAC SCM-08 game rule.
 
 use std::collections::BTreeSet;
 use std::io;
