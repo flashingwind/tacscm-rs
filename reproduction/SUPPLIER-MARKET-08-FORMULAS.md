@@ -15,8 +15,8 @@ The main known differences are more specific:
 - **RFQ selection and allocation:** the former weighted progressive allocator has been deleted. Runtime now uses sequential maximum-cumulative-quantity approximation. This still does not implement the full Section 4.7.1–4.7.3 procedure.
 - **Capacity planning:** parts of the 2008 recurrence are already present. Their exact equivalence, especially the cumulative availability calculation and pricing-specific projected actual-capacity terms, still needs equation-by-equation tests.
 - **Actual capacity:** `arithmetic::supplier_capacity` appears algebraically structured to implement the 2008 mean-reverting random walk with nominal capacity 550. The draw source/distribution and initialization must still be compared; matching the scalar equation does not prove matching original random streams.
-- **Reputation:** current code has the expected state variables and source-count-dependent acceptable ratios, but the denominator in `game.rs::reputation_ppm` applies the acceptable ratio only to accumulated offers, not to the initial endowment and daily recovery. That differs from `min(apr, purchased/offered)/apr` when those baseline quantities are included. Its offer exposure also uses 20% of the original RFQ quantity rather than the reserve-price-adjusted `q'` described by the specification. The isolated helper implements the ratio formula and is now used by the engine; offer exposure still needs the reserve-price-adjusted quantity `q'` and the exact probe rule.
-- **Terminal settlement:** current research-only terminal factor retains the historical down payment rather than refunding it; standard 2026 behavior refunds pro rata. The 2008 spec says late outstanding orders are shipped partially on the final day and billed. This appears closer to the historical factor, but exact allocation/order priority still needs checking.
+- **Reputation:** the runtime now uses `supplier_market_08::reputation_ppm`, which applies the acceptable ratio to the complete ratio including the initial 2,000-unit endowment and daily 100-unit recovery. Single-source and multi-source acceptable ratios are selected separately. Offer exposure currently uses the maximum of the partial quantity and 20% of the original request because reserve-price-adjusted `q'` is not yet computed. Zero-quantity probes now contribute zero reputation exposure. Once the joint reserve-price optimizer is implemented, the exposure calculation must use the resulting `q'`.
+- **Terminal settlement:** the fixed runtime retains the down payment on final-day partial shipments and bills only the delivered balance. No research-only terminal switch remains. This matches the 2008 rule at a high level; exact shipment priority and ledger behavior still require a worked-example test.
 
 This correction supersedes broader wording in the initial audit wherever it implied that all future-capacity planning was absent or wholly different. The 2026 supplier pricing and weighted-allocation code paths have since been removed; see [ENGINE-RESET-TAC-SCM-08.md](ENGINE-RESET-TAC-SCM-08.md).
 
@@ -149,13 +149,13 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 | 2008 rule | Current code | Preliminary disposition |
 |---|---|---|
 | Equation (3), actual capacity | `arithmetic.rs::supplier_capacity` | Likely same scalar transition; validate initialization and RNG draw mapping |
-| Equation (4), expected capacity | `game.rs::clear_supplier_rfqs`; new `supplier_market_08::expected_capacity` | Isolated 2008 helper added; compare exact indexing/rounding before engine integration |
-| Equation (5), willing capacity | `game.rs::clear_supplier_rfqs`; new `supplier_market_08::willing_capacity` | Isolated 2008 helper added with standard 20-day / 0.5% parameters; not wired in |
+| Equation (4), expected capacity | `game.rs::clear_supplier_rfqs` via `supplier_market_08::expected_capacity` | Integrated; verify indexing and rounding against the worked example |
+| Equation (5), willing capacity | `game.rs::clear_supplier_rfqs` via `supplier_market_08::willing_capacity` | Integrated; verify indexing and rounding against the worked example |
 | Equations (6)–(7), commitments and available capacity | new `supplier_market_08::free_capacity` and `available_capacity` | Isolated equation-level helpers added; commitment indexing still requires golden-vector verification |
-| Equations (8)–(9), reputation | `game.rs::reputation_ppm`; new `supplier_market_08::reputation_ppm` | Existing denominator appears to misapply `apr` to baseline quantities; existing exposure uses original `q/5`, not adjusted `q'/5`; isolated helper follows the normalized-ratio equation |
+| Equations (8)–(9), reputation | `game.rs::reputation_ppm` via `supplier_market_08::reputation_ppm` | Integrated; reserve-price-adjusted offer exposure `q'` remains pending; zero-quantity probes now have zero exposure |
 | Equations (10)–(14), price | `historical.rs::historical_supplier_price` (current runtime approximation) | Not the 2008 formula; replace with the verified tier-specific pricing procedure |
 | Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
-| Equations (22)–(24), partial offers | `weighted_cumulative_allocation` or research sequential approximation | Not the specified conflict-set formula |
+| Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential maximum-cumulative-quantity approximation | Not the specified conflict-set formula |
 | Section 4.7.3, earliest complete | `maximum_cumulative_quantity` / alternatives logic | Current approach is not shown equivalent to reputation-tier day-by-day equal allocation |
 | Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Compare order priority and partial shipment exactly |
 
@@ -193,12 +193,12 @@ After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess de
 ## 5. Immediate implementation sequence
 
 1. Obtain page images for pages 7–14 (PDF pages containing Sections 4.3–4.8 and Tables 1–4); verify equation subscripts, summation bounds and table columns.
-2. Add a dedicated `tac-scm-08` supplier-market module and immutable profile parameters; keep the 2026 path unchanged.
+2. Continue using the dedicated `tac-scm-08` supplier-market module and fixed profile; do not reintroduce legacy challenge or research profile paths.
 3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
 4. Implement reputation-tier price optimization and reserve-price quantity reduction.
 5. Implement conflict-set partial allocation and earliest-complete scheduling exactly as the published example.
 6. Add golden tests for every intermediate value in Tables 1–4.
 7. Implement the 2008 supplier delivery and payment/terminal rules.
-8. Run the Rust workspace test suite in a local checkout before claiming implementation conformance.
+8. Run the Rust workspace test suite and Clippy in GitHub Actions before claiming implementation conformance.
 
 Do not change the production path until each scalar formula and worked-example test passes. The current fork's source code has not yet been built or tested locally.

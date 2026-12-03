@@ -62,7 +62,8 @@ specification. Supplier market work is in progress:
 - TAC SCM-08 limit of five supplier RFQs per agent/supplier/component/day,
   counting zero-quantity probes;
 - integrated integer-arithmetic helpers for expected/willing capacity and
-  normalized reputation, with free/available-capacity helpers under test;
+  normalized reputation; free/available-capacity helpers exist but are not yet
+  wired into the multi-request allocator;
 - legacy challenge supplier posted-price and weighted-allocation code removed;
 - 2008 tier-wise price optimization, reserve-price adjustment, conflict-set
   allocation, and earliest-complete scheduling remain to be implemented and
