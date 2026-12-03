@@ -1,4 +1,4 @@
-//! Authoritative TAC SCM 2026 draft-2 core.
+//! TAC SCM-08 reproduction engine.
 //!
 //! The crate contains the complete deterministic 220-day economic state machine
 //! and a small architecture-gate transition fixture. Both remain transport-free:
@@ -22,25 +22,15 @@ use cbor::Value;
 use crypto::{hex, sha256};
 use random::{NamedStreams, RandomError};
 
-/// The default normative profile. It also names the random-stream namespace
-/// of every profile this engine runs, so one root seed materializes the same
-/// exogenous market under each revision.
-pub const PROFILE_ID: &str = "tac-scm-2026-draft2";
-pub const PROFILE_REVISION: u32 = 2;
-/// The explicitly selected rule-sync successor profile.
-pub const DRAFT3_PROFILE_ID: &str = "tac-scm-2026-draft3";
-pub const DRAFT3_PROFILE_REVISION: u32 = 1;
+/// The only supported game profile: the 2008 Trading Agent Competition rules.
+pub const PROFILE_ID: &str = "tac-scm-08";
+pub const PROFILE_REVISION: u32 = 1;
 pub const SUPPLIER_MODULE_REVISION: u32 = 2;
 pub const CONTRACTS_REVISION: u32 = 2;
 pub const CONFORMANCE_REVISION: u32 = 2;
 pub const ENGINE_PACKAGE_VERSION: &str = env!("CARGO_PKG_VERSION");
-/// Semantic identity of the draft-2 and research profiles. Their state
-/// machine is unchanged since 0.4.1, so their configuration identities, game
-/// ids, and replay bytes stay those of 0.4.1 under later package versions.
-pub const ENGINE_SEMANTIC_ID: &str = "tac-scm-engine-core/0.4.1";
-/// Semantic identity of the draft-3 profile, derived from the package version.
-pub const DRAFT3_ENGINE_SEMANTIC_ID: &str =
-    concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
+/// Semantic identity of the TAC SCM-08 reproduction engine.
+pub const ENGINE_SEMANTIC_ID: &str = concat!(env!("CARGO_PKG_NAME"), "/", env!("CARGO_PKG_VERSION"));
 pub const EVENT_SCHEMA_ID: &str = "tac-scm-event/3";
 pub const SLICE_SCHEMA_ID: &str = "tac-scm-architecture-slice/1";
 pub const AGENT_IDS: [&str; 6] = [
@@ -782,8 +772,7 @@ pub fn verify_replay(
 #[cfg(test)]
 mod tests {
     use super::{
-        AGENT_IDS, DRAFT3_ENGINE_SEMANTIC_ID, DRAFT3_PROFILE_ID, DRAFT3_PROFILE_REVISION,
-        ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID, PROFILE_REVISION,
+        AGENT_IDS, ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID, PROFILE_REVISION,
         SliceConfig, SliceError, fixture_actions, run_slice, verify_replay,
     };
     use crate::crypto::hex;
@@ -793,13 +782,9 @@ mod tests {
     #[test]
     fn semantic_identity_is_derived_from_the_aligned_cargo_version() {
         assert_eq!(ENGINE_PACKAGE_VERSION, "0.5.1");
-        // Draft 2 keeps its 0.4.1 semantic identity; draft 3 carries 0.5.1.
-        assert_eq!(ENGINE_SEMANTIC_ID, "tac-scm-engine-core/0.4.1");
-        assert_eq!(DRAFT3_ENGINE_SEMANTIC_ID, "tac-scm-engine-core/0.5.1");
-        assert_eq!(PROFILE_ID, "tac-scm-2026-draft2");
-        assert_eq!(PROFILE_REVISION, 2);
-        assert_eq!(DRAFT3_PROFILE_ID, "tac-scm-2026-draft3");
-        assert_eq!(DRAFT3_PROFILE_REVISION, 1);
+        assert_eq!(ENGINE_SEMANTIC_ID, "engine-core/0.5.1");
+        assert_eq!(PROFILE_ID, "tac-scm-08");
+        assert_eq!(PROFILE_REVISION, 1);
         assert_eq!(EVENT_SCHEMA_ID, "tac-scm-event/3");
     }
 
