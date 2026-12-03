@@ -69,7 +69,7 @@ Section 4.7 explicitly orders the work:
    - Enforce horizon-wide available-capacity constraints.
    - First reduce individually unrealistic requests to what can physically be produced by their due dates.
    - Identify conflict sets where aggregate offers overcommit capacity.
-   - Distribute excess demand in proportion to `q'_r / rep_r^m`; the standard tournament exponent is 3.0. Integer residuals follow largest remainder, with earlier due dates as tie-break.
+   - Distribute excess demand in proportion to `q'_r / rep_r^m`; the standard tournament exponent is 3.0. Integer residuals use largest remainder; exact ties currently preserve earlier due-date order, then input order as a provisional deterministic fallback pending a source trace or server comparison.
    - This is not the current engine's weighted progressive filling rule.
 
 3. **Allocate earliest-complete offers (4.7.3).**

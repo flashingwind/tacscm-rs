@@ -131,7 +131,7 @@ q_r^{partial}=q'_r-
 C^{conflict}
 \frac{q'_r/rep_r^m}{\sum_{r'\in R^{conflict}}q'_{r'}/rep_{r'}^m}
 ]
-Standard (m=3.0). The request quantity q'_r is part of the weight. Omitting it does not reproduce the published worked example. Integer rounding uses largest remainders; exact ties prefer earlier due dates, then input order. The current helper reproduces the Table 4 vector: q'=[120,1500,2000,1000], reputations=[0.9,0.7,0.9,1.0], excess=1026 gives partial quantities [100,958,1660,876].
+Standard (m=3.0). The request quantity q'_r is part of the weight. Omitting it does not reproduce the published worked example. The helper uses largest-remainder apportionment; exact remainder ties currently prefer earlier due dates, then input order. The 2008 text does not specify this integer tie rule, so it remains a provisional deterministic fallback. The current helper reproduces the Table 4 vector: q'=[120,1500,2000,1000], reputations=[0.9,0.7,0.9,1.0], excess=1026 gives partial quantities [100,958,1660,876].
 
 3. For conflict requests, process highest reputation first and allocate remaining capacity to earliest complete offers. Tied reputations receive equal quantities on each day with non-zero available capacity while requests remain. Earliest-complete offers retain the partial offer's unit price. Do not create an earliest-complete offer if the partial quantity was reduced solely by the reserve-price constraint.
 
