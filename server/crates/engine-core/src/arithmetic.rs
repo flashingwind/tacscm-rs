@@ -114,7 +114,6 @@ pub struct AllocationRequest {
     pub quantity: u32,
     pub reputation_ppm: u32,
     pub due_day: u32,
-    /// Uniform rank sampled by the engine for otherwise exact economic ties.
     pub symmetry_rank: u64,
 }
 
