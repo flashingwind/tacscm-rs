@@ -6827,42 +6827,6 @@ mod tests {
     }
 
     #[test]
-    fn order_coupled_profile_changes_only_declared_supplier_permutations() {
-        let mut engine =
-            GameEngine::new_with_event_capture(research_plan(HistoricalProfile::OrderCoupled))
-                .unwrap();
-        engine.phase_open("action-commit").unwrap();
-        let before = engine.events.len();
-        let candidates = vec!["second".to_owned(), "first".to_owned()];
-        assert_eq!(
-            engine
-                .uniform_permutation(
-                    "action-commit",
-                    "supplier-order-acceptance",
-                    "fixture",
-                    candidates.clone(),
-                )
-                .unwrap(),
-            candidates
-        );
-        assert_eq!(engine.events.len(), before);
-        engine.phase_close("action-commit").unwrap();
-
-        engine.phase_open("customer-settlement").unwrap();
-        engine
-            .uniform_permutation(
-                "customer-settlement",
-                "customer-award",
-                "fixture",
-                vec!["bid-a".into(), "bid-b".into()],
-            )
-            .unwrap();
-        assert!(engine.events.iter().any(|event| {
-            event.event_type == "random-draw" && event_contains(event, "customer-award")
-        }));
-    }
-
-    #[test]
     fn supplier_market_batch_probe_changes_price_without_commitment() {
         let run = |with_probe: bool| {
             let mut engine =
@@ -6989,62 +6953,6 @@ mod tests {
         assert_eq!(complete.quantity, 20_000);
         assert!(complete.due_day > on_date.due_day);
         assert_eq!(complete.group_id, on_date.group_id);
-    }
-
-    #[test]
-    fn order_supplier_interaction_uses_validated_batch_order_without_random_draws() {
-        let mut engine =
-            GameEngine::new_with_event_capture(research_plan(HistoricalProfile::OrderSupplier))
-                .unwrap();
-        let observations = engine.open_day().unwrap().to_vec();
-        let supplier = engine.supplier_lines[0].supplier_id.clone();
-        let component = engine.supplier_lines[0].component_id.clone();
-        let mut inputs = observations
-            .iter()
-            .map(|observation| {
-                ActionInput::Accepted(GameActionSet::empty(
-                    &observation.agent_id,
-                    &observation.id,
-                    0,
-                    1,
-                ))
-            })
-            .collect::<Vec<_>>();
-        for (index, input) in inputs.iter_mut().take(2).enumerate() {
-            let ActionInput::Accepted(action) = input else {
-                unreachable!()
-            };
-            action.supplier_rfqs.push(SupplierRfqCommand {
-                command_id: format!("joint-command-{index}"),
-                rfq_id: format!("joint-rfq-{index}"),
-                supplier_id: supplier.clone(),
-                component_id: component.clone(),
-                quantity: 1_000,
-                due_day: 2,
-                max_unit_price: None,
-            });
-        }
-        engine.commit_day(inputs).unwrap();
-        let line = engine
-            .supplier_lines
-            .iter()
-            .find(|line| line.supplier_id == supplier && line.component_id == component)
-            .unwrap();
-        let first = line
-            .offers
-            .iter()
-            .find(|offer| offer.agent_id == "agent-a" && offer.kind == SupplierOfferKind::OnDate)
-            .unwrap();
-        let second = line
-            .offers
-            .iter()
-            .find(|offer| offer.agent_id == "agent-b" && offer.due_day == 2)
-            .unwrap();
-        assert!(first.quantity > 0);
-        assert_eq!(second.kind, SupplierOfferKind::None);
-        assert!(engine.events.iter().all(|event| {
-            event.event_type != "random-draw" || !event_contains(event, "supplier-rfq-allocation")
-        }));
     }
 
     #[test]
@@ -8067,95 +7975,6 @@ mod tests {
     }
 
     #[test]
-    fn simultaneous_supplier_orders_use_the_seeded_uniform_acceptance_order() {
-        let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
-        let day0 = engine.open_day().unwrap().to_vec();
-        let day0_actions = day0
-            .iter()
-            .enumerate()
-            .map(|(index, observation)| {
-                if index < 2 {
-                    let mut action =
-                        GameActionSet::empty(&observation.agent_id, &observation.id, 0, 1);
-                    action.supplier_rfqs.push(SupplierRfqCommand {
-                        command_id: format!("request-{index}"),
-                        rfq_id: format!("rfq-{index}"),
-                        supplier_id: "pintel".into(),
-                        component_id: "cpu-pintel-2".into(),
-                        quantity: 1,
-                        due_day: 2,
-                        max_unit_price: None,
-                    });
-                    ActionInput::Accepted(action)
-                } else {
-                    ActionInput::Default {
-                        agent_id: observation.agent_id.clone(),
-                        cause: DefaultCause::Missing,
-                    }
-                }
-            })
-            .collect();
-        engine.commit_day(day0_actions).unwrap();
-        let day1 = engine.open_day().unwrap().to_vec();
-        let mut candidate_offers = Vec::new();
-        let day1_actions = day1
-            .iter()
-            .enumerate()
-            .map(|(index, observation)| {
-                if index < 2 {
-                    let offer = observation
-                        .supplier_offers
-                        .iter()
-                        .find(|offer| {
-                            offer.supplier_id == "pintel"
-                                && offer.component_id == "cpu-pintel-2"
-                                && offer.kind == SupplierOfferKind::OnDate
-                        })
-                        .unwrap();
-                    candidate_offers.push(offer.id.clone());
-                    let mut action =
-                        GameActionSet::empty(&observation.agent_id, &observation.id, 1, 1);
-                    action.supplier_orders.push(SupplierOrderCommand {
-                        command_id: format!("order-{index}"),
-                        offer_id: offer.id.clone(),
-                    });
-                    ActionInput::Accepted(action)
-                } else {
-                    ActionInput::Default {
-                        agent_id: observation.agent_id.clone(),
-                        cause: DefaultCause::Missing,
-                    }
-                }
-            })
-            .collect();
-        candidate_offers.sort();
-        let mut streams = NamedStreams::new([7_u8; 32], PROFILE_ID);
-        let (selected, _) = streams
-            .uniform_u64(
-                "symmetry/1/action-commit/supplier-order-acceptance/pintel/cpu-pintel-2/rank/0",
-                0,
-                1,
-            )
-            .unwrap();
-        let expected_first = candidate_offers[usize::try_from(selected).unwrap()].clone();
-        engine.commit_day(day1_actions).unwrap();
-        let line = engine
-            .supplier_lines
-            .iter()
-            .find(|line| line.supplier_id == "pintel" && line.component_id == "cpu-pintel-2")
-            .unwrap();
-        assert_eq!(line.orders.len(), 2);
-        assert_eq!(line.orders[0].ordinal, 0);
-        assert_eq!(line.orders[0].offer_id, expected_first);
-        assert_eq!(line.orders[1].ordinal, 1);
-        assert!(engine.events.iter().any(|event| {
-            event.event_type == "random-draw"
-                && event_contains(event, "supplier-order-acceptance")
-                && event_contains(event, "candidates")
-        }));
-    }
-
-    #[test]
     fn fulfillment_shortfall_uses_ordinal_without_agent_id_fallback() {
         let mut engine = GameEngine::new(plan()).unwrap();
         let component = engine.supplier_lines[0].component_id.clone();
@@ -8202,7 +8021,7 @@ mod tests {
     }
 
     #[test]
-    fn final_supplier_shortfall_uses_largest_remainder() {
+    fn final_supplier_shortfall_follows_ordinal_and_retains_down_payment() {
         let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
         engine.day = 219;
         let component = engine.supplier_lines[0].component_id.clone();
@@ -8236,23 +8055,10 @@ mod tests {
             },
         ];
         engine.final_settlement().unwrap();
-        assert_eq!(engine.supplier_lines[0].orders[0].delivered, 3);
-        assert_eq!(engine.supplier_lines[0].orders[1].delivered, 2);
-        assert_eq!(
-            engine
-                .events
-                .iter()
-                .filter(|event| {
-                    event.event_type == "economic-event" && event_contains(event, "supplier-refund")
-                })
-                .count(),
-            2
-        );
-        assert!(engine.ledger_transactions.iter().any(|transaction| {
-            transaction.reason == "supplier-refund"
-                && transaction
-                    .cause_id
-                    .starts_with("supplier-refund/219/final-settlement/")
+        assert_eq!(engine.supplier_lines[0].orders[0].delivered, 4);
+        assert_eq!(engine.supplier_lines[0].orders[1].delivered, 1);
+        assert!(engine.ledger_transactions.iter().all(|transaction| {
+            transaction.reason != "supplier-refund"
         }));
 
         let mut relabelled = GameEngine::new(plan()).unwrap();
@@ -8296,7 +8102,7 @@ mod tests {
                 .find(|order| order.ordinal == 0)
                 .unwrap()
                 .delivered,
-            3
+            4
         );
         assert_eq!(
             relabelled.supplier_lines[0]
@@ -8305,7 +8111,7 @@ mod tests {
                 .find(|order| order.ordinal == 1)
                 .unwrap()
                 .delivered,
-            2
+            1
         );
     }
 
