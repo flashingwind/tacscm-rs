@@ -105,6 +105,11 @@ tagged for this edition; a fix found during the edition goes into the next
 one. Game profile `tac-scm-2026-draft3` (profile revision 1), engine
 `tac-scm-engine-core` 0.5.1 (`rules/PROFILE.md`, `server/README.md`).
 
+## Reproduction work
+
+- [TAC SCM-08 compatibility gap audit](reproduction/TAC-SCM-08-GAP-AUDIT.md) — initial comparison of the 2026 challenge implementation against the 2008 specification, with confirmed supplier-market incompatibilities and remaining evidence gaps.
+- [Verified fork baseline](reproduction/BASELINE.md) — upstream commit, fork equality, license and verification status.
+
 ## Licence
 
 MIT, see `LICENSE`.
