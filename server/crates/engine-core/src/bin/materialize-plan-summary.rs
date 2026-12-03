@@ -1,28 +1,17 @@
-//! Materialize only the public exogenous game-plan summary for one root.
+//! Materialize the public exogenous game-plan summary for TAC SCM-08.
 
-use tac_scm_engine_core::crypto::hex;
+use tac_scm_engine_core::crypto::{hex, sha256};
 use tac_scm_engine_core::game::GamePlan;
-use tac_scm_engine_core::historical::HistoricalProfile;
 
 fn main() {
     let root = std::env::args().nth(1).unwrap_or_else(|| {
-        panic!("usage: materialize-plan-summary ROOT_SEED_HEX [RESEARCH_PROFILE_ID]")
+        panic!("usage: materialize-plan-summary ROOT_SEED_HEX")
     });
     let seed = parse_digest(&root);
-    let profile = std::env::args().nth(2);
-    let plan = profile
-        .map_or_else(
-            || GamePlan::materialize(seed),
-            |profile_id| {
-                let profile = HistoricalProfile::from_id(&profile_id)
-                    .unwrap_or_else(|| panic!("unknown research profile: {profile_id}"));
-                GamePlan::materialize_research(seed, profile)
-            },
-        )
-        .expect("valid materialized game plan");
+    let plan = GamePlan::materialize(seed).expect("valid TAC SCM-08 game plan");
     println!(
         concat!(
-            "{{\"schema\":\"tac-scm-public-plan-summary/v1\",",
+            "{{\"schema\":\"tac-scm-08-public-plan-summary/v1\",",
             "\"profile_id\":\"{}\",",
             "\"root_seed_commitment\":\"{}\",",
             "\"loan_rate_ppb\":{},",
@@ -32,7 +21,7 @@ fn main() {
             "\"configuration_identity\":\"{}\"}}"
         ),
         plan.profile_id,
-        hex(&tac_scm_engine_core::crypto::sha256(&seed)),
+        hex(&sha256(&seed)),
         plan.loan_rate_ppb,
         plan.deposit_rate_ppb,
         plan.storage_rate_ppb,
