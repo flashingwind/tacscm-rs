@@ -1,9 +1,7 @@
-//! Independently specified research-only historical-rule counterfactuals.
+//! TAC SCM-08 historical-rule calculations and compatibility helpers.
 //!
-//! These functions implement an independently written research contract for
-//! historical-rule counterfactuals (`planned-research`). The challenge profile
-//! never uses them. They are not translations of a historical server and cannot
-//! establish equivalence with any historical implementation.
+//! These helpers are being reconciled against CMU-ISR-08-117. A formula helper
+//! alone does not establish full server equivalence.
 
 use core::fmt;
 
@@ -23,6 +21,12 @@ pub struct HistoricalFactors {
 }
 
 impl HistoricalFactors {
+    pub const TAC_SCM_08: Self = Self {
+        financial_carry: true,
+        terminal_settlement: true,
+        ordering_fairness: true,
+        supplier_market: true,
+    };
     pub const NONE: Self = Self {
         financial_carry: false,
         terminal_settlement: false,
