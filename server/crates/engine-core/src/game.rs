@@ -4373,7 +4373,9 @@ impl GameEngine {
                 .filter(|(_, request, engine_rfq)| {
                     let posted = request_prices[engine_rfq];
                     request.quantity > 0
-                        && request.max_unit_price.is_none_or(|maximum| maximum == 0 || maximum >= posted)
+                        && request
+                            .max_unit_price
+                            .is_none_or(|maximum| maximum == 0 || maximum >= posted)
                 })
                 .map(|(agent, r, engine_rfq)| AllocationRequest {
                     id: engine_rfq.clone(),
@@ -4413,7 +4415,9 @@ impl GameEngine {
                             batch_requested_quantity,
                             self.reputation_ppm(line_index, agent),
                         )?;
-                        if request.max_unit_price.is_some_and(|maximum| maximum != 0 && maximum < posted)
+                        if request
+                            .max_unit_price
+                            .is_some_and(|maximum| maximum != 0 && maximum < posted)
                         {
                             continue;
                         }
@@ -4441,7 +4445,10 @@ impl GameEngine {
                     SupplierOfferKind::None
                 };
                 let reason = matches!(kind, SupplierOfferKind::None).then_some(
-                    if rfq.max_unit_price.is_some_and(|max| max != 0 && max < posted) {
+                    if rfq
+                        .max_unit_price
+                        .is_some_and(|max| max != 0 && max < posted)
+                    {
                         "term-mismatch"
                     } else {
                         "insufficient-capacity"

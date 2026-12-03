@@ -331,8 +331,7 @@ mod tests {
     #[test]
     fn supplier_price_responds_to_pressure_and_reputation() {
         let quiet = historical_supplier_price(1_000_000, 100, 0, 10, 1_000_000).unwrap();
-        let pressure =
-            historical_supplier_price(1_000_000, 100, 0, 180, 1_000_000).unwrap();
+        let pressure = historical_supplier_price(1_000_000, 100, 0, 180, 1_000_000).unwrap();
         let poor_reputation = historical_supplier_price(1_000_000, 100, 0, 10, 0).unwrap();
         assert!(pressure > quiet);
         assert!(poor_reputation > quiet);
