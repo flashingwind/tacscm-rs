@@ -783,7 +783,7 @@ mod tests {
     #[test]
     fn semantic_identity_is_derived_from_the_aligned_cargo_version() {
         assert_eq!(ENGINE_PACKAGE_VERSION, "0.5.1");
-        assert_eq!(ENGINE_SEMANTIC_ID, "engine-core/0.5.1");
+        assert_eq!(ENGINE_SEMANTIC_ID, "tac-scm-engine-core/0.5.1");
         assert_eq!(PROFILE_ID, "tac-scm-08");
         assert_eq!(PROFILE_REVISION, 1);
         assert_eq!(EVENT_SCHEMA_ID, "tac-scm-event/3");
