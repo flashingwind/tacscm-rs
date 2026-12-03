@@ -317,8 +317,7 @@ pub fn earliest_complete_days(
                             .checked_add(amount)
                             .ok_or(SupplierMarket08Error::Overflow)?;
                         if remaining[*index] == 0 {
-                            completed[*index] =
-                                Some(requests[*index].due_day.max(delivery_day));
+                            completed[*index] = Some(requests[*index].due_day.max(delivery_day));
                         }
                     }
                     available = available
