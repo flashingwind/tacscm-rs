@@ -1,0 +1,120 @@
+# TAC SCM-08 supplier market reimplementation design
+
+- Date: 2026-12-03
+- Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
+- Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
+- Status: algorithm decomposition and implementation plan; no engine behavior changed by this document
+
+## Why this subsystem is first
+
+The supplier market is one of the most consequential divergences between the 2026 challenge and TAC SCM-08. The 2008 specification describes a specific dynamic pricing and multi-stage offer allocation algorithm. The current challenge profile uses a different posted-price and deterministic allocation model. Its research-only historical supplier mode is explicitly an approximation, not a recovered translation.
+
+The supplier market should therefore be implemented as a target-specific subsystem with tests, rather than by changing a few constants in the existing allocator.
+
+## 2008 algorithm, decomposed
+
+### A. Per-line state and daily production
+
+For every supplier/component production line, retain:
+
+- nominal capacity and current actual daily capacity;
+- on-hand supplier inventory;
+- outstanding orders and their due dates / undelivered quantities;
+- per-agent offered and purchased quantities used for reputation;
+- expected future capacity and willing future capacity for planning.
+
+The specification's Section 4.3 defines actual capacity as a mean-reverting random walk with lower bound 1, based on previous actual capacity, a random perturbation around ±5% of nominal capacity, and a 1% reversion toward nominal capacity. This is distinct from the expected-capacity recurrence in Section 4.4.
+
+Existing orders have priority when actual capacity falls short. Suppliers produce to the day's capacity and ship complete orders on or after their due dates, subject to earlier orders. Only on the final game day are partial shipments made to exhaust available inventory.
+
+### B. Expected capacity and willing capacity
+
+Section 4.4 distinguishes:
+- expected capacity: a 99% carry-over of the previous expected value plus 1% of nominal capacity;
+- willing capacity: all expected capacity within the short-term horizon, with an increasing reserve beyond that horizon;
+- free capacity: willing capacity less outstanding commitments;
+- available capacity for an RFQ due date: current inventory plus cumulative free capacity, adjusted for future commitments.
+
+These arrays are horizon-wide and cumulative. A per-request independent capacity check is insufficient because accepting one RFQ changes the capacity available to all other due dates.
+
+### C. Reputation
+
+Section 4.5 defines each agent's order ratio as purchased quantity divided by offered quantity. Initial offered and purchased endowments are equal (2,000 in the standard profile), and both quantities recover by 100 per day.
+
+The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and a 20% fallback exposure contribute.
+
+This is materially different from treating reputation as a static score or simply multiplying a request's priority by a reputation power.
+
+### D. Price computation
+
+Section 4.6 computes prices from demand-to-supply pressure and reputation. For each reputation tier, demand includes current RFQs from agents at least as reputable as that tier plus existing unsatisfied commitments. Supply uses projected **actual** capacity for pricing, not expected capacity. The formula separates prior availability and the negative effect of commitments due later in the horizon.
+
+The corrected 2008 Section 4 formulas are authoritative. Do not transcribe the equations from OCR without checking the PDF glyphs and summation limits.
+
+### E. Offer processing: three stages
+
+Section 4.7 explicitly orders the work:
+
+1. **Select winning RFQs and set prices (4.7.1).**
+   - Process reputation tiers from highest to lowest.
+   - For each tier, solve the reserve-price constraints jointly because an RFQ changes the price of other RFQs.
+   - Respect each RFQ's requested quantity and reserve price.
+   - For remaining ties, prefer earlier due dates.
+   - A zero-quantity price probe is supported.
+
+2. **Allocate capacity for partial offers (4.7.2).**
+   - Enforce horizon-wide available-capacity constraints.
+   - First reduce individually unrealistic requests to what can physically be produced by their due dates.
+   - Identify conflict sets where aggregate offers overcommit capacity.
+   - Distribute excess demand using the reputation exponent; the standard tournament exponent is 3.0.
+   - This is not the current engine's weighted progressive filling rule.
+
+3. **Allocate earliest-complete offers (4.7.3).**
+   - Process conflict requests in decreasing reputation order.
+   - Allocate remaining capacity to full quantities at the earliest possible later shipment date.
+   - For equal reputation, allocate equal quantities across days with available capacity while requests remain.
+   - Keep the unit price from the corresponding partial offer.
+   - Do not create earliest-complete offers for partial quantities caused solely by reserve-price constraints.
+
+The worked example in Tables 1–4 is an essential conformance fixture. Reproduce its RFQs, reputation values, capacity schedule, prices, partial quantities and earliest-complete dates as automated tests.
+
+### F. Payment and delivery
+
+Section 4.8 specifies a down payment (typically 10%) when an order is placed and the remainder when components ship. Orders ship complete on or after due date, in due-date priority order. On the last game day, late outstanding orders are partially shipped to the extent possible and billed. The current challenge's pro-rata down-payment refund for undelivered final quantities is explicitly a changed rule and must not be reused without contrary 2008 evidence.
+
+## Mapping to the current Rust engine
+
+Initial source inspection points to these areas:
+
+| Current source | Current responsibility | Planned treatment |
+|---|---|---|
+| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Rework against 4.3 and 4.8; retain state invariants where valid |
+| `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Replace the current pricing/allocation path with 4.4–4.7 stages |
+| `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
+| `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
+| `server/crates/engine-core/src/historical.rs` | Research-only historical approximations | Do not promote these functions as authoritative 2008 behavior |
+| `rules/PROFILE.md` | 2026 profile constants | Create a separate TAC SCM-08 profile with sourced values |
+
+The code is currently intertwined with the draft-2/draft-3 profile and research factor switches. Before implementing the historical market, separate the profile selection and market interface so that the current challenge behavior remains reproducible and TAC SCM-08 behavior can be tested independently.
+
+## Test strategy
+
+1. **Scalar equation vectors:** actual-capacity transition, expected capacity, willing capacity, free capacity, available capacity, reputation, price and down-payment calculations.
+2. **Published worked example:** reconstruct Tables 1–4 in Section 4.7 and compare every intermediate value.
+3. **Boundary cases:** zero-quantity probe, zero reserve price (unconstrained), reserve-price reduction, exact tie, due-date priority, no capacity, final-day partial shipment.
+4. **Cross-request coupling:** verify that a new RFQ changes prices and allocations for the same reputation tier according to the documented joint optimization.
+5. **Reputation tiers:** verify lower-reputation RFQs do not alter prices already determined for higher-reputation tiers.
+6. **Capacity conservation:** no schedule overcommits any due date/horizon; earlier commitments retain priority.
+7. **Settlement ledger:** down payment, shipment balance, final partial shipment and no unsupported refund.
+8. **Determinism:** same initial state, random draws and action batch produce byte-identical market outputs. This is an internal test property; it does not by itself establish the original server's random stream.
+
+## Decisions required from evidence, not guesswork
+
+- Exact corrected 2008 Section 4 equations, especially the summation bounds in the pricing/availability formulas.
+- Tie-breaking when the 2008 specification leaves implementation latitude.
+- The precise mapping of random draws and process seeds to supplier capacity.
+- Exact rounding semantics at each formula boundary.
+- Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
+
+No code changes should be made to the authoritative supplier path until these items are transcribed and independently checked against the PDF, then captured in tests.
