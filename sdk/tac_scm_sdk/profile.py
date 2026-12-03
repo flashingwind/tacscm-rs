@@ -1,6 +1,6 @@
 """Public catalog facts of the game (products, suppliers, nominal prices).
 
-The same in every 2026 profile; see rules/PROFILE.md.
+The TAC SCM-08 catalog transcription; see rules/PROFILE.md.
 """
 
 from __future__ import annotations
