@@ -501,7 +501,8 @@ fn fixed_profile_ignores_legacy_profile_environment() {
             .any(|window| window == b"tac-scm-08")
     );
     assert!(
-        !plan.windows(b"legacy-profile".len())
+        !plan
+            .windows(b"legacy-profile".len())
             .any(|window| window == b"legacy-profile")
     );
     let identities = std::fs::read_to_string(game.join("identities.txt")).unwrap();
