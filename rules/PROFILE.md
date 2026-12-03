@@ -88,8 +88,12 @@ communication interface.
 Customer RFQ issue-day processing, the trend recurrence, and the per-RFQ
 penalty amount now have source-derived tests. Exact equivalence of the
 underlying random-number generator and sampling precision, the remaining
-manufacturing/delivery behavior, and the original 2008 communication protocol
-still require source-by-source audit and tests.
+manufacturing/delivery behavior, and the original 2008 communication mapping
+still require source-by-source audit and tests. The published rules refer to
+the AgentWare software documentation for message details; the TAC SCM
+competition literature describes the compact-binary Internet protocol as
+unspecified. The Rust CBOR/stdio interface remains a local adapter, not an
+implementation of that historical wire protocol.
 
 Do not use values from the former 2026 challenge profile as TAC SCM-08 defaults.
 When the 2008 source does not specify a value, keep it marked unconfirmed rather
