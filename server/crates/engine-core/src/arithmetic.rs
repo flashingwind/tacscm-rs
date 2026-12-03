@@ -87,23 +87,23 @@ pub fn customer_trend(
     q_min_nano: u64,
     q_max_nano: u64,
 ) -> Result<(u64, u64), ArithmeticError> {
-    let candidate_trend =
+    let next_trend =
         (i128::from(trend_ppb) + i128::from(epsilon_ppb)).clamp(950_000_000, 1_052_631_579);
-    let candidate_q = round_half_even(
+    let next_q = round_half_even(
         u128::from(q_nano)
-            .checked_mul(u128::try_from(candidate_trend).map_err(|_| ArithmeticError::Overflow)?)
+            .checked_mul(u128::from(trend_ppb))
             .ok_or(ArithmeticError::Overflow)?,
         RATE_SCALE,
     )?;
-    let candidate_q = u64::try_from(candidate_q).map_err(|_| ArithmeticError::Overflow)?;
-    if candidate_q < q_min_nano {
+    let next_q = u64::try_from(next_q).map_err(|_| ArithmeticError::Overflow)?;
+    if next_q < q_min_nano {
         Ok((q_min_nano, 1_000_000_000))
-    } else if candidate_q > q_max_nano {
+    } else if next_q > q_max_nano {
         Ok((q_max_nano, 1_000_000_000))
     } else {
         Ok((
-            candidate_q,
-            u64::try_from(candidate_trend).map_err(|_| ArithmeticError::Overflow)?,
+            next_q,
+            u64::try_from(next_trend).map_err(|_| ArithmeticError::Overflow)?,
         ))
     }
 }
@@ -151,6 +151,36 @@ mod tests {
                 100_000_000_000,
             ),
             Ok((25_000_000_000, 1_000_000_000))
+        );
+        assert_eq!(
+            customer_trend(
+                100_000_000_000,
+                1_000_000_000,
+                10_000_000,
+                25_000_000_000,
+                100_000_000_000,
+            ),
+            Ok((100_000_000_000, 1_010_000_000))
+        );
+        assert_eq!(
+            customer_trend(
+                50_000_000_000,
+                1_010_000_000,
+                10_000_000,
+                25_000_000_000,
+                100_000_000_000,
+            ),
+            Ok((50_500_000_000, 1_020_000_000))
+        );
+        assert_eq!(
+            customer_trend(
+                25_000_000_000,
+                1_000_000_000,
+                -10_000_000,
+                25_000_000_000,
+                100_000_000_000,
+            ),
+            Ok((25_000_000_000, 990_000_000))
         );
     }
 }
