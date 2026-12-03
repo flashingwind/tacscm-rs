@@ -14,7 +14,7 @@ The supplier market should therefore be implemented as a target-specific subsyst
 
 ## 2008 algorithm, decomposed
 
-Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. Expected/willing capacity and reputation are now integrated into the runtime. Free/available capacity helpers remain to be integrated into the exact multi-request allocation procedure. Its tests are not evidence of full TAC SCM-08 reproduction.
+Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. Expected/willing capacity and the reputation calculation are integrated into the runtime, but the Rust state is still stored per supplier/component line. The 2008 paper describes reputation per agent-supplier, and the SICS 0.8.18 source uses one manufacturer reputation manager per supplier shared across component lines; supplier-wide state is therefore a known Rust conformance gap pending 2008 server-source confirmation. Free/available capacity helpers remain to be integrated into the exact multi-request allocation procedure. Its tests are not evidence of full TAC SCM-08 reproduction.
 
 ### A. Per-line state and daily production
 
@@ -23,7 +23,7 @@ For every supplier/component production line, retain:
 - nominal capacity and current actual daily capacity;
 - on-hand supplier inventory;
 - outstanding orders and their due dates / undelivered quantities;
-- per-agent offered and purchased quantities used for reputation;
+- per supplier-agent offered and purchased quantities used for reputation, shared across that supplier's component lines;
 - expected future capacity and willing future capacity for planning.
 
 The specification's Section 4.3 defines actual capacity as a mean-reverting random walk with lower bound 1, based on previous actual capacity, a random perturbation around ±5% of nominal capacity, and a 1% reversion toward nominal capacity. This is distinct from the expected-capacity recurrence in Section 4.4.
@@ -45,6 +45,8 @@ These arrays are horizon-wide and cumulative. The current `clear_supplier_rfqs` 
 Section 4.5 defines each agent's order ratio as purchased quantity divided by offered quantity. Initial offered and purchased endowments are equal (2,000 in the standard profile), and both quantities recover by 100 per day.
 
 The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and 20% of the reserve-price-adjusted quantity contribute. The current challenge code appears to use 20% of the original requested quantity and applies the acceptable-ratio multiplier differently to the initial endowment and daily recovery. The isolated 2008 helper now implements the normalized ratio formula, but state accounting and offer-exposure semantics still need to be connected.
+
+**Account scope correction:** reputation is an agent-supplier relationship, not an independent account for every supplier/component line. The SICS 0.8.18 source audit identifies one ReputationManager per manufacturer within a supplier instance, shared by that supplier's component lines. The 2008 paper's wording is also supplier-level. The Rust engine currently keeps separate maps inside each SupplierLine; this must be replaced by a supplier-agent account shared across all lines for that supplier. The SICS code is 2006 evidence, so exact 2008 MinneTAC source confirmation remains open.
 
 This is materially different from treating reputation as a static score or simply multiplying a request's priority by a reputation power.
 
