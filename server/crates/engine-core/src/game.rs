@@ -1119,6 +1119,9 @@ impl From<supplier_market_08::SupplierMarket08Error> for GameError {
             supplier_market_08::SupplierMarket08Error::InvalidHorizon => {
                 Self::ConfigurationInvalid("supplier capacity horizon")
             }
+            supplier_market_08::SupplierMarket08Error::InvalidPriceParameters => {
+                Self::ConfigurationInvalid("supplier price parameters")
+            }
             supplier_market_08::SupplierMarket08Error::InvalidReputation => {
                 Self::ConfigurationInvalid("supplier reputation")
             }
