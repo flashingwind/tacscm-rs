@@ -51,6 +51,7 @@ Supply Chain Management Game described by CMU-ISR-08-117 (May 2008).
 - Supplier RFQ due dates must be at least two days ahead and cannot exceed the game horizon.
 - A production schedule submitted on day d is executed on day d+1. PCs produced during day d+1 enter finished-goods inventory at the end of that day and are available for the next day's delivery schedule.
 - A delivery schedule submitted on day d causes deliveries to arrive at the customer on day d+1. Thus the delivery schedule submitted on day d+1 can use PCs produced during day d+1 for arrival on day d+2.
+- Each customer RFQ's daily late penalty is sampled as 5–15% of its per-unit reserve price; the penalty amount is not multiplied by the RFQ quantity.
 
 ## Important implementation status
 
