@@ -252,7 +252,6 @@ fn entity_value_contract(
             &[
                 "reputation_id",
                 "supplier_id",
-                "component_id",
                 "agent_id",
                 "offered",
                 "purchased",
