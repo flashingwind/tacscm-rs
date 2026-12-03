@@ -1,114 +1,74 @@
-# TAC SCM Challenge
+# TAC SCM-08 reproduction
 
-A standalone reproduction of the 2008 Trading Agent Competition Supply Chain
-Management game (TAC SCM), based on the published TAC SCM-08 specification.
-The target is the original 220-day, six-manufacturer game, not a new challenge
-profile.
+This repository is dedicated to reproducing the 2008 Trading Agent Competition
+Supply Chain Management Game described in CMU-ISR-08-117 (May 2008).
 
-**About this repository.** The sole implementation target is TAC SCM-08.
-The previous 2026 challenge profiles and their rule variants have been removed.
-This is an independent reproduction; it does not claim full equivalence with
-the original server until source-level and conformance tests establish it.
-The house agents are research implementations, not the original competition agents.
+There is one runtime profile: `tac-scm-08`. The former 2026 challenge profiles,
+rule switches, supplier posted-price path, weighted supplier allocator,
+pro-rata supplier settlement, and 2026 finance/storage calculations have been
+removed from the runtime engine. There is no 2026 compatibility mode.
 
-The repository is organized as a reproducible engine, SDK, reference agents,
-and local runner:
+This is an independent implementation, not the official TAC SCM server. The
+engine is still under reconstruction; a profile name or a passing build does
+not imply full conformance.
 
-| Directory | Contents |
-|---|---|
-| `rules/` | The game rules as a normative document, with every constant |
-| `server/` | The game engine and runner, open source, with conformance tests |
-| `sdk/` | The Python SDK, the protocol specification and a template agent |
-| `agents/` | House agents inspired by published TAC SCM agents, with their trained models |
-| `runner/` | Local games and tournaments under the challenge's resource limits |
-| `tournament/` | The format, how to submit and, after the tournament, the results |
+## Repositories and source
 
-## Getting started
+- Target specification: John Collins et al., *The Supply Chain Management Game
+  for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008.
+- Public copy:
+  https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Original codebase used as a starting point: `rekrevs/tacscm-challenge`
+  v1.1, commit `3362f983429fbe579be5a5a2b88a7bca9cc8a289`.
+- This repository: `flashingwind/tacscm-rs`.
 
-Needs git, Rust 1.96 or later (`rustup`), Python 3.11 or later (3.12
-verified), and Docker (Docker 23 or later) for building a submission image. From a
-fresh clone to a submitted agent:
+## Build and test
+
+Requires Rust 1.96 or later.
 
 ```sh
-# 1. The kit at the edition's tag
-git clone --branch v1.1 https://github.com/rekrevs/tacscm-challenge.git
-cd tacscm-challenge
-
-# 2. The game server
-(cd server && cargo build --release --locked)
-
-# 3. The SDK and the house agents in a virtual environment
-python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r agents/requirements.txt ./sdk -e ./agents
-
-# 4. The DeepMaize v4 database (210 MB, a release asset of v1.0, unchanged in
-#    v1.1; agents/MODELS.md)
-curl -fL -o agents/models/deepmaize-v4-m2/pc-database.npz \
-  https://github.com/rekrevs/tacscm-challenge/releases/download/v1.0/pc-database.npz
-python -m tac_scm_gallery.house --check-models
-
-# 5. A game: the template agent against five house agents (3 to 5 minutes)
-python runner/play_game.py --root 0 --out runs/g0 \
-  tactex-inspired-v4-m5 deepmaize-inspired-v4-m2 botticelli-inspired-v4-1 \
-  narc-inspired-v1 iota-inspired-v1 sdk/template/my_agent.py
-
-# 6. Your agent, built as a submission image and played as the tournament
-#    plays it (on an Apple-silicon Mac, leave out --platform for local games)
-cp -r sdk/template my-agent        # then write your policy in my-agent/my_agent.py
-docker build --platform linux/amd64 -f sdk/template/Dockerfile \
-  --build-arg AGENT=my-agent -t my-agent .
-python runner/play_game.py --root 1 --out runs/g1 image:my-agent \
-  tactex-inspired-v4-m5 deepmaize-inspired-v4-m2 botticelli-inspired-v4-1 \
-  iota-inspired-v1 narc-inspired-v1
+git clone https://github.com/flashingwind/tacscm-rs.git
+cd tacscm-rs/server
+cargo build --release --locked
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-7. **Submit** before the deadline, as `tournament/SUBMISSION.md` section 1
-   says: the `linux/amd64` image (a registry reference the organiser can
-   pull, or the file from `docker save my-agent | gzip > my-agent.tar.gz`),
-   or a zip of your agent directory that the organiser builds with the same
-   Dockerfile. Send it to the organiser with its image ID
-   (`docker image inspect --format '{{.Id}}' my-agent`); your last
-   submission before the deadline is the one that plays.
+GitHub Actions runs formatting, workspace tests, and Clippy on changes under
+`server/`.
 
-Where to read next: `sdk/README.md` (writing an agent), `rules/` (the game),
-`tournament/SUBMISSION.md` (limits per seat), `tournament/FORMAT.md` (how
-the tournament is played and scored), `runner/README.md` (local games and
-paired sets).
+## Runtime profile
 
-## How the challenge works
+- Profile ID: `tac-scm-08`
+- Profile revision: 1
+- Game length: 220 days
+- Manufacturers: 6
+- Factory capacity: 2,000 cycles per day
+- Components: 10
+- Products: 16
+- Suppliers: 8
 
-- You develop and train your agent on your own machine against any
-  combination of the house agents (and copies of your own agent).
-- You submit it as a container image built from the template in `sdk/`
-  (or a zip we build for you). Submitted agents run on the same hardware
-  under the same limits, with no network access and no state carried
-  between games.
-- Agents are frozen at the deadline. The ranking comes from games with
-  all entrants together, filled with house agents; every entrant also
-  plays a published list of house-agent fields, reported separately.
-  Everyone plays the same game seeds with seats rotated; the seeds are
-  drawn at random after the deadline and published with the results
-  (`tournament/FORMAT.md`).
-- Results come as a table with the seeds and each entrant's image ID; game
-  logs on request.
+The complete standard parameters and their evidence status are in
+[`rules/PROFILE.md`](rules/PROFILE.md). The rule source and transcription
+policy are in [`rules/RULES.md`](rules/RULES.md).
 
-## Status
+## Implementation status
 
-Edition 1, kit tag **`v1.1`** (`v1.0` amended on 2026-10-19: the `league`
-and `weak` house-field lists of `tournament/FORMAT.md` section 1; nothing
-else changed), frozen: the server, the rules, the house
-agents and their models, the seat limits and `tournament/FORMAT.md` stay as
-tagged for this edition; a fix found during the edition goes into the next
-only. Game profile `tac-scm-08` (profile revision 1), engine
-`tac-scm-engine-core` 0.5.1 (`rules/PROFILE.md`, `server/README.md`).
+The runtime profile is fixed to TAC SCM-08. The engine still contains
+independent reconstructions that have not all been proven against the 2008
+specification. Supplier market work is in progress:
 
-## Reproduction work
+- isolated integer-arithmetic helpers for expected/willing/free/available
+  capacity and normalized reputation;
+- legacy 2026 supplier posted-price and weighted-allocation code removed;
+- 2008 tier-wise price optimization, reserve-price adjustment, conflict-set
+  allocation, and earliest-complete scheduling remain to be implemented and
+  tested against the published tables.
 
-- [TAC SCM-08 compatibility gap audit](reproduction/TAC-SCM-08-GAP-AUDIT.md) — comparison of the former challenge implementation against the 2008 specification, with confirmed supplier-market incompatibilities and remaining evidence gaps.
-- [Supplier market reimplementation plan](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md) — decomposes the 2008 supplier algorithm into implementation stages, source mappings and conformance tests.
-- [Supplier market formula audit](reproduction/SUPPLIER-MARKET-08-FORMULAS.md) — transcribes equations (3)–(24), maps them to Rust code, and records the published worked example and unresolved PDF checks.
-- [Verified fork baseline](reproduction/BASELINE.md) — upstream commit, fork equality, license and verification status.
+See [the reset record](reproduction/ENGINE-RESET-TAC-SCM-08.md),
+[the compatibility audit](reproduction/TAC-SCM-08-GAP-AUDIT.md), and
+[the supplier-market implementation plan](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md).
 
-## Licence
+## License
 
-MIT, see `LICENSE`.
+MIT. Preserve the upstream license and copyright notices.
