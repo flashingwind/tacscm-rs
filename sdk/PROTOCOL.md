@@ -5,6 +5,14 @@ not the original TAC SCM-08 tournament agent protocol. It is an implementation
 transport used to exercise the current reconstructed engine. The original
 2008 interface still requires separate source verification and implementation.
 
+The TAC SCM competition literature describes participants using the Java
+AgentWare API and states that the actual compact-binary Internet protocol was
+unspecified. The 2008 rules refer readers to the AgentWare software
+documentation for message details. This Rust CBOR/stdio protocol is therefore
+a local development adapter, not a claim of wire compatibility with the
+original TAC SCM-08 AgentWare. Exact message-field mapping remains unverified
+until the original software documentation is available.
+
 How an agent talks to this local runner, in enough detail to write an agent in
 any language. The Python SDK in this directory implements it
 (`tac_scm_sdk.transport`, `tac_scm_sdk.runtime`); the closed shape of every
