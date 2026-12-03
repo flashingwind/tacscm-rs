@@ -120,3 +120,17 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 - Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
 
 No code changes should be made to the authoritative supplier path until these items are transcribed and independently checked against the PDF, then captured in tests.
+
+
+## Implementation update (2026-12-03)
+
+- Added isolated `candidate_price_available_capacity` and `offer_price`
+  primitives with arithmetic tests in `supplier_market_08.rs`.
+- These helpers are **not integrated** into `clear_supplier_rfqs`; the runtime
+  still calls `historical_supplier_price`, which is an approximation and is
+  not TAC SCM-08 compliant.
+- The availability transcription for Equations 11-14 remains provisional
+  until its PDF glyphs and summation limits are independently checked. Do not
+  integrate it before that verification.
+- The Equation 10 helper uses the engine's microcredit half-even rounding.
+  The original server's exact price-rounding precision remains unconfirmed.
