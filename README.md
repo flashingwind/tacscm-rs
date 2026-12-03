@@ -60,17 +60,26 @@ independent reconstructions that have not all been proven against the 2008
 specification. Supplier market work is in progress:
 
 - TAC SCM-08 customer RFQ issue-day bidding, including day zero;
+- customer demand-trend recurrence and per-RFQ late-penalty calculations have
+  source-derived regression tests; the bootstrap trend maximum matches
+  1/0.95;
 - TAC SCM-08 limit of five supplier RFQs per agent/supplier/component/day,
   counting zero-quantity probes;
 - integrated integer-arithmetic helpers for expected/willing capacity and
   normalized reputation; free/available-capacity helpers exist but are not yet
   wired into the multi-request allocator;
+- isolated candidate supplier pricing-availability and Equation (10) helpers
+  have arithmetic tests, but are not integrated; the Equations (11)-(14)
+  transcription remains provisional pending PDF glyph/summation verification;
 - legacy challenge supplier posted-price and weighted-allocation code removed;
 - isolated Eq. (24) conflict-set allocation and earliest-complete scheduling
   helpers have test fixtures but are not yet integrated into the market;
 - exact tier-wise price optimization, reserve-price quantity reduction,
   conflict-set detection/iteration, and shared-capacity integration remain
-  to be implemented and tested against the published tables.
+  to be implemented and tested against the published tables;
+- runner semantic/bootstrap identities are now 08-specific; the CBOR/stdio
+  and optional TCP transports are local adapters, not the original Java
+  AgentWare communication interface.
 
 See [the reset record](reproduction/ENGINE-RESET-TAC-SCM-08.md),
 [the compatibility audit](reproduction/TAC-SCM-08-GAP-AUDIT.md), and
