@@ -1265,6 +1265,22 @@ impl From<HistoricalError> for GameError {
         Self::Historical(value)
     }
 }
+impl From<supplier_market_08::SupplierMarket08Error> for GameError {
+    fn from(value: supplier_market_08::SupplierMarket08Error) -> Self {
+        match value {
+            supplier_market_08::SupplierMarket08Error::Arithmetic(error) => Self::Arithmetic(error),
+            supplier_market_08::SupplierMarket08Error::InvalidHorizon => {
+                Self::ConfigurationInvalid("supplier capacity horizon")
+            }
+            supplier_market_08::SupplierMarket08Error::InvalidReputation => {
+                Self::ConfigurationInvalid("supplier reputation")
+            }
+            supplier_market_08::SupplierMarket08Error::Overflow => {
+                Self::Arithmetic(ArithmeticError::Overflow)
+            }
+        }
+    }
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Progress {
@@ -4439,21 +4455,25 @@ impl GameEngine {
             }
             let mut supply = [0_u64; DAYS as usize];
             let mut committed = [0_u64; DAYS as usize];
-            let mut expected = self.supplier_lines[line_index].actual_capacity;
+            let horizon = usize::try_from(DAYS - self.day - 1).unwrap();
+            let expected = supplier_market_08::expected_capacity(
+                self.supplier_lines[line_index].actual_capacity,
+                550,
+                horizon,
+            )?;
             let mut cumulative_supply = u64::from(self.supplier_lines[line_index].inventory);
             for h in 1..DAYS - self.day {
-                expected = u32::try_from(crate::arithmetic::round_half_even(
-                    u128::from(99 * expected + 550),
-                    100,
-                )?)
-                .unwrap();
                 if h >= 2 {
-                    let willing = if h <= 20 {
-                        expected
-                    } else {
-                        u32::try_from(u128::from(expected) * u128::from(220 - h) / 200).unwrap()
-                    };
-                    cumulative_supply += u64::from(willing);
+                    let willing_milli =
+                        supplier_market_08::willing_capacity(expected[h as usize], h, 20, 5_000)?;
+                    let willing = u64::try_from(crate::arithmetic::round_half_even(
+                        u128::from(willing_milli),
+                        supplier_market_08::CAPACITY_SCALE,
+                    )?)
+                    .map_err(|_| ArithmeticError::Overflow)?;
+                    cumulative_supply = cumulative_supply
+                        .checked_add(willing)
+                        .ok_or(ArithmeticError::Overflow)?;
                 }
                 supply[usize::try_from(self.day + h).unwrap()] = cumulative_supply;
             }
