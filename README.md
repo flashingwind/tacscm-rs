@@ -30,6 +30,7 @@ Requires Rust 1.96 or later.
 git clone https://github.com/flashingwind/tacscm-rs.git
 cd tacscm-rs/server
 cargo build --release --locked
+python3 scripts/build-test-baselines
 cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```

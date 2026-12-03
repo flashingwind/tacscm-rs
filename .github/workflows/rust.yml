@@ -23,12 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - name: Check formatting
         working-directory: server
         run: cargo fmt --all -- --check
+      - name: Build frozen Python test baselines
+        working-directory: server
+        run: python3 scripts/build-test-baselines
       - name: Run workspace tests
         working-directory: server
         run: cargo test --workspace --locked
