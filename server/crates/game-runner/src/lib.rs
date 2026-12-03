@@ -25,7 +25,9 @@ use tac_scm_engine_core::game::{
     Observation, PRODUCTS, ProductionLine, SupplierOrderCommand, SupplierRfqCommand,
 };
 use tac_scm_engine_core::historical::HistoricalProfile;
-use tac_scm_engine_core::{ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID};
+use tac_scm_engine_core::{
+    ENGINE_PACKAGE_VERSION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID, PROFILE_ID,
+};
 
 pub const TRANSPORT_ID: &str = "tac-scm-framed-cbor-stdio/1";
 pub const MESSAGE_SCHEMA_ID: &str = "tac-scm-message/2";
@@ -3192,7 +3194,6 @@ fn run_cli_planned(arguments: &[String]) -> Result<(), RunnerError> {
         result.write_summary_to(&plan, &output)
     }
 }
-
 
 fn parse_cli_number(value: Option<&String>, field: &'static str) -> Result<u64, RunnerError> {
     value
