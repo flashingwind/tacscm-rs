@@ -2238,12 +2238,6 @@ impl GameEngine {
         context: &str,
         candidates: Vec<String>,
     ) -> Result<Vec<String>, GameError> {
-        if matches!(
-            decision,
-            "supplier-order-acceptance" | "supplier-rfq-allocation"
-        ) {
-            return Ok(candidates);
-        }
         let sampled = self.streams.uniform_permutation(
             &format!("symmetry/{}/{phase}/{decision}/{context}", self.day),
             candidates,
@@ -3983,28 +3977,8 @@ impl GameEngine {
                     .push((agent, command));
             }
         }
-        for (line, commands) in accepted_by_line {
-            let context = format!(
-                "{}/{}",
-                self.supplier_lines[line].supplier_id, self.supplier_lines[line].component_id
-            );
-            let permutation = self.uniform_permutation(
-                "action-commit",
-                "supplier-order-acceptance",
-                &context,
-                commands
-                    .iter()
-                    .map(|(_, command)| command.offer_id.clone())
-                    .collect(),
-            )?;
-            let mut by_offer = commands
-                .into_iter()
-                .map(|(agent, command)| (command.offer_id.clone(), (agent, command)))
-                .collect::<BTreeMap<_, _>>();
-            for offer_id in permutation {
-                let (agent, command) = by_offer
-                    .remove(&offer_id)
-                    .expect("permuted supplier offer is accepted on this line");
+        for (_line, commands) in accepted_by_line {
+            for (agent, command) in commands {
                 self.accept_supplier_order(agent, &command)?;
             }
         }
@@ -4535,35 +4509,11 @@ impl GameEngine {
                     quantity: r.quantity,
                     reputation_ppm: self.reputation_ppm(line_index, agent),
                     due_day: r.due_day,
-                    symmetry_rank: 0,
-                })
-                .collect::<Vec<_>>();
-            let rank_order = self.uniform_permutation(
-                "action-commit",
-                "supplier-rfq-allocation",
-                &format!("{supplier}/{component}"),
-                eligible.iter().map(|request| request.id.clone()).collect(),
-            )?;
-            let ranks = rank_order
-                .iter()
-                .enumerate()
-                .map(|(rank, id)| (id.clone(), u64::try_from(rank).unwrap()))
-                .collect::<BTreeMap<_, _>>();
-            let eligible = eligible
-                .into_iter()
-                .map(|mut request| {
-                    request.symmetry_rank = ranks[&request.id];
-                    request
                 })
                 .collect::<Vec<_>>();
             let mut shadow = [0_u64; DAYS as usize];
-            let by_id = eligible
-                .iter()
-                .map(|request| (request.id.clone(), request))
-                .collect::<BTreeMap<_, _>>();
             let mut allocations = BTreeMap::new();
-            for request_id in &rank_order {
-                let request = by_id[request_id];
+            for request in &eligible {
                 let quantity = maximum_cumulative_quantity(
                     &shadow,
                     &budgets,
