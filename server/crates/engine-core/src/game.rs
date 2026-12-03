@@ -1,5 +1,4 @@
-//! Complete headless 220-day economic state machine for the draft-2 profile
-//! and its explicitly selected draft-3 rule-sync successor.
+//! Headless 220-day TAC SCM-08 economic state machine.
 //!
 //! The module is deliberately transport-free. It accepts one already-selected
 //! action or declared default per manufacturer at each cutoff.
@@ -11,16 +10,17 @@ use sha2::{Digest, Sha256};
 
 use crate::arithmetic::{
     AllocationRequest, ArithmeticError, customer_trend, mul_rate,
-    supplier_capacity, supplier_final_settlement,
+    supplier_capacity,
 };
 use crate::cbor::Value;
 use crate::crypto::{hex, sha256, sha256_value};
 use crate::historical::{
-    HistoricalError, HistoricalFactors, HistoricalProfile, RESEARCH_PROFILE_REVISION,
-    historical_finance_balance, historical_loan_percent, historical_storage_charge,
-    historical_storage_percent, historical_supplier_final_settlement, historical_supplier_price,
-    percent_to_ppb,
+    HistoricalError, historical_finance_balance, historical_loan_percent,
+    historical_storage_charge, historical_storage_percent, historical_supplier_final_settlement,
+    historical_supplier_price, percent_to_ppb,
 };
+#[cfg(test)]
+use crate::historical::{HistoricalFactors, HistoricalProfile, RESEARCH_PROFILE_REVISION};
 use crate::random::{NamedStreams, RandomDraw, RandomError};
 use crate::{
     AGENT_IDS, CONFORMANCE_REVISION, CONTRACTS_REVISION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID,
@@ -330,6 +330,8 @@ impl GamePlan {
         Self::materialize(root_seed)
     }
 
+    /// Test-only support for comparing isolated rule hypotheses. Not a runtime profile.
+    #[cfg(test)]
     /// Materialize one closed research-only historical-rule profile while
     /// retaining the normative profile's common exogenous named streams.
     pub fn materialize_research(
@@ -358,11 +360,13 @@ impl GamePlan {
         Ok(plan)
     }
 
+    #[cfg(test)]
     #[must_use]
     pub fn historical_profile(&self) -> Option<HistoricalProfile> {
         HistoricalProfile::from_id(&self.profile_id)
     }
 
+    #[cfg(test)]
     #[must_use]
     pub fn historical_factors(&self) -> HistoricalFactors {
         if self.profile_id == PROFILE_ID {
@@ -416,6 +420,7 @@ impl GamePlan {
     }
 }
 
+#[cfg(test)]
 fn research_configuration_identity(plan: &GamePlan) -> [u8; 32] {
     sha256(
         &Value::Map(vec![
@@ -474,6 +479,7 @@ fn research_configuration_identity(plan: &GamePlan) -> [u8; 32] {
     )
 }
 
+#[cfg(test)]
 fn configuration_game_id(configuration_identity: [u8; 32], engine_identity: [u8; 32]) -> String {
     format!(
         "plan/{}",
