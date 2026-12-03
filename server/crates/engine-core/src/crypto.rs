@@ -69,12 +69,12 @@ fn quarter_round(state: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize) 
 pub fn chacha20_block(key: &[u8; 32], counter: u32, nonce: &[u8; 12]) -> [u8; 64] {
     let mut initial = [0_u32; 16];
     initial[..4].copy_from_slice(&[0x6170_7865, 0x3320_646e, 0x7962_2d32, 0x6b20_6574]);
-    for (slot, bytes) in initial[4..12].iter_mut().zip(key.chunks_exact(4)) {
-        *slot = u32::from_le_bytes(bytes.try_into().expect("four-byte word"));
+    for (slot, bytes) in initial[4..12].iter_mut().zip(key.as_chunks::<4>().0) {
+        *slot = u32::from_le_bytes(*bytes);
     }
     initial[12] = counter;
-    for (slot, bytes) in initial[13..16].iter_mut().zip(nonce.chunks_exact(4)) {
-        *slot = u32::from_le_bytes(bytes.try_into().expect("four-byte word"));
+    for (slot, bytes) in initial[13..16].iter_mut().zip(nonce.as_chunks::<4>().0) {
+        *slot = u32::from_le_bytes(*bytes);
     }
 
     let mut working = initial;
@@ -91,7 +91,9 @@ pub fn chacha20_block(key: &[u8; 32], counter: u32, nonce: &[u8; 12]) -> [u8; 64
 
     let mut output = [0_u8; 64];
     for (chunk, (value, base)) in output
-        .chunks_exact_mut(4)
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
         .zip(working.into_iter().zip(initial))
     {
         chunk.copy_from_slice(&value.wrapping_add(base).to_le_bytes());
