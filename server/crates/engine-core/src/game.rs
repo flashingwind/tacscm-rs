@@ -4355,13 +4355,6 @@ impl GameEngine {
                         .checked_add(u64::from(rfq.quantity))
                         .ok_or(ArithmeticError::Overflow)
                 })?;
-            let probe_count = u64::try_from(
-                requests
-                    .iter()
-                    .filter(|(_, rfq, _)| rfq.quantity == 0)
-                    .count(),
-            )
-            .map_err(|_| ArithmeticError::Overflow)?;
             let actual_capacity = self.supplier_lines[line_index].actual_capacity;
             let mut request_prices = BTreeMap::new();
             for (agent, request, engine_rfq) in &requests {
@@ -4371,7 +4364,6 @@ impl GameEngine {
                     supply[day],
                     committed[day],
                     batch_requested_quantity,
-                    probe_count,
                     actual_capacity,
                     self.reputation_ppm(line_index, agent),
                 )?;
@@ -4382,9 +4374,7 @@ impl GameEngine {
                 .filter(|(_, request, engine_rfq)| {
                     let posted = request_prices[engine_rfq];
                     request.quantity > 0
-                        && request
-                            .max_unit_price
-                            .is_none_or(|maximum| maximum >= posted)
+                        && request.max_unit_price.is_none_or(|maximum| maximum == 0 || maximum >= posted)
                 })
                 .map(|(agent, r, engine_rfq)| AllocationRequest {
                     id: engine_rfq.clone(),
@@ -4422,13 +4412,10 @@ impl GameEngine {
                             supply[index],
                             committed[index],
                             batch_requested_quantity,
-                            probe_count,
                             actual_capacity,
                             self.reputation_ppm(line_index, agent),
                         )?;
-                        if request
-                            .max_unit_price
-                            .is_some_and(|maximum| maximum < posted)
+                        if request.max_unit_price.is_some_and(|maximum| maximum != 0 && maximum < posted)
                         {
                             continue;
                         }
@@ -4456,7 +4443,7 @@ impl GameEngine {
                     SupplierOfferKind::None
                 };
                 let reason = matches!(kind, SupplierOfferKind::None).then_some(
-                    if rfq.max_unit_price.is_some_and(|max| max < posted) {
+                    if rfq.max_unit_price.is_some_and(|max| max != 0 && max < posted) {
                         "term-mismatch"
                     } else {
                         "insufficient-capacity"
@@ -4508,7 +4495,7 @@ impl GameEngine {
                     ))
                 );
                 let exposure = if rfq.quantity == 0 {
-                    (actual_capacity / 20).max(1)
+                    0
                 } else if quantity > 0 || alternatives.contains_key(&engine_rfq) {
                     quantity.max(rfq.quantity / 5)
                 } else {
@@ -6195,7 +6182,6 @@ fn supplier_reputation_value(reputation: &SupplierReputation) -> Value {
 fn customer_rfq_value(rfq: &CustomerRfq) -> Value {
     Value::Map(vec![
         ("rfq_id".into(), Value::Text(rfq.id.clone())),
-        ("issued_day".into(), Value::U64(u64::from(rfq.issued_day))),
         ("product_id".into(), Value::Text(rfq.product_id.clone())),
         ("quantity".into(), Value::U64(u64::from(rfq.quantity))),
         ("due_day".into(), Value::U64(u64::from(rfq.due_day))),
@@ -6504,7 +6490,7 @@ mod tests {
         assert_eq!(plan.profile_id, PROFILE_ID);
         assert_eq!(plan.profile_revision, PROFILE_REVISION);
         assert_eq!(plan.loan_rate_ppb % 10_000_000, 0);
-        assert_eq!(plan.deposit_rate_ppb % 10_000_000, 0);
+        assert_eq!(plan.deposit_rate_ppb * 2, plan.loan_rate_ppb);
         assert_eq!(plan.storage_rate_ppb % 10_000_000, 0);
         assert_eq!(
             plan.deposit_rate_ppb,
@@ -6663,17 +6649,18 @@ mod tests {
         assert_eq!(rejected.len(), 1);
         assert_eq!(rejected[0].command_id, "rfq-command-5");
         assert_eq!(rejected[0].code, "cardinality");
-        let accepted_offers = engine
-            .supplier_lines
+        let accepted_rfqs = engine
+            .agents
             .iter()
-            .flat_map(|line| line.offers.iter())
-            .filter(|offer| offer.agent_id == day0[0].agent_id && offer.valid_day == 1)
-            .count();
-        assert_eq!(accepted_offers, 5);
+            .find(|agent| agent.id == day0[0].agent_id)
+            .unwrap()
+            .supplier_rfqs
+            .len();
+        assert_eq!(accepted_rfqs, 5);
     }
 
     #[test]
-    fn supplier_market_batch_probe_changes_price_without_commitment() {
+    fn supplier_price_probe_has_no_demand_or_reputation_exposure() {
         let run = |with_probe: bool| {
             let mut engine = GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
@@ -6740,9 +6727,9 @@ mod tests {
 
         let (without_probe, no_probe_exposure, orders_without) = run(false);
         let (with_probe, probe_exposure, orders_with) = run(true);
-        assert!(with_probe > without_probe);
+        assert_eq!(with_probe, without_probe);
         assert_eq!(no_probe_exposure, None);
-        assert!(probe_exposure.is_some_and(|exposure| exposure > 0));
+        assert_eq!(probe_exposure, Some(0));
         assert_eq!(orders_without, 0);
         assert_eq!(orders_with, 0);
     }
