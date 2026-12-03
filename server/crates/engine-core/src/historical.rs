@@ -256,9 +256,9 @@ pub fn historical_supplier_price(
 #[cfg(test)]
 mod tests {
     use super::{
-        historical_finance_balance, historical_loan_percent,
-        historical_storage_charge, historical_storage_percent,
-        historical_supplier_final_settlement, historical_supplier_price,
+        historical_finance_balance, historical_loan_percent, historical_storage_charge,
+        historical_storage_percent, historical_supplier_final_settlement,
+        historical_supplier_price,
     };
 
     #[test]

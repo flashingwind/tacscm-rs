@@ -6513,9 +6513,7 @@ mod tests {
 
     #[test]
     fn historical_finance_and_storage_use_opening_whole_credit_semantics() {
-        let mut engine =
-            GameEngine::new_with_event_capture(plan())
-                .unwrap();
+        let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
         engine.agents[0].cash = -500_000;
         engine.finance_open().unwrap();
         assert_eq!(engine.agents[0].cash, -1_000_000);
@@ -6558,8 +6556,7 @@ mod tests {
 
     #[test]
     fn historical_terminal_settlement_is_sequential_retains_down_and_pays_pending_customer() {
-        let mut engine = GameEngine::new_with_event_capture(plan())
-        .unwrap();
+        let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
         engine.day = 219;
         let component = engine.supplier_lines[0].component_id.clone();
         let supplier = engine.supplier_lines[0].supplier_id.clone();
@@ -6677,8 +6674,7 @@ mod tests {
     #[test]
     fn supplier_market_batch_probe_changes_price_without_commitment() {
         let run = |with_probe: bool| {
-            let mut engine =
-                GameEngine::new(plan()).unwrap();
+            let mut engine = GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
             let supplier = engine.supplier_lines[0].supplier_id.clone();
             let component = engine.supplier_lines[0].component_id.clone();
@@ -6806,8 +6802,7 @@ mod tests {
     #[test]
     fn supplier_market_complete_date_responds_to_preexisting_commitment() {
         let run = |committed_quantity: u32| {
-            let mut engine =
-                GameEngine::new(plan()).unwrap();
+            let mut engine = GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
             let supplier = engine.supplier_lines[0].supplier_id.clone();
             let component = engine.supplier_lines[0].component_id.clone();
@@ -6872,8 +6867,7 @@ mod tests {
 
     #[test]
     fn supplier_terminal_interaction_preserves_offer_action_and_changes_only_final_economics() {
-        let mut engine =
-            GameEngine::new(plan()).unwrap();
+        let mut engine = GameEngine::new(plan()).unwrap();
         let day_zero = engine.open_day().unwrap().to_vec();
         let supplier = engine.supplier_lines[0].supplier_id.clone();
         let component = engine.supplier_lines[0].component_id.clone();

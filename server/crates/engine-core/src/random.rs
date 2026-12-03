@@ -450,7 +450,9 @@ mod tests {
             *byte = u8::try_from(index).unwrap();
         }
         let mut streams = NamedStreams::new(seed, "tac-scm-08");
-        let (value, draws) = streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11).unwrap();
+        let (value, draws) = streams
+            .uniform_u64("tac-scm-08/financial/loan-percent", 0, 11)
+            .unwrap();
         assert_eq!(value, 10);
         assert_eq!(draws.len(), 1);
         assert_eq!(draws[0].raw, 5_646_406_919_174_687_182);

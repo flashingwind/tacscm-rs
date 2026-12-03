@@ -482,7 +482,7 @@ fn fixed_profile_ignores_legacy_profile_environment() {
         .arg("one")
         .arg(&output)
         .args(names.iter().map(|name| baseline(name)))
-        .env("TAC_SCM_PROFILE", "tac-scm-2026-draft3")
+        .env("TAC_SCM_PROFILE", "legacy-profile")
         .env("TAC_SCM_ACTION_DEADLINE_MS", "15000")
         .env_remove("TAC_SCM_EVIDENCE")
         .env_remove("TAC_SCM_TRAINING_SKIP_REPLAY")
@@ -501,8 +501,8 @@ fn fixed_profile_ignores_legacy_profile_environment() {
             .any(|window| window == b"tac-scm-08")
     );
     assert!(
-        !plan.windows(b"tac-scm-2026-draft3".len())
-            .any(|window| window == b"tac-scm-2026-draft3")
+        !plan.windows(b"legacy-profile".len())
+            .any(|window| window == b"legacy-profile")
     );
     let identities = std::fs::read_to_string(game.join("identities.txt")).unwrap();
     assert!(identities.contains("game_result_id=result/"));
