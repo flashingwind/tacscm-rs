@@ -1,13 +1,11 @@
 # Server
 
-The game engine and the game runner, in Rust: `crates/engine-core` (the
+The TAC SCM-08 reproduction engine and runner, in Rust: `crates/engine-core` (the
 deterministic game: market, factory, bank, scoring, replay) and
 `crates/game-runner` (the `tac-scm-game-runner` executable that plays one
-game of six agent processes and writes its result). Engine 0.5.1; it plays
-the profiles `tac-scm-2026-draft2` (its default) and `tac-scm-2026-draft3`.
+game of six agent processes and writes its result). Engine 0.5.1; it supports only `tac-scm-08`.
 
-**The challenge uses `tac-scm-2026-draft3`.** The runner selects it from the
-environment (`TAC_SCM_PROFILE=tac-scm-2026-draft3`); the kit's
+**Only `tac-scm-08` is supported.** The runner uses this fixed profile; the kit's
 `runner/play_game.py` always sets it, and every game plan records the
 profile it was played under. The rules are in `rules/`.
 
@@ -50,7 +48,7 @@ python runner/play_game.py --root 0 --out runs/g0 AGENT AGENT AGENT AGENT AGENT 
 The runner binary directly, for reference:
 
 ```sh
-TAC_SCM_PROFILE=tac-scm-2026-draft3 TAC_SCM_ACTION_DEADLINE_MS=15000 \
+TAC_SCM_ACTION_DEADLINE_MS=15000 \
   target/release/tac-scm-game-runner one OUTPUT_DIR A1 A2 A3 A4 A5 A6
 ```
 
@@ -60,7 +58,7 @@ takes an explicit root seed and a schedule position (see `play_game.py`);
 
 | Variable | Effect |
 |---|---|
-| `TAC_SCM_PROFILE` | `tac-scm-2026-draft3` for the challenge (unset: draft2) |
+| `TAC_SCM_PROFILE` | Only `tac-scm-08` is accepted (unset selects it) |
 | `TAC_SCM_ACTION_DEADLINE_MS` | daily decision window, default 15000 |
 | `TAC_SCM_STARTUP_GRACE_MS` | pause after starting the agents, default 250 |
 | `TAC_SCM_SHUTDOWN_GRACE_MS` | time to exit after the game, default 100 (max 15000) |
