@@ -1983,7 +1983,7 @@ fn semantic_configuration(plan: &GamePlan) -> Value {
                     Value::U64(plan.initial_means_nano[2]),
                 ),
                 ("trend_min_ppb".into(), Value::U64(950_000_000)),
-                ("trend_max_ppb".into(), Value::U64(1_050_000_000)),
+                ("trend_max_ppb".into(), Value::U64(1_052_631_579)),
                 ("quantity_min".into(), Value::U64(1)),
                 ("quantity_max".into(), Value::U64(20)),
                 ("lead_min".into(), Value::U64(3)),
