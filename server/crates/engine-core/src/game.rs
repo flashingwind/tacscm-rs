@@ -387,7 +387,8 @@ impl GamePlan {
             || self.contracts_revision != CONTRACTS_REVISION
             || self.conformance_revision != CONFORMANCE_REVISION
             || self.participants != AGENT_IDS.map(str::to_owned)
-            || self.engine_identity != sha256(ENGINE_SEMANTIC_ID.as_bytes())        {
+            || self.engine_identity != sha256(ENGINE_SEMANTIC_ID.as_bytes())
+        {
             return Err(GameError::ConfigurationInvalid(
                 "profile/module/participant identity",
             ));
@@ -4500,7 +4501,6 @@ impl GameEngine {
                         && rfq.due_day >= self.day + 2
                         && rfq.due_day <= 219
                         && rfq.quantity <= 100_000
-
                 }) {
                     requests.push((
                         action.agent_id.clone(),
@@ -8836,8 +8836,5 @@ mod tests {
             .unwrap();
         assert_eq!(row.mean_ordered_unit_price, Some(167));
     }
-
-    // ---- Draft-3 rule sync ----
-
 
 }
