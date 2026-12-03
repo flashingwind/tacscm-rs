@@ -31,8 +31,9 @@ to one fixed 2008 target.
 
 The old challenge's supplier arithmetic helpers and tests were removed from
 `arithmetic.rs`. The only runtime profile is checked in `GamePlan::validate`.
-Research profile constructors and counterfactual variants, where retained for
-unit-test comparison, are behind `cfg(test)` and are not exposed by the runner.
+All research-only profile constructors, counterfactual variants, and their
+profile-selection tests have been removed from the source. The runtime has one
+fixed profile and no environment-driven profile selector.
 
 ## Replaced runtime behavior
 

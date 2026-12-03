@@ -7,116 +7,9 @@ use core::fmt;
 
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
-#[cfg(test)]
-pub const RESEARCH_PROFILE_REVISION: u32 = 1;
 pub const MICROCREDITS_PER_CREDIT: i64 = 1_000_000;
 const RATE_PERCENT_PPB: u32 = 10_000_000;
 const DECIMAL_SCALE: u128 = 1_000_000_000_000_000_000_000_000;
-
-#[cfg(test)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct HistoricalFactors {
-    pub financial_carry: bool,
-    pub terminal_settlement: bool,
-    pub ordering_fairness: bool,
-    pub supplier_market: bool,
-}
-
-#[cfg(test)]
-impl HistoricalFactors {
-    pub const TAC_SCM_08: Self = Self {
-        financial_carry: true,
-        terminal_settlement: true,
-        ordering_fairness: true,
-        supplier_market: true,
-    };
-    pub const NONE: Self = Self {
-        financial_carry: false,
-        terminal_settlement: false,
-        ordering_fairness: false,
-        supplier_market: false,
-    };
-}
-
-#[cfg(test)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum HistoricalProfile {
-    FinancialCarry,
-    TerminalSettlement,
-    OrderCoupled,
-    SupplierMarket,
-    OrderSupplier,
-    SupplierTerminal,
-    FinancialTerminal,
-}
-
-#[cfg(test)]
-impl HistoricalProfile {
-    pub const ALL: [Self; 7] = [
-        Self::FinancialCarry,
-        Self::TerminalSettlement,
-        Self::OrderCoupled,
-        Self::SupplierMarket,
-        Self::OrderSupplier,
-        Self::SupplierTerminal,
-        Self::FinancialTerminal,
-    ];
-
-    #[must_use]
-    pub const fn id(self) -> &'static str {
-        match self {
-            Self::FinancialCarry => "tac-scm-research-hf-financial-carry-v1",
-            Self::TerminalSettlement => "tac-scm-research-hf-terminal-settlement-v1",
-            Self::OrderCoupled => "tac-scm-research-hf-order-coupled-v1",
-            Self::SupplierMarket => "tac-scm-research-hf-supplier-market-v1",
-            Self::OrderSupplier => "tac-scm-research-hf-order-supplier-v1",
-            Self::SupplierTerminal => "tac-scm-research-hf-supplier-terminal-v1",
-            Self::FinancialTerminal => "tac-scm-research-hf-financial-terminal-v1",
-        }
-    }
-
-    #[must_use]
-    pub fn from_id(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|profile| profile.id() == value)
-    }
-
-    #[must_use]
-    pub const fn factors(self) -> HistoricalFactors {
-        match self {
-            Self::FinancialCarry => HistoricalFactors {
-                financial_carry: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::TerminalSettlement => HistoricalFactors {
-                terminal_settlement: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::OrderCoupled => HistoricalFactors {
-                ordering_fairness: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::SupplierMarket => HistoricalFactors {
-                supplier_market: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::OrderSupplier => HistoricalFactors {
-                ordering_fairness: true,
-                supplier_market: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::SupplierTerminal => HistoricalFactors {
-                terminal_settlement: true,
-                supplier_market: true,
-                ..HistoricalFactors::NONE
-            },
-            Self::FinancialTerminal => HistoricalFactors {
-                financial_carry: true,
-                terminal_settlement: true,
-                ..HistoricalFactors::NONE
-            },
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HistoricalError {
@@ -363,24 +256,10 @@ pub fn historical_supplier_price(
 #[cfg(test)]
 mod tests {
     use super::{
-        HistoricalProfile, historical_finance_balance, historical_loan_percent,
+        historical_finance_balance, historical_loan_percent,
         historical_storage_charge, historical_storage_percent,
         historical_supplier_final_settlement, historical_supplier_price,
     };
-
-    #[test]
-    fn supported_profile_ids_are_closed_and_unique() {
-        let ids = HistoricalProfile::ALL.map(HistoricalProfile::id);
-        let unique = ids.into_iter().collect::<std::collections::BTreeSet<_>>();
-        assert_eq!(unique.len(), 7);
-        for profile in HistoricalProfile::ALL {
-            assert_eq!(HistoricalProfile::from_id(profile.id()), Some(profile));
-        }
-        assert_eq!(
-            HistoricalProfile::from_id("tac-scm-research-hf-all-v1"),
-            None
-        );
-    }
 
     #[test]
     fn rounded_uniform_category_weights_are_exact() {

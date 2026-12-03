@@ -59,22 +59,19 @@ fn frozen(modes: [(&str, u64); 6], deadline_ms: u64) -> FrozenGamePlan {
 }
 
 #[test]
-fn identity_command_binds_aligned_cargo_semantic_and_actual_runner_bytes() {
+fn identity_command_binds_the_fixed_tac_scm_08_profile() {
     let binary = executable();
     let output = Command::new(&binary).arg("identity").output().unwrap();
     assert!(output.status.success());
     let document = String::from_utf8(output.stdout).unwrap();
     assert!(document.contains("\"engine_cargo_version\":\"0.5.1\""));
-    assert!(document.contains("\"engine_semantic_id\":\"tac-scm-engine-core/0.4.1\""));
-    assert!(document.contains("\"profile_selection\":\"TAC_SCM_PROFILE\""));
-    assert!(document.contains(concat!(
-        "\"selectable_profiles\":{\"tac-scm-2026-draft2\":\"tac-scm-engine-core/0.4.1\",",
-        "\"tac-scm-2026-draft3\":\"tac-scm-engine-core/0.5.1\"}"
-    )));
+    assert!(document.contains("\"engine_semantic_id\":\"tac-scm-engine-core/0.5.1\""));
+    assert!(document.contains("\"profile_selection\":\"fixed\""));
     assert!(document.contains("\"event_schema_id\":\"tac-scm-event/3\""));
     assert!(document.contains("\"event_delivery_default\":\"off\""));
     assert!(document.contains("\"message_schema_id\":\"tac-scm-message/2\""));
-    assert!(document.contains("\"profile_id\":\"tac-scm-2026-draft2\""));
+    assert!(document.contains("\"profile_id\":\"tac-scm-08\""));
+    assert!(!document.contains("selectable_profiles"));
     assert!(document.contains("\"runner_cargo_version\":\"0.5.1\""));
     assert!(document.contains("\"run_evidence_contract\":\"tac-scm-run-evidence/1\""));
     assert!(document.contains(&format!(
@@ -466,7 +463,7 @@ fn predecessor_message_schema_is_rejected_fail_closed() {
 }
 
 #[test]
-fn profile_environment_selects_draft3_explicitly_for_the_one_command() {
+fn fixed_profile_ignores_legacy_profile_environment() {
     let _guard = RUNNER_TEST_LOCK
         .lock()
         .unwrap_or_else(|error| error.into_inner());
@@ -478,29 +475,20 @@ fn profile_environment_selects_draft3_explicitly_for_the_one_command() {
         "baseline-heuristic-v2",
         "baseline-optimizer-v2",
     ];
-    let root = std::env::temp_dir().join(format!("tac-scm-profile-env-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("tac-scm-fixed-profile-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
-    let run = |profile: Option<&str>, output: &PathBuf| {
-        let mut command = Command::new(executable());
-        command
-            .arg("one")
-            .arg(output)
-            .args(names.iter().map(|name| baseline(name)))
-            .env("TAC_SCM_ACTION_DEADLINE_MS", "15000")
-            .env_remove("TAC_SCM_EVIDENCE")
-            .env_remove("TAC_SCM_TRAINING_SKIP_REPLAY")
-            .env_remove("TAC_SCM_TRAINING_NO_COMMITMENTS");
-        match profile {
-            Some(profile) => command.env("TAC_SCM_PROFILE", profile),
-            None => command.env_remove("TAC_SCM_PROFILE"),
-        };
-        command.output().unwrap()
-    };
-    let rejected = run(Some("tac-scm-2026-draft9"), &root.join("unknown"));
-    assert!(!rejected.status.success());
-    assert!(!root.join("unknown").exists());
-    let output = root.join("draft3");
-    let completed = run(Some("tac-scm-2026-draft3"), &output);
+    let output = root.join("fixed");
+    let completed = Command::new(executable())
+        .arg("one")
+        .arg(&output)
+        .args(names.iter().map(|name| baseline(name)))
+        .env("TAC_SCM_PROFILE", "tac-scm-2026-draft3")
+        .env("TAC_SCM_ACTION_DEADLINE_MS", "15000")
+        .env_remove("TAC_SCM_EVIDENCE")
+        .env_remove("TAC_SCM_TRAINING_SKIP_REPLAY")
+        .env_remove("TAC_SCM_TRAINING_NO_COMMITMENTS")
+        .output()
+        .unwrap();
     assert!(
         completed.status.success(),
         "{}",
@@ -509,7 +497,11 @@ fn profile_environment_selects_draft3_explicitly_for_the_one_command() {
     let game = output.join("game-000000");
     let plan = std::fs::read(game.join("game-plan.cbor")).unwrap();
     assert!(
-        plan.windows(b"tac-scm-2026-draft3".len())
+        plan.windows(b"tac-scm-08".len())
+            .any(|window| window == b"tac-scm-08")
+    );
+    assert!(
+        !plan.windows(b"tac-scm-2026-draft3".len())
             .any(|window| window == b"tac-scm-2026-draft3")
     );
     let identities = std::fs::read_to_string(game.join("identities.txt")).unwrap();

@@ -3,7 +3,7 @@
 - Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
 - Public specification: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
-- Status: former 2026 supplier posted-price and weighted allocator paths have been removed from runtime. Expected/willing capacity and normalized reputation helpers are now used by the TAC SCM-08 runtime. Exact supplier pricing/tier allocation remains unimplemented.
+- Status: former challenge posted-price and weighted allocator paths have been removed from runtime. The fixed TAC SCM-08 engine uses the dedicated expected/willing-capacity and normalized-reputation helpers. Exact supplier pricing/tier allocation remains unimplemented.
 
 ## 1. Corrections to the initial gap audit
 
@@ -142,7 +142,7 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 
 ## 3. Current code mapping
 
-A new isolated module, `server/crates/engine-core/src/supplier_market_08.rs`, now exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, and normalized reputation. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. The module is exported from `lib.rs` but is **not yet wired into `game.rs`**; this deliberately leaves the 2026 and research paths unchanged. Its unit tests cover the 99/1 recurrence, standard 20-day / 0.5% willingness schedule, suffix reservation in available capacity, and reputation normalization. These tests are authored but not executed in this environment.
+`server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, and normalized reputation. The fixed runtime uses the expected/willing-capacity and normalized-reputation helpers. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. The helper tests cover the 99/1 recurrence, standard 20-day / 0.5% willingness schedule, suffix reservation in available capacity, and reputation normalization. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
 
 ## 3. Current code mapping
 

@@ -449,11 +449,11 @@ mod tests {
         for (index, byte) in seed.iter_mut().enumerate() {
             *byte = u8::try_from(index).unwrap();
         }
-        let mut streams = NamedStreams::new(seed, "tac-scm-2026-draft1");
-        let (value, draws) = streams.uniform_u64("config/loan-rate", 600, 1200).unwrap();
-        assert_eq!(value, 999);
+        let mut streams = NamedStreams::new(seed, "tac-scm-08");
+        let (value, draws) = streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11).unwrap();
+        assert_eq!(value, 10);
         assert_eq!(draws.len(), 1);
-        assert_eq!(draws[0].raw, 1_544_282_927_666_275_179);
+        assert_eq!(draws[0].raw, 5_646_406_919_174_687_182);
         assert!(streams.byte_positions().is_empty());
         assert_eq!(streams.retired_state().1, 1);
     }

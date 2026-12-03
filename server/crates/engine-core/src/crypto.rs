@@ -135,19 +135,19 @@ mod tests {
         for (index, byte) in seed.iter_mut().enumerate() {
             *byte = u8::try_from(index).expect("seed index fits u8");
         }
-        let key = derive_stream_key(&seed, "tac-scm-2026-draft1", "config/loan-rate");
+        let key = derive_stream_key(&seed, "tac-scm-08", "tac-scm-08/financial/loan-percent");
         assert_eq!(
             hex(&key),
-            "bc4f868d0cbc43eb17ccfc357f0c57930cdd75671e4613bee0f09227884671aa"
+            "37f5017173d27b55b3088137056820edba94b4bfa459af20a89550c82ae1364f"
         );
         let block = chacha20_block(&key, 0, &[0_u8; 12]);
         assert_eq!(
             hex(&block),
-            "6ba33f0824656e15c07e74c54ace3f9463a4295c3f6a5303939570a44cf619891678a0b133a3814a84e341fc688deaa7788710325c4d083a1561736719965cc4"
+            "ce09b7522d115c4ed2f096e2c5085fc52620d8fcab12c73441a7cceebf51ab4028e069ba2e132e778e0987dd2eed43dfd2b2d8c09ac85b2b99cc4fa604eb368f"
         );
         assert_eq!(
             u64::from_le_bytes(block[..8].try_into().unwrap()),
-            1_544_282_927_666_275_179
+            5_646_406_919_174_687_182
         );
     }
 }

@@ -1762,8 +1762,7 @@ pub fn identity_document() -> Result<String, RunnerError> {
             "\"remote_session_protocol\":\"tac-scm-session/1\",",
             "\"run_evidence_contract\":\"tac-scm-run-evidence/1\",",
             "\"runner_cargo_version\":\"{}\",",
-            "\"runner_executable_sha256\":\"{}\",",
-            "\"selectable_profiles\":[\"{}\"]}}\\n"
+            "\"runner_executable_sha256\":\"{}\"}}\\n"
         ),
         ENGINE_PACKAGE_VERSION,
         ENGINE_SEMANTIC_ID,
@@ -1773,18 +1772,7 @@ pub fn identity_document() -> Result<String, RunnerError> {
         PROFILE_ID,
         env!("CARGO_PKG_VERSION"),
         hex(&runner_identity()?),
-        PROFILE_ID,
     ))
-}
-
-/// The runner materializes only the fixed TAC SCM-08 profile. The environment
-/// variable is accepted solely as an explicit assertion of that same profile.
-fn engine_plan_from_environment(root_seed: [u8; 32]) -> Result<GamePlan, RunnerError> {
-    match std::env::var("TAC_SCM_PROFILE") {
-        Err(std::env::VarError::NotPresent) => Ok(GamePlan::materialize(root_seed)?),
-        Ok(profile) if profile == PROFILE_ID => Ok(GamePlan::materialize(root_seed)?),
-        _ => Err(RunnerError::Plan("only tac-scm-08 is supported")),
-    }
 }
 
 fn artifact_reference(id: &str, revision: u32) -> Value {
@@ -3112,7 +3100,7 @@ fn run_cli_remote(arguments: &[String]) -> Result<(), RunnerError> {
     let mut config = remote::RemoteServerConfig::loopback(
         bind,
         output,
-        engine_plan_from_environment(root_seed)?,
+        GamePlan::materialize(root_seed)?,
         agent_tokens,
         spectator_token,
     );
@@ -3168,7 +3156,7 @@ fn run_cli_planned(arguments: &[String]) -> Result<(), RunnerError> {
     }
     let agents = inspect_campaign_agent_specs(paths, campaign_id, block_index)?;
     let plan = FrozenGamePlan::freeze_scheduled(
-        engine_plan_from_environment(root_seed)?,
+        GamePlan::materialize(root_seed)?,
         agents,
         operational_policy_from_environment()?,
         campaign_id,
@@ -3327,7 +3315,7 @@ fn run_cli_games(arguments: &[String], count: u64) -> Result<(), RunnerError> {
         .enumerate()
         .map(|(ordinal, seed)| {
             FrozenGamePlan::freeze(
-                engine_plan_from_environment(seed)?,
+                GamePlan::materialize(seed)?,
                 agents.clone(),
                 policy.clone(),
                 "manual-batch-v2",

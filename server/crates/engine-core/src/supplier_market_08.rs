@@ -1,8 +1,9 @@
 //! TAC SCM-08 supplier-market primitives transcribed from CMU-ISR-08-117.
 //!
-//! This module is deliberately isolated from the 2026 challenge state machine.
-//! It contains only equations whose structure is sufficiently clear in the
-//! published 2008 specification. It does not yet implement tier-wise RFQ
+//! The fixed TAC SCM-08 runtime uses these primitives for capacity planning
+//! and normalized reputation. The module contains only equations whose
+//! structure is sufficiently clear in the published 2008 specification. It
+//! does not yet implement tier-wise RFQ
 //! price optimization, conflict-set allocation, or the supplier's full daily
 //! shipment queue.
 use crate::arithmetic::{ArithmeticError, round_half_even};

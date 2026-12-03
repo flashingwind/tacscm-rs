@@ -4,7 +4,7 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: TAC SCM-08-only runtime reset underway; former 2026 supplier pricing/weighted-allocation paths removed. Current supplier algorithm remains an approximation.
+- Status: TAC SCM-08-only runtime reset is in place; research profile switches and legacy challenge supplier pricing/weighted-allocation paths are removed. Current supplier algorithm remains an approximation.
 
 ## Why this subsystem is first
 
@@ -98,7 +98,7 @@ Initial source inspection points to these areas:
 | `server/crates/engine-core/src/historical.rs` | Research-only historical approximations | Do not promote these functions as authoritative 2008 behavior |
 | `rules/PROFILE.md` | 2026 profile constants | Create a separate TAC SCM-08 profile with sourced values |
 
-The code is currently intertwined with the draft-2/draft-3 profile and research factor switches. Before implementing the historical market, separate the profile selection and market interface so that the current challenge behavior remains reproducible and TAC SCM-08 behavior can be tested independently.
+The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Continue implementing the 2008 supplier market directly in the dedicated subsystem and keep unverified approximations explicitly identified.
 
 ## Test strategy
 

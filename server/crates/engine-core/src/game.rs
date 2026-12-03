@@ -18,8 +18,6 @@ use crate::historical::{
     historical_storage_charge, historical_storage_percent, historical_supplier_final_settlement,
     historical_supplier_price, percent_to_ppb,
 };
-#[cfg(test)]
-use crate::historical::{HistoricalFactors, HistoricalProfile, RESEARCH_PROFILE_REVISION};
 use crate::random::{NamedStreams, RandomDraw, RandomError};
 use crate::supplier_market_08;
 use crate::{
@@ -321,61 +319,6 @@ impl GamePlan {
         })
     }
 
-    /// The engine accepts only the TAC SCM-08 profile.
-    pub fn materialize_profile(root_seed: [u8; 32], profile_id: &str) -> Result<Self, GameError> {
-        if profile_id != PROFILE_ID {
-            return Err(GameError::ConfigurationInvalid("unsupported profile id"));
-        }
-        Self::materialize(root_seed)
-    }
-
-    /// Test-only support for comparing isolated rule hypotheses. Not a runtime profile.
-    #[cfg(test)]
-    /// Materialize one closed research-only historical-rule profile while
-    /// retaining the normative profile's common exogenous named streams.
-    pub fn materialize_research(
-        root_seed: [u8; 32],
-        profile: HistoricalProfile,
-    ) -> Result<Self, GameError> {
-        let mut plan = Self::materialize(root_seed)?;
-        plan.profile_id = profile.id().into();
-        plan.profile_revision = RESEARCH_PROFILE_REVISION;
-        if profile.factors().financial_carry {
-            let mut streams = NamedStreams::new(root_seed, PROFILE_ID);
-            let (loan_sample, _) =
-                streams.uniform_u64("historical/financial/loan-half-step", 0, 11)?;
-            let (storage_sample, _) =
-                streams.uniform_u64("historical/financial/storage-half-step", 0, 49)?;
-            let loan_percent = historical_loan_percent(loan_sample)?;
-            let storage_percent = historical_storage_percent(storage_sample)?;
-            plan.loan_rate_ppb = percent_to_ppb(loan_percent);
-            plan.deposit_rate_ppb = percent_to_ppb(loan_percent / 2);
-            plan.storage_rate_ppb = percent_to_ppb(storage_percent);
-            plan.stream_patterns
-                .push("historical/financial/{loan-half-step,storage-half-step}".into());
-        }
-        plan.configuration_identity = research_configuration_identity(&plan);
-        plan.game_id = configuration_game_id(plan.configuration_identity, plan.engine_identity);
-        Ok(plan)
-    }
-
-    #[cfg(test)]
-    #[must_use]
-    pub fn historical_profile(&self) -> Option<HistoricalProfile> {
-        HistoricalProfile::from_id(&self.profile_id)
-    }
-
-    #[cfg(test)]
-    #[must_use]
-    pub fn historical_factors(&self) -> HistoricalFactors {
-        if self.profile_id == PROFILE_ID {
-            HistoricalFactors::TAC_SCM_08
-        } else {
-            self.historical_profile()
-                .map_or(HistoricalFactors::NONE, HistoricalProfile::factors)
-        }
-    }
-
     /// Bind the complete outer manifest identity without changing semantic
     /// configuration. The digest is checked by `validate`.
     #[must_use]
@@ -386,14 +329,8 @@ impl GamePlan {
     }
 
     pub fn validate(&self) -> Result<(), GameError> {
-        let normative_profile =
-            self.profile_id == PROFILE_ID && self.profile_revision == PROFILE_REVISION;
-        #[cfg(test)]
-        let test_profile = HistoricalProfile::from_id(&self.profile_id)
-            .is_some_and(|_| self.profile_revision == RESEARCH_PROFILE_REVISION);
-        #[cfg(not(test))]
-        let test_profile = false;
-        if (!normative_profile && !test_profile)
+        if self.profile_id != PROFILE_ID
+            || self.profile_revision != PROFILE_REVISION
             || self.supplier_module_revision != SUPPLIER_MODULE_REVISION
             || self.contracts_revision != CONTRACTS_REVISION
             || self.conformance_revision != CONFORMANCE_REVISION
@@ -404,18 +341,7 @@ impl GamePlan {
                 "profile/module/participant identity",
             ));
         }
-        #[cfg(test)]
-        let expected = if normative_profile {
-            Self::materialize_profile(self.root_seed, &self.profile_id)?
-        } else {
-            Self::materialize_research(
-                self.root_seed,
-                HistoricalProfile::from_id(&self.profile_id)
-                    .ok_or(GameError::ConfigurationInvalid("unknown test profile"))?,
-            )?
-        };
-        #[cfg(not(test))]
-        let expected = Self::materialize_profile(self.root_seed, &self.profile_id)?;
+        let expected = Self::materialize(self.root_seed)?;
         let game_id_valid = self.external_plan_identity.map_or_else(
             || self.game_id == expected.game_id,
             |digest| self.game_id == format!("plan/{}", hex(&digest)),
@@ -434,86 +360,6 @@ impl GamePlan {
         }
         Ok(())
     }
-}
-
-#[cfg(test)]
-fn research_configuration_identity(plan: &GamePlan) -> [u8; 32] {
-    sha256(
-        &Value::Map(vec![
-            ("profile".into(), Value::Text(plan.profile_id.clone())),
-            (
-                "participants".into(),
-                Value::Array(plan.participants.iter().cloned().map(Value::Text).collect()),
-            ),
-            ("days".into(), Value::U64(u64::from(DAYS))),
-            (
-                "factory_cycles".into(),
-                Value::U64(u64::from(FACTORY_CYCLES)),
-            ),
-            (
-                "loan_rate_ppb".into(),
-                Value::U64(u64::from(plan.loan_rate_ppb)),
-            ),
-            (
-                "deposit_rate_ppb".into(),
-                Value::U64(u64::from(plan.deposit_rate_ppb)),
-            ),
-            (
-                "storage_rate_ppb".into(),
-                Value::U64(u64::from(plan.storage_rate_ppb)),
-            ),
-            (
-                "initial_means_nano".into(),
-                Value::Array(
-                    plan.initial_means_nano
-                        .iter()
-                        .copied()
-                        .map(Value::U64)
-                        .collect(),
-                ),
-            ),
-            (
-                "root_seed_commitment".into(),
-                Value::Bytes(sha256(&plan.root_seed).to_vec()),
-            ),
-            (
-                "stream_patterns".into(),
-                Value::Array(
-                    plan.stream_patterns
-                        .iter()
-                        .cloned()
-                        .map(Value::Text)
-                        .collect(),
-                ),
-            ),
-            (
-                "engine_identity".into(),
-                Value::Bytes(plan.engine_identity.to_vec()),
-            ),
-        ])
-        .encode(),
-    )
-}
-
-#[cfg(test)]
-fn configuration_game_id(configuration_identity: [u8; 32], engine_identity: [u8; 32]) -> String {
-    format!(
-        "plan/{}",
-        hex(&sha256(
-            &Value::Map(vec![
-                (
-                    "configuration_identity".into(),
-                    Value::Bytes(configuration_identity.to_vec()),
-                ),
-                (
-                    "engine_identity".into(),
-                    Value::Bytes(engine_identity.to_vec()),
-                ),
-                ("run_nonce".into(), Value::Bytes([0_u8; 16].to_vec())),
-            ])
-            .encode(),
-        ))
-    )
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1360,8 +1206,8 @@ impl GameEngine {
         plan.validate()?;
         let mut streams = NamedStreams::new(plan.root_seed, PROFILE_ID);
         // Consume the public materialization streams before economic setup.
-        streams.uniform_u64("config/loan-rate", 600, 1_200)?;
-        streams.uniform_u64("config/storage-rate", 2_500, 5_000)?;
+        streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11)?;
+        streams.uniform_u64("tac-scm-08/financial/storage-percent", 0, 49)?;
         streams.uniform_u64("customer/low/initial-mean", 25, 100)?;
         streams.uniform_u64("customer/mid/initial-mean", 30, 120)?;
         streams.uniform_u64("customer/high/initial-mean", 25, 100)?;
@@ -6624,10 +6470,6 @@ mod tests {
         GamePlan::materialize([7_u8; 32]).unwrap()
     }
 
-    fn research_plan(profile: HistoricalProfile) -> GamePlan {
-        GamePlan::materialize_research([7_u8; 32], profile).unwrap()
-    }
-
     fn map_field<'a>(value: &'a Value, key: &str) -> &'a Value {
         let Value::Map(fields) = value else {
             panic!("expected map")
@@ -6656,23 +6498,10 @@ mod tests {
     }
 
     #[test]
-    fn research_profile_materialization_is_closed_and_validated() {
-        let mut identities = BTreeSet::new();
-        for profile in HistoricalProfile::ALL {
-            let plan = GamePlan::materialize_research([0_u8; 32], profile).unwrap();
-            assert_eq!(plan.profile_id, profile.id());
-            assert_eq!(plan.profile_revision, RESEARCH_PROFILE_REVISION);
-            assert_eq!(plan.historical_factors(), profile.factors());
-            assert!(identities.insert(plan.configuration_identity));
-            GameEngine::new(plan).unwrap();
-        }
-        assert_eq!(identities.len(), HistoricalProfile::ALL.len());
-    }
-
-    #[test]
-    fn financial_profile_materializes_whole_percent_rates() {
-        let plan =
-            GamePlan::materialize_research([0_u8; 32], HistoricalProfile::FinancialCarry).unwrap();
+    fn fixed_profile_materializes_whole_percent_rates() {
+        let plan = GamePlan::materialize([0_u8; 32]).unwrap();
+        assert_eq!(plan.profile_id, PROFILE_ID);
+        assert_eq!(plan.profile_revision, PROFILE_REVISION);
         assert_eq!(plan.loan_rate_ppb % 10_000_000, 0);
         assert_eq!(plan.deposit_rate_ppb % 10_000_000, 0);
         assert_eq!(plan.storage_rate_ppb % 10_000_000, 0);
@@ -6685,7 +6514,7 @@ mod tests {
     #[test]
     fn historical_finance_and_storage_use_opening_whole_credit_semantics() {
         let mut engine =
-            GameEngine::new_with_event_capture(research_plan(HistoricalProfile::FinancialCarry))
+            GameEngine::new_with_event_capture(plan())
                 .unwrap();
         engine.agents[0].cash = -500_000;
         engine.finance_open().unwrap();
@@ -6716,7 +6545,7 @@ mod tests {
 
     #[test]
     fn historical_storage_values_one_pc_as_its_component_base_sum() {
-        let mut engine = GameEngine::new(research_plan(HistoricalProfile::FinancialCarry)).unwrap();
+        let mut engine = GameEngine::new(plan()).unwrap();
         let product = &PRODUCTS[0];
         engine.agents[0].pcs.insert(product.id.into(), 1);
         let pc_value = engine.inventory_value_microcredits(0).unwrap();
@@ -6729,9 +6558,7 @@ mod tests {
 
     #[test]
     fn historical_terminal_settlement_is_sequential_retains_down_and_pays_pending_customer() {
-        let mut engine = GameEngine::new_with_event_capture(research_plan(
-            HistoricalProfile::TerminalSettlement,
-        ))
+        let mut engine = GameEngine::new_with_event_capture(plan())
         .unwrap();
         engine.day = 219;
         let component = engine.supplier_lines[0].component_id.clone();
@@ -6851,7 +6678,7 @@ mod tests {
     fn supplier_market_batch_probe_changes_price_without_commitment() {
         let run = |with_probe: bool| {
             let mut engine =
-                GameEngine::new(research_plan(HistoricalProfile::SupplierMarket)).unwrap();
+                GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
             let supplier = engine.supplier_lines[0].supplier_id.clone();
             let component = engine.supplier_lines[0].component_id.clone();
@@ -6925,7 +6752,7 @@ mod tests {
 
     #[test]
     fn supplier_market_partial_and_complete_offers_are_independent_alternatives() {
-        let mut engine = GameEngine::new(research_plan(HistoricalProfile::SupplierMarket)).unwrap();
+        let mut engine = GameEngine::new(plan()).unwrap();
         let observations = engine.open_day().unwrap().to_vec();
         let supplier = engine.supplier_lines[0].supplier_id.clone();
         let component = engine.supplier_lines[0].component_id.clone();
@@ -6980,7 +6807,7 @@ mod tests {
     fn supplier_market_complete_date_responds_to_preexisting_commitment() {
         let run = |committed_quantity: u32| {
             let mut engine =
-                GameEngine::new(research_plan(HistoricalProfile::SupplierMarket)).unwrap();
+                GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
             let supplier = engine.supplier_lines[0].supplier_id.clone();
             let component = engine.supplier_lines[0].component_id.clone();
@@ -7046,7 +6873,7 @@ mod tests {
     #[test]
     fn supplier_terminal_interaction_preserves_offer_action_and_changes_only_final_economics() {
         let mut engine =
-            GameEngine::new(research_plan(HistoricalProfile::SupplierTerminal)).unwrap();
+            GameEngine::new(plan()).unwrap();
         let day_zero = engine.open_day().unwrap().to_vec();
         let supplier = engine.supplier_lines[0].supplier_id.clone();
         let component = engine.supplier_lines[0].component_id.clone();

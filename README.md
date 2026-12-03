@@ -58,9 +58,12 @@ The runtime profile is fixed to TAC SCM-08. The engine still contains
 independent reconstructions that have not all been proven against the 2008
 specification. Supplier market work is in progress:
 
-- isolated integer-arithmetic helpers for expected/willing/free/available
-  capacity and normalized reputation;
-- legacy 2026 supplier posted-price and weighted-allocation code removed;
+- TAC SCM-08 customer RFQ issue-day bidding, including day zero;
+- TAC SCM-08 limit of five supplier RFQs per agent/supplier/component/day,
+  counting zero-quantity probes;
+- integrated integer-arithmetic helpers for expected/willing capacity and
+  normalized reputation, with free/available-capacity helpers under test;
+- legacy challenge supplier posted-price and weighted-allocation code removed;
 - 2008 tier-wise price optimization, reserve-price adjustment, conflict-set
   allocation, and earliest-complete scheduling remain to be implemented and
   tested against the published tables.
