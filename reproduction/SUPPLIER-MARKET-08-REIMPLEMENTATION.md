@@ -36,7 +36,7 @@ Section 4.4 distinguishes:
 - free capacity: willing capacity less outstanding commitments;
 - available capacity for an RFQ due date: current inventory plus cumulative free capacity, adjusted for future commitments.
 
-These arrays are horizon-wide and cumulative. A per-request independent capacity check is insufficient because accepting one RFQ changes the capacity available to all other due dates.
+These arrays are horizon-wide and cumulative. The current `clear_supplier_rfqs` already contains an expected-capacity recurrence, a willing-capacity reduction after day 20, and cumulative budgets. The key task is to prove whether its indexing, inventory and commitment treatment match equations (6)–(7), not to replace these recurrences by assumption. A per-request independent capacity check is insufficient because accepting one RFQ changes the capacity available to all other due dates.
 
 ### C. Reputation
 
@@ -89,7 +89,7 @@ Initial source inspection points to these areas:
 
 | Current source | Current responsibility | Planned treatment |
 |---|---|---|
-| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Rework against 4.3 and 4.8; retain state invariants where valid |
+| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Verify actual-capacity recurrence and initialization against 4.3; rework shipment priority and terminal behavior against 4.8 |
 | `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Replace the current pricing/allocation path with 4.4–4.7 stages |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
