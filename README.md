@@ -108,6 +108,7 @@ one. Game profile `tac-scm-2026-draft3` (profile revision 1), engine
 ## Reproduction work
 
 - [TAC SCM-08 compatibility gap audit](reproduction/TAC-SCM-08-GAP-AUDIT.md) — initial comparison of the 2026 challenge implementation against the 2008 specification, with confirmed supplier-market incompatibilities and remaining evidence gaps.
+- [Supplier market reimplementation plan](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md) — decomposes the 2008 supplier algorithm into implementation stages, source mappings and conformance tests.
 - [Verified fork baseline](reproduction/BASELINE.md) — upstream commit, fork equality, license and verification status.
 
 ## Licence
