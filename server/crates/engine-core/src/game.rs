@@ -3204,8 +3204,7 @@ impl GameEngine {
                     i64::try_from(i128::from(nominal) * i128::from(reserve_percent) / 100)
                         .map_err(|_| ArithmeticError::Overflow)?;
                 let penalty = i64::try_from(
-                    i128::from(quantity) * i128::from(reserve) * i128::from(penalty_percent)
-                        / 100,
+                    i128::from(quantity) * i128::from(reserve) * i128::from(penalty_percent) / 100,
                 )
                 .map_err(|_| ArithmeticError::Overflow)?;
                 let due_day = self.day + u32::try_from(lead).unwrap();
@@ -7189,9 +7188,7 @@ mod tests {
                 .uniform_u64(&format!("customer/{}/penalty", rfq.id), 5, 15)
                 .unwrap();
             let expected = i64::try_from(
-                i128::from(rfq.quantity)
-                    * i128::from(rfq.reserve)
-                    * i128::from(penalty_percent)
+                i128::from(rfq.quantity) * i128::from(rfq.reserve) * i128::from(penalty_percent)
                     / 100,
             )
             .unwrap();
