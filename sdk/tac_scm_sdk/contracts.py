@@ -1,4 +1,4 @@
-"""Immutable logical records for the complete TAC SCM 2026 agent boundary."""
+"""Immutable logical records for the TAC SCM agent boundary."""
 
 from __future__ import annotations
 
@@ -545,7 +545,7 @@ class DayActionSet:
         if len(rfq_keys) != len(set(rfq_keys)):
             raise ContractError("supplier RFQ ids must be unique per supplier within the action set")
         # At most five positive RFQs and one zero-quantity probe per
-        # supplier-component pair and day (tac-scm-2026-draft3).
+        # supplier-component pair and day (tac-scm-08).
         counts: dict[tuple[str, str], tuple[int, int]] = {}
         for rfq in self.supplier_rfqs:
             pair = (rfq.supplier_id, rfq.component_id)
