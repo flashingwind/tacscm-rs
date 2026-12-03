@@ -6685,7 +6685,7 @@ mod tests {
         engine.storage_open().unwrap();
         assert_eq!(engine.agents[0].cash, -1_000_000 - expected);
         assert!(engine.events.iter().any(|event| {
-            event.phase == "historical-storage-open"
+            event.phase == "storage-open"
                 && event.event_type == "economic-event"
                 && event_contains(event, "storage-assessment")
         }));
@@ -6694,7 +6694,7 @@ mod tests {
         engine.inventory_close().unwrap();
         assert_eq!(engine.agents[0].cash, cash_after_open);
         assert!(engine.ledger_transactions.iter().all(|transaction| {
-            transaction.reason != "storage-charge" || transaction.phase == "historical-storage-open"
+            transaction.reason != "storage-charge" || transaction.phase == "storage-open"
         }));
     }
 
@@ -8220,7 +8220,7 @@ mod tests {
     #[test]
     fn observation_contains_stateless_recovery_surface() {
         let mut engine = GameEngine::new(plan()).unwrap();
-        engine.agents[0].cash = -1_000_000_000;
+        engine.agents[0].cash = -100_000_000_000;
         let day0 = engine.open_day().unwrap().to_vec();
         assert_eq!(day0[0].daily_prices.len(), 16);
         assert!(day0[0].event_cursor > 0);
