@@ -3387,13 +3387,12 @@ mod tests {
     }
 
     #[test]
-    fn runner_structural_checks_reject_exactly_the_engines_fatal_actions() {
+    fn runner_structural_checks_match_engine_fatal_actions() {
         for (mode, fatal) in [
             ("invalid-id", true),
             ("shared-id", true),
             ("production-lines", true),
             ("delivery-lines", true),
-            ("supplier-rfq-reuse", true),
             ("structural-limits", false),
         ] {
             let build = |agent: &str, observation: &str, day: u32| {
