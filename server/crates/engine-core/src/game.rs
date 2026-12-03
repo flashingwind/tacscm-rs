@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 
 use crate::arithmetic::{
     AllocationRequest, ArithmeticError, customer_trend, daily_interest, mul_rate, storage_charge,
-    supplier_capacity, supplier_final_settlement, supplier_posted_price,
+    supplier_capacity, supplier_final_settlement,
 };
 use crate::cbor::Value;
 use crate::crypto::{hex, sha256, sha256_value};
@@ -4547,7 +4547,6 @@ impl GameEngine {
             }
             let budgets =
                 std::array::from_fn(|index| supply[index].saturating_sub(committed[index]));
-            let historical_supplier = self.plan.historical_factors().supplier_market;
             let batch_requested_quantity =
                 requests.iter().try_fold(0_u64, |total, (_, rfq, _)| {
                     total
@@ -4565,19 +4564,15 @@ impl GameEngine {
             let mut request_prices = BTreeMap::new();
             for (agent, request, engine_rfq) in &requests {
                 let day = usize::try_from(request.due_day).unwrap();
-                let price = if historical_supplier {
-                    historical_supplier_price(
-                        base,
-                        supply[day],
-                        committed[day],
-                        batch_requested_quantity,
-                        probe_count,
-                        actual_capacity,
-                        self.reputation_ppm(line_index, agent),
-                    )?
-                } else {
-                    supplier_posted_price(base, supply[day], committed[day])?
-                };
+                let price = historical_supplier_price(
+                    base,
+                    supply[day],
+                    committed[day],
+                    batch_requested_quantity,
+                    probe_count,
+                    actual_capacity,
+                    self.reputation_ppm(line_index, agent),
+                )?;
                 request_prices.insert(engine_rfq.clone(), price);
             }
             let eligible: Vec<_> = requests
@@ -4616,40 +4611,25 @@ impl GameEngine {
                 })
                 .collect::<Vec<_>>();
             let mut shadow = [0_u64; DAYS as usize];
-            let allocations = if historical_supplier {
-                let by_id = eligible
-                    .iter()
-                    .map(|request| (request.id.clone(), request))
-                    .collect::<BTreeMap<_, _>>();
-                let mut allocations = BTreeMap::new();
-                for request_id in &rank_order {
-                    let request = by_id[request_id];
-                    let quantity = maximum_cumulative_quantity(
-                        &shadow,
-                        &budgets,
-                        request.due_day,
-                        u64::from(request.quantity),
-                    );
-                    let quantity = u32::try_from(quantity).unwrap();
-                    shadow[usize::try_from(request.due_day).unwrap()] += u64::from(quantity);
-                    allocations.insert(request.id.clone(), quantity);
-                }
-                allocations
-            } else {
-                let allocation_values = weighted_cumulative_allocation(&eligible, &budgets);
-                let allocations = eligible
-                    .iter()
-                    .zip(allocation_values)
-                    .map(|(request, quantity)| (request.id.clone(), quantity))
-                    .collect::<BTreeMap<_, _>>();
-                for request in &eligible {
-                    shadow[usize::try_from(request.due_day).unwrap()] +=
-                        u64::from(allocations[&request.id]);
-                }
-                allocations
-            };
+            let by_id = eligible
+                .iter()
+                .map(|request| (request.id.clone(), request))
+                .collect::<BTreeMap<_, _>>();
+            let mut allocations = BTreeMap::new();
+            for request_id in &rank_order {
+                let request = by_id[request_id];
+                let quantity = maximum_cumulative_quantity(
+                    &shadow,
+                    &budgets,
+                    request.due_day,
+                    u64::from(request.quantity),
+                );
+                let quantity = u32::try_from(quantity).unwrap();
+                shadow[usize::try_from(request.due_day).unwrap()] += u64::from(quantity);
+                allocations.insert(request.id.clone(), quantity);
+            }
             let mut alternatives = BTreeMap::new();
-            if historical_supplier {
+            {
                 let empty_shadow = [0_u64; DAYS as usize];
                 for (agent, request, engine_rfq) in &requests {
                     if request.quantity == 0
@@ -4668,10 +4648,7 @@ impl GameEngine {
                             actual_capacity,
                             self.reputation_ppm(line_index, agent),
                         )?;
-                        if request
-                            .max_unit_price
-                            .is_some_and(|maximum| maximum < posted)
-                        {
+                        if request.max_unit_price.is_some_and(|maximum| maximum < posted) {
                             continue;
                         }
                         if maximum_cumulative_quantity(
@@ -4682,37 +4659,6 @@ impl GameEngine {
                         ) == u64::from(request.quantity)
                         {
                             alternatives.insert(engine_rfq.clone(), (due_day, posted));
-                            break;
-                        }
-                    }
-                }
-            } else {
-                let mut limited: Vec<_> = eligible
-                    .iter()
-                    .filter(|request| allocations[&request.id] < request.quantity)
-                    .collect();
-                limited.sort_by(|left, right| {
-                    allocation_priority(left, allocations[&left.id], right, allocations[&right.id])
-                });
-                for request in limited {
-                    let remainder = request.quantity - allocations[&request.id];
-                    let original = requests
-                        .iter()
-                        .find(|(_, _, engine_rfq)| *engine_rfq == request.id)
-                        .unwrap();
-                    for due_day in request.due_day + 1..DAYS {
-                        let index = usize::try_from(due_day).unwrap();
-                        let posted = supplier_posted_price(base, supply[index], committed[index])?;
-                        if original
-                            .1
-                            .max_unit_price
-                            .is_some_and(|maximum| maximum < posted)
-                        {
-                            continue;
-                        }
-                        if cumulative_feasible(&shadow, &budgets, due_day, u64::from(remainder)) {
-                            shadow[index] += u64::from(remainder);
-                            alternatives.insert(request.id.clone(), (due_day, posted));
                             break;
                         }
                     }
@@ -4780,18 +4726,12 @@ impl GameEngine {
                         &Value::Array(vec![Value::Text(engine_rfq.clone())]).encode()
                     ))
                 );
-                let exposure = if historical_supplier {
-                    if rfq.quantity == 0 {
-                        (actual_capacity / 20).max(1)
-                    } else if quantity > 0 || alternatives.contains_key(&engine_rfq) {
-                        quantity.max(rfq.quantity / 5)
-                    } else {
-                        0
-                    }
-                } else if rfq.quantity == 0 || reason.is_some() {
-                    0
-                } else {
+                let exposure = if rfq.quantity == 0 {
+                    (actual_capacity / 20).max(1)
+                } else if quantity > 0 || alternatives.contains_key(&engine_rfq) {
                     quantity.max(rfq.quantity / 5)
+                } else {
+                    0
                 };
                 let on_date = supplier_offer(
                     &engine_rfq,
@@ -5919,50 +5859,6 @@ fn valid_id(value: &str) -> bool {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
         })
 }
-fn allocation_priority(
-    left: &AllocationRequest,
-    left_allocated: u32,
-    right: &AllocationRequest,
-    right_allocated: u32,
-) -> std::cmp::Ordering {
-    let left_reputation = u128::from(left.reputation_ppm.max(1));
-    let right_reputation = u128::from(right.reputation_ppm.max(1));
-    let left_denominator =
-        u128::from(left.quantity).saturating_mul(left_reputation.saturating_pow(3));
-    let right_denominator =
-        u128::from(right.quantity).saturating_mul(right_reputation.saturating_pow(3));
-    (u128::from(left_allocated) + 1)
-        .saturating_mul(right_denominator)
-        .cmp(&(u128::from(right_allocated) + 1).saturating_mul(left_denominator))
-        .then_with(|| (left.due_day, left.symmetry_rank).cmp(&(right.due_day, right.symmetry_rank)))
-}
-
-fn weighted_cumulative_allocation(
-    requests: &[AllocationRequest],
-    budgets: &[u64; DAYS as usize],
-) -> Vec<u32> {
-    let mut allocated = vec![0_u32; requests.len()];
-    let mut by_due = [0_u64; DAYS as usize];
-    loop {
-        let candidate = requests
-            .iter()
-            .enumerate()
-            .filter(|(index, request)| {
-                allocated[*index] < request.quantity
-                    && cumulative_feasible(&by_due, budgets, request.due_day, 1)
-            })
-            .min_by(|(left_index, left), (right_index, right)| {
-                allocation_priority(left, allocated[*left_index], right, allocated[*right_index])
-            });
-        let Some((index, request)) = candidate else {
-            break;
-        };
-        allocated[index] += 1;
-        by_due[usize::try_from(request.due_day).unwrap()] += 1;
-    }
-    allocated
-}
-
 fn cumulative_feasible(
     by_due: &[u64; DAYS as usize],
     budgets: &[u64; DAYS as usize],
@@ -7795,32 +7691,6 @@ mod tests {
                 && event_contains(event, "customer-award")
                 && event_contains(event, "candidates")
         }));
-    }
-
-    #[test]
-    fn cumulative_supplier_allocation_uses_symmetry_rank_for_exact_ties() {
-        let mut requests = vec![
-            AllocationRequest {
-                id: "supplier-rfq/a".into(),
-                quantity: 1,
-                reputation_ppm: 1_000_000,
-                due_day: 2,
-                symmetry_rank: 0,
-            },
-            AllocationRequest {
-                id: "supplier-rfq/b".into(),
-                quantity: 1,
-                reputation_ppm: 1_000_000,
-                due_day: 2,
-                symmetry_rank: 1,
-            },
-        ];
-        let mut budgets = [0_u64; DAYS as usize];
-        budgets[2..].fill(1);
-        assert_eq!(weighted_cumulative_allocation(&requests, &budgets), [1, 0]);
-        requests[0].symmetry_rank = 1;
-        requests[1].symmetry_rank = 0;
-        assert_eq!(weighted_cumulative_allocation(&requests, &budgets), [0, 1]);
     }
 
     #[test]
