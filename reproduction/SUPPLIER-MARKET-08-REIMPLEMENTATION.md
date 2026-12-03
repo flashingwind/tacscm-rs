@@ -136,3 +136,25 @@ No code changes should be made to the authoritative supplier path until these it
   integrate it before that verification.
 - The Equation 10 helper uses the engine's microcredit half-even rounding.
   The original server's exact price-rounding precision remains unconfirmed.
+
+
+## Supplemental SICS 0.8.18 source cross-check (2006)
+
+The separate SICS 0.8.18 source audit provides useful carry-over evidence,
+but it is not direct proof of the 2008 MinneTAC implementation:
+
+- Supplier time-unit processing updates line dates and reputation, expires
+  promises, recovers manufacturer reputation, delivers previous-day orders,
+  processes current RFQs, processes offers for prior RFQs, then performs
+  current production/capacity notifications.
+- A down payment is 10% of unit price × quantity (using the configured rate);
+  the balance is charged on shipment.
+- Normal due-date delivery requires enough inventory for the complete order.
+  At simulation termination, remaining inventory may be shipped partially;
+  the unfilled remainder disappears. The inspected code has no pro-rata
+  down-payment refund path.
+- The source uses reputation exponent 2.0, while the TAC SCM-08 specification
+  states 3.0. Keep 3.0 for the 08 profile; do not import the 2006 parameter.
+
+Use these points as cross-checks only. Confirm any 2008-specific difference
+against the 2008 rules or server source before treating it as normative.
