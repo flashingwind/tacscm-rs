@@ -136,8 +136,9 @@ pub struct PartialOfferRequest {
 /// q'_r / reputation_r^3. The returned quantities are the partial offers.
 ///
 /// Integer apportionment uses largest remainders so the total reduction is
-/// exactly conflict_excess. Equal remainders prefer earlier due dates, then
-/// the original input order.
+/// exactly conflict_excess. Equal remainders currently prefer earlier due
+/// dates, then input order; this is a provisional deterministic fallback,
+/// not a tie rule stated by the 2008 specification.
 pub fn allocate_conflict_set(
     requests: &[PartialOfferRequest],
     conflict_excess: u32,
@@ -242,6 +243,101 @@ pub fn allocate_conflict_set(
         .collect()
 }
 
+/// The caller passes only conflict-set requests and capacity buckets after
+/// reserving existing orders and non-conflict partial offers. Bucket zero
+/// is the first date on which a shipment can be made.
+pub fn earliest_complete_days(
+    requests: &[PartialOfferRequest],
+    daily_available_capacity: &[u64],
+    first_delivery_day: u32,
+) -> Result<Vec<Option<u32>>, SupplierMarket08Error> {
+    let mut remaining = requests
+        .iter()
+        .map(|request| u64::from(request.quantity))
+        .collect::<Vec<_>>();
+    let mut completed = vec![None; requests.len()];
+    for request in requests {
+        if request.reputation_ppm == 0 || request.reputation_ppm > 1_000_000 {
+            return Err(SupplierMarket08Error::InvalidReputation);
+        }
+    }
+
+    let mut order = (0..requests.len()).collect::<Vec<_>>();
+    order.sort_by(|left, right| {
+        requests[*right]
+            .reputation_ppm
+            .cmp(&requests[*left].reputation_ppm)
+            .then_with(|| left.cmp(right))
+    });
+    let mut tiers: Vec<(u32, Vec<usize>)> = Vec::new();
+    for index in order {
+        let reputation = requests[index].reputation_ppm;
+        if let Some((last_reputation, indices)) = tiers.last_mut() {
+            if *last_reputation == reputation {
+                indices.push(index);
+                continue;
+            }
+        }
+        tiers.push((reputation, vec![index]));
+    }
+
+    for (day_index, daily_capacity) in daily_available_capacity.iter().enumerate() {
+        let day_offset =
+            u32::try_from(day_index).map_err(|_| SupplierMarket08Error::Overflow)?;
+        let delivery_day = first_delivery_day
+            .checked_add(day_offset)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let mut available = *daily_capacity;
+
+        for (_, tier) in &tiers {
+            let mut active = tier
+                .iter()
+                .copied()
+                .filter(|index| remaining[*index] > 0)
+                .collect::<Vec<_>>();
+            while available > 0 && !active.is_empty() {
+                let share = available / active.len() as u64;
+                if share == 0 {
+                    // Integer remainder: preserve the caller's stable order.
+                    // This is a deterministic fallback, not a specified 08 rule.
+                    let count = usize::try_from(available)
+                        .map_err(|_| SupplierMarket08Error::Overflow)?;
+                    for index in active.iter().take(count) {
+                        remaining[*index] -= 1;
+                        available -= 1;
+                        if remaining[*index] == 0 {
+                            completed[*index] =
+                                Some(requests[*index].due_day.max(delivery_day));
+                        }
+                    }
+                } else {
+                    let mut used = 0_u64;
+                    for index in &active {
+                        let amount = share.min(remaining[*index]);
+                        remaining[*index] -= amount;
+                        used = used
+                            .checked_add(amount)
+                            .ok_or(SupplierMarket08Error::Overflow)?;
+                        if remaining[*index] == 0 {
+                            completed[*index] =
+                                Some(requests[*index].due_day.max(delivery_day));
+                        }
+                    }
+                    available = available
+                        .checked_sub(used)
+                        .ok_or(SupplierMarket08Error::Overflow)?;
+                }
+                active.retain(|index| remaining[*index] > 0);
+            }
+            if available == 0 {
+                break;
+            }
+        }
+    }
+
+    Ok(completed)
+}
+
 /// Equations (8)-(9): normalized supplier reputation, in parts per million.
 /// purchased and offered are cumulative quantities, excluding the common
 /// initial endowment and daily recovery; those are added by the caller.
@@ -284,8 +380,8 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        PartialOfferRequest, allocate_conflict_set, available_capacity, expected_capacity,
-        free_capacity, reputation_ppm, willing_capacity, willingness_factor_ppm,
+        PartialOfferRequest, allocate_conflict_set, available_capacity, earliest_complete_days,
+        expected_capacity, free_capacity, reputation_ppm, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
@@ -345,6 +441,39 @@ mod tests {
         assert_eq!(
             allocate_conflict_set(&requests, 1_026).unwrap(),
             vec![100, 958, 1_660, 876]
+        );
+    }
+
+    #[test]
+    fn earliest_complete_days_prioritize_reputation_and_share_tied_capacity() {
+        // Synthetic capacity buckets exercise the 2008 ordering: the 1.0
+        // tier completes first; the 0.9 tier shares the next bucket; the 0.7
+        // tier receives capacity only after the 0.9 tier is complete.
+        let requests = [
+            PartialOfferRequest {
+                quantity: 1_000,
+                reputation_ppm: 1_000_000,
+                due_day: 19,
+            },
+            PartialOfferRequest {
+                quantity: 2_000,
+                reputation_ppm: 900_000,
+                due_day: 18,
+            },
+            PartialOfferRequest {
+                quantity: 120,
+                reputation_ppm: 900_000,
+                due_day: 17,
+            },
+            PartialOfferRequest {
+                quantity: 1_500,
+                reputation_ppm: 700_000,
+                due_day: 17,
+            },
+        ];
+        assert_eq!(
+            earliest_complete_days(&requests, &[0, 0, 1_000, 3_620], 18).unwrap(),
+            vec![Some(20), Some(21), Some(21), Some(21)]
         );
     }
 

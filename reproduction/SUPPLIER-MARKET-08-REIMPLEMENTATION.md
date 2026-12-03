@@ -4,7 +4,7 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: TAC SCM-08-only runtime reset is in place; research profile switches and legacy challenge supplier pricing/weighted-allocation paths are removed. Current supplier algorithm remains an approximation.
+- Status: TAC SCM-08-only runtime reset is in place; research profile switches and legacy challenge supplier pricing/weighted-allocation paths are removed. Isolated Eq. (24) conflict allocation and earliest-complete scheduler helpers now have fixtures, but the current supplier algorithm remains an approximation.
 
 ## Why this subsystem is first
 

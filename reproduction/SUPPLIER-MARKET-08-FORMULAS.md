@@ -143,7 +143,7 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 
 ## 3. Current code mapping
 
-`server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, and normalized reputation. The fixed runtime uses the expected/willing-capacity and normalized-reputation helpers. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. The helper tests cover the 99/1 recurrence, standard 20-day / 0.5% willingness schedule, suffix reservation in available capacity, and reputation normalization. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
+`server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, normalized reputation, Eq. (24) conflict allocation, and earliest-complete scheduling. The fixed runtime uses the expected/willing-capacity and normalized-reputation helpers. The Eq. (24) helper reproduces the published Table 4 partial quantities; the earliest-complete helper has a synthetic priority/equal-tier fixture. Both new allocation helpers remain isolated and are not wired into `clear_supplier_rfqs`. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
 
 ## 3. Current code mapping
 
@@ -157,7 +157,7 @@ The agent pays a down payment (typically 10%) when placing an order. The remaind
 | Equations (10)–(14), price | `historical.rs::historical_supplier_price` (current runtime approximation) | Not the 2008 formula; replace with the verified tier-specific pricing procedure |
 | Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
 | Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential maximum-cumulative-quantity approximation; `supplier_market_08::allocate_conflict_set` isolated Eq. (24) helper | Conflict-set detection/iteration and runtime integration remain outstanding |
-| Section 4.7.3, earliest complete | `maximum_cumulative_quantity` / alternatives logic | Current approach is not shown equivalent to reputation-tier day-by-day equal allocation |
+| Section 4.7.3, earliest complete | `supplier_market_08::earliest_complete_days` isolated scheduler helper; runtime still uses `maximum_cumulative_quantity` / alternatives logic | Priority and equal-tier sharing have a synthetic fixture; shared-capacity integration remains outstanding |
 | Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Compare order priority and partial shipment exactly |
 
 ## 4. Published worked example: regression fixture

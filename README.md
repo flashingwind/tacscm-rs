@@ -65,9 +65,11 @@ specification. Supplier market work is in progress:
   normalized reputation; free/available-capacity helpers exist but are not yet
   wired into the multi-request allocator;
 - legacy challenge supplier posted-price and weighted-allocation code removed;
-- 2008 tier-wise price optimization, reserve-price adjustment, conflict-set
-  allocation, and earliest-complete scheduling remain to be implemented and
-  tested against the published tables.
+- isolated Eq. (24) conflict-set allocation and earliest-complete scheduling
+  helpers have test fixtures but are not yet integrated into the market;
+- exact tier-wise price optimization, reserve-price quantity reduction,
+  conflict-set detection/iteration, and shared-capacity integration remain
+  to be implemented and tested against the published tables.
 
 See [the reset record](reproduction/ENGINE-RESET-TAC-SCM-08.md),
 [the compatibility audit](reproduction/TAC-SCM-08-GAP-AUDIT.md), and
