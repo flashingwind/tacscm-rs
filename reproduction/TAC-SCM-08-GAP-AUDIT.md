@@ -101,3 +101,42 @@ The full upstream change list remains authoritative for what this reconstruction
 - Do not label a behavior “official” based solely on the 2007 published rules or the current independent reconstruction.
 - Do not modify the upstream repository.
 - Preserve the MIT license and upstream copyright notices.
+
+
+## TAC SCM-08 primary specification located
+
+A public copy of the primary specification was located during this audit:
+
+- Raghu Arunachalam, Alex Rogers, Norman Sadeh, Joakim Eriksson, Niclas Finne and Sverker Janson, **The Supply Chain Management Game for the 2008 Trading Agent Competition**, CMU-ISR-08-117, May 2008.
+- Public document page: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- The document identifies itself as the TAC SCM-08 specification and states that 2008 had no changes from 2006/2007 except corrections to a few formulas in Section 4.
+- This is a hosted public copy; the original institutional report metadata and the document's revision/date are visible on the page. The PDF itself should be archived with a checksum before it is treated as the project's immutable reference artifact.
+
+### Directly confirmed 2008 rules relevant to this codebase
+
+The 2008 specification's supplier model is substantially more specific than a generic batch allocator:
+
+- Suppliers collect all RFQs received during the day and process them together at day's end.
+- Suppliers use expected future capacity and reserve capacity for future business; available capacity is derived from current inventory, free capacity over future days and future commitments.
+- Reputation is based on quantities offered versus quantities purchased, with separate acceptable purchase ratios for single-source CPUs and multi-source components, plus an initial endowment and daily recovery.
+- Supplier pricing is based on demand-to-supply pressure and reputation. The document defines the price formula in Section 4.6 and distinguishes actual capacity from expected capacity.
+- Offer processing is a multi-stage procedure: select winning RFQs and set prices; allocate capacity for partial offers; then, where possible, allocate earliest-complete offers. The objective is approximately revenue-maximizing and the specification gives explicit constraints and worked examples.
+- Supplier production capacity follows a mean-reverting random walk. Existing orders are prioritized when capacity falls short; shipments are complete except for partial exhaustion on the final day.
+
+These are primary-specification facts, not yet a full implementation audit. They establish that the current 2026 profile's changed supplier mechanism cannot be accepted as TAC SCM-08 behavior.
+
+### High-confidence incompatibility: supplier market
+
+| TAC SCM-08 specification | Current v1.1 reconstruction |
+|---|---|
+| Dynamic supplier prices based on demand/supply pressure, capacity and reputation; Section 4.6 formulas | Posted price per supplier line and due day; RFQs in the same batch do not move price |
+| Multi-stage RFQ selection and allocation; reputation-ordered winning RFQs, partial offers and earliest-complete offers | Deterministic weighted progressive filling by request size and reputation cubed |
+| Expected capacity, willing capacity, free capacity, commitments and inventory across future due dates | Different deterministic planning/allocation approximation |
+| Historical supplier capacity random walk | Named-stream deterministic draw implementation; exact equivalence not established |
+| End-of-game supplier partial shipments and original payment handling | Current reconstruction refunds undelivered down payment pro rata; upstream labels this as changed |
+
+**Disposition:** supplier market must be treated as a major replacement/reimplementation candidate, not a small parameter adjustment. Rebuild from the TAC SCM-08 equations and algorithm descriptions, including the corrected 2008 Section 4 formulas, and add worked-vector tests from the specification.
+
+### Important restraint
+
+The 2008 document's statement that only Section 4 formulas were corrected relative to 2007 does not authorize copying every current 2026 rule as historical behavior. The v1.1 `CHANGES.md` explicitly records intentional departures from the published 2007 rules; each such departure still requires reconciliation against the actual 2008 document. The supplier market is the first confirmed high-impact mismatch. Other differences remain to be checked section by section.
