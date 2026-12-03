@@ -6497,7 +6497,6 @@ mod tests {
         assert_eq!(plan.loan_rate_ppb % 10_000_000, 0);
         assert_eq!(plan.deposit_rate_ppb * 2, plan.loan_rate_ppb);
         assert_eq!(plan.storage_rate_ppb % 10_000_000, 0);
-
     }
 
     #[test]
