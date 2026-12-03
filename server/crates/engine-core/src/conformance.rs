@@ -181,7 +181,6 @@ fn entity_value_contract(
                 "orders",
                 "pending_rfqs",
                 "pending_offers",
-                "reputations",
             ],
             &[],
             "line_id",
