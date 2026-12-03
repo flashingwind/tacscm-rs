@@ -7803,12 +7803,8 @@ mod tests {
             offer_id: complete.id.clone(),
         });
         engine.commit_day(defaults_except(&day1, order)).unwrap();
-        let line = engine
-            .supplier_lines
-            .iter()
-            .find(|line| line.supplier_id == "pintel" && line.component_id == "cpu-pintel-2")
-            .unwrap();
-        let reputation = &line.reputations[&engine.agents[0].id];
+        let reputation =
+            &engine.supplier_reputations[&("pintel".into(), engine.agents[0].id.clone())];
         assert_eq!(reputation.offered, 1_000);
         assert_eq!(reputation.purchased, 1_000);
     }
