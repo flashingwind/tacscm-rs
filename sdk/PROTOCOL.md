@@ -176,5 +176,7 @@ with the same frames inside a session protocol (`tac-scm-session/1`): the
 first frame authenticates a seat with a per-seat token, later frames wrap one
 `tac-scm-message/2` item each, with the same 2 MiB bound on the agent's
 frames. A non-loopback bind requires TLS terminated in front of the server.
+This optional remote adapter and its reconnect policy are local harness
+features, not claims about the original TAC SCM-08 communication protocol.
 The challenge runs every agent as a local process (section 1), so an entrant
 does not need this.
