@@ -2216,12 +2216,10 @@ impl GameEngine {
         context: &str,
         candidates: Vec<String>,
     ) -> Result<Vec<String>, GameError> {
-        if self.plan.historical_factors().ordering_fairness
-            && matches!(
-                decision,
-                "supplier-order-acceptance" | "supplier-rfq-allocation"
-            )
-        {
+        if matches!(
+            decision,
+            "supplier-order-acceptance" | "supplier-rfq-allocation"
+        ) {
             return Ok(candidates);
         }
         let sampled = self.streams.uniform_permutation(
@@ -2318,7 +2316,6 @@ impl GameEngine {
 
     fn finance_open(&mut self) -> Result<(), GameError> {
         self.phase_open("finance-open")?;
-        let historical = self.plan.historical_factors().financial_carry;
         for index in 0..self.agents.len() {
             let cash = self.agents[index].cash;
             let rate = if cash < 0 {
@@ -2326,17 +2323,11 @@ impl GameEngine {
             } else {
                 self.plan.deposit_rate_ppb
             };
-            let (amount, credit_agent) = if historical {
-                let annual_percent = rate / 10_000_000;
-                let target = historical_finance_balance(cash, annual_percent)?;
-                let delta = target.checked_sub(cash).ok_or(ArithmeticError::Overflow)?;
-                (
-                    delta.checked_abs().ok_or(ArithmeticError::Overflow)?,
-                    delta > 0,
-                )
-            } else {
-                (daily_interest(cash, rate)?, cash >= 0)
-            };
+            let annual_percent = rate / 10_000_000;
+            let target = historical_finance_balance(cash, annual_percent)?;
+            let delta = target.checked_sub(cash).ok_or(ArithmeticError::Overflow)?;
+            let amount = delta.checked_abs().ok_or(ArithmeticError::Overflow)?;
+            let credit_agent = delta > 0;
             let cause_id = format!("finance-assessment/{}/{}", self.day, self.agents[index].id);
             if amount > 0 {
                 self.economic_event_with_id(
@@ -3535,7 +3526,6 @@ impl GameEngine {
 
     fn inventory_close(&mut self) -> Result<(), GameError> {
         self.phase_open("inventory-close")?;
-        let historical_storage = self.plan.historical_factors().financial_carry;
         for agent in 0..6 {
             let pending_components = std::mem::take(&mut self.pending_components[agent]);
             self.pending_components[agent] = COMPONENTS
@@ -3592,50 +3582,7 @@ impl GameEngine {
                 )?;
                 self.inventory_transition("inventory-close", agent, "pc", &id, before, after)?;
             }
-            if historical_storage {
-                continue;
-            }
-            let inventory_value = self.inventory_value_microcredits(agent)?;
-            let charge = storage_charge(
-                u128::try_from(inventory_value).map_err(|_| ArithmeticError::Overflow)?,
-                self.plan.storage_rate_ppb,
-            )?;
-            let cause_id = format!("storage-assessment/{}/{}", self.day, self.agents[agent].id);
-            if charge > 0 {
-                self.economic_event_with_id(
-                    "storage-assessment",
-                    "inventory-close",
-                    &cause_id,
-                    Some(&agent_state_id(&self.agents[agent].id)),
-                    Value::Map(vec![
-                        (
-                            "agent_id".into(),
-                            Value::Text(self.agents[agent].id.clone()),
-                        ),
-                        (
-                            "inventory_value".into(),
-                            Value::I64(
-                                i64::try_from(inventory_value)
-                                    .map_err(|_| ArithmeticError::Overflow)?,
-                            ),
-                        ),
-                        (
-                            "annual_rate_ppb".into(),
-                            Value::U64(u64::from(self.plan.storage_rate_ppb)),
-                        ),
-                        ("amount".into(), Value::I64(charge)),
-                    ]),
-                    EventVisibility::Private(self.agents[agent].id.clone()),
-                )?;
-            }
-            self.transfer(
-                "inventory-close",
-                agent,
-                AgentTransfer::Debit("storage-market"),
-                charge,
-                "storage-charge",
-                &cause_id,
-            )?;
+
         }
         self.phase_close("inventory-close")
     }
@@ -3996,24 +3943,7 @@ impl GameEngine {
         for (_, agent, group, _) in &supplier_commands {
             *group_counts.entry((*agent, group.clone())).or_insert(0_u32) += 1;
         }
-        if !self.plan.historical_factors().ordering_fairness {
-            supplier_commands.sort_by(|left, right| {
-                let left_line = &self.supplier_lines[left.0];
-                let right_line = &self.supplier_lines[right.0];
-                (
-                    &left_line.supplier_id,
-                    &left_line.component_id,
-                    &self.agents[left.1].id,
-                    &left.3.offer_id,
-                )
-                    .cmp(&(
-                        &right_line.supplier_id,
-                        &right_line.component_id,
-                        &self.agents[right.1].id,
-                        &right.3.offer_id,
-                    ))
-            });
-        }
+
         let mut accepted_by_line: BTreeMap<usize, Vec<(usize, SupplierOrderCommand)>> =
             BTreeMap::new();
         for (line, agent, group, command) in supplier_commands {
@@ -4508,11 +4438,6 @@ impl GameEngine {
                         supplier_rfq_id(&action.agent_id, &command.supplier_id, &command.rfq_id),
                     ));
                 }
-            }
-            if !self.plan.historical_factors().ordering_fairness {
-                requests.sort_by(|a, b| {
-                    (a.1.due_day, &a.0, &a.1.rfq_id).cmp(&(b.1.due_day, &b.0, &b.1.rfq_id))
-                });
             }
             if requests.is_empty() {
                 continue;
