@@ -3200,10 +3200,9 @@ impl GameEngine {
                 let reserve =
                     i64::try_from(i128::from(nominal) * i128::from(reserve_percent) / 100)
                         .map_err(|_| ArithmeticError::Overflow)?;
-                let penalty = i64::try_from(
-                    i128::from(reserve) * i128::from(penalty_percent) / 100,
-                )
-                .map_err(|_| ArithmeticError::Overflow)?;
+                let penalty =
+                    i64::try_from(i128::from(reserve) * i128::from(penalty_percent) / 100)
+                        .map_err(|_| ArithmeticError::Overflow)?;
                 let due_day = self.day + u32::try_from(lead).unwrap();
                 if due_day <= 219 {
                     let market = self.product_market.get_mut(product.id).unwrap();
@@ -7184,10 +7183,8 @@ mod tests {
             let (penalty_percent, _) = streams
                 .uniform_u64(&format!("customer/{}/penalty", rfq.id), 5, 15)
                 .unwrap();
-            let expected = i64::try_from(
-                i128::from(rfq.reserve) * i128::from(penalty_percent) / 100,
-            )
-            .unwrap();
+            let expected =
+                i64::try_from(i128::from(rfq.reserve) * i128::from(penalty_percent) / 100).unwrap();
             assert_eq!(rfq.penalty, expected, "RFQ {}", rfq.id);
         }
     }
