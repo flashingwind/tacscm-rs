@@ -67,9 +67,9 @@ fn identity_command_binds_the_fixed_tac_scm_08_profile() {
     assert!(document.contains("\"engine_cargo_version\":\"0.5.1\""));
     assert!(document.contains("\"engine_semantic_id\":\"tac-scm-engine-core/0.5.1\""));
     assert!(document.contains("\"profile_selection\":\"fixed\""));
-    assert!(document.contains("\"event_schema_id\":\"tac-scm-event/3\""));
+    assert!(document.contains("\"event_schema_id\":\"tac-scm-event/4\""));
     assert!(document.contains("\"event_delivery_default\":\"off\""));
-    assert!(document.contains("\"message_schema_id\":\"tac-scm-message/2\""));
+    assert!(document.contains("\"message_schema_id\":\"tac-scm-message/3\""));
     assert!(document.contains("\"profile_id\":\"tac-scm-08\""));
     assert!(!document.contains("selectable_profiles"));
     assert!(document.contains("\"runner_cargo_version\":\"0.5.1\""));
