@@ -21,6 +21,7 @@ use crate::historical::{
 #[cfg(test)]
 use crate::historical::{HistoricalFactors, HistoricalProfile, RESEARCH_PROFILE_REVISION};
 use crate::random::{NamedStreams, RandomDraw, RandomError};
+use crate::supplier_market_08;
 use crate::{
     AGENT_IDS, CONFORMANCE_REVISION, CONTRACTS_REVISION, ENGINE_SEMANTIC_ID, EVENT_SCHEMA_ID,
     PROFILE_ID, PROFILE_REVISION, SUPPLIER_MODULE_REVISION,
@@ -4735,8 +4736,8 @@ impl GameEngine {
     }
 
     fn reputation_ppm(&self, line: usize, agent: &str) -> u32 {
-        let rep = &self.supplier_lines[line].reputations[agent];
-        let apr = if COMPONENTS
+        let reputation = &self.supplier_lines[line].reputations[agent];
+        let acceptable_ratio_ppm = if COMPONENTS
             .iter()
             .find(|component| component.id == self.supplier_lines[line].component_id)
             .unwrap()
@@ -4744,16 +4745,19 @@ impl GameEngine {
             .len()
             == 1
         {
-            750_000_000_u64
+            750_000
         } else {
-            450_000_000
+            450_000
         };
-        let numerator =
-            1_000_000_u128 * u128::from(2_000 + rep.purchased + 100 * u64::from(self.day));
-        let denominator = u128::from(
-            2_000 + apr.saturating_mul(rep.offered) / 1_000_000_000 + 100 * u64::from(self.day),
-        );
-        u32::try_from((numerator / denominator).min(1_000_000)).unwrap()
+        supplier_market_08::reputation_ppm(
+            reputation.purchased,
+            reputation.offered,
+            2_000,
+            100,
+            self.day,
+            acceptable_ratio_ppm,
+        )
+        .expect("TAC SCM-08 reputation values are bounded by game limits")
     }
 
     fn final_settlement(&mut self) -> Result<(), GameError> {
