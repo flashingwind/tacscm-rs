@@ -114,7 +114,6 @@ pub struct AllocationRequest {
     pub quantity: u32,
     pub reputation_ppm: u32,
     pub due_day: u32,
-    pub symmetry_rank: u64,
 }
 
 #[cfg(test)]
