@@ -8836,5 +8836,4 @@ mod tests {
             .unwrap();
         assert_eq!(row.mean_ordered_unit_price, Some(167));
     }
-
 }
