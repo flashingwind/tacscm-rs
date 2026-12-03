@@ -7302,6 +7302,7 @@ mod tests {
                 "phase",
                 "agents",
                 "supplier_lines",
+                "supplier_reputations",
                 "customer",
                 "ledger",
                 "random_streams",
@@ -7337,6 +7338,17 @@ mod tests {
         engine.supplier_lines[0].inventory = 1;
         let changed = engine.state_commitment("setup");
         assert_ne!(previous, changed, "supplier state must affect commitment");
+        previous = changed;
+        engine
+            .supplier_reputations
+            .get_mut(&("pintel".into(), engine.agents[0].id.clone()))
+            .unwrap()
+            .offered += 1;
+        let changed = engine.state_commitment("setup");
+        assert_ne!(
+            previous, changed,
+            "supplier reputation state must affect commitment"
+        );
         previous = changed;
         engine.segments[0].q_nano += 1;
         let changed = engine.state_commitment("setup");
