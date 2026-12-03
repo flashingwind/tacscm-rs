@@ -10,7 +10,7 @@ use std::fmt;
 use sha2::{Digest, Sha256};
 
 use crate::arithmetic::{
-    AllocationRequest, ArithmeticError, customer_trend, daily_interest, mul_rate, storage_charge,
+    AllocationRequest, ArithmeticError, customer_trend, mul_rate,
     supplier_capacity, supplier_final_settlement,
 };
 use crate::cbor::Value;
@@ -224,13 +224,15 @@ impl GamePlan {
     pub fn materialize(root_seed: [u8; 32]) -> Result<Self, GameError> {
         let participants = AGENT_IDS.map(str::to_owned);
         let mut streams = NamedStreams::new(root_seed, PROFILE_ID);
-        let (loan_bps, _) = streams.uniform_u64("config/loan-rate", 600, 1_200)?;
-        let (storage_bps, _) = streams.uniform_u64("config/storage-rate", 2_500, 5_000)?;
+        let (loan_sample, _) =
+            streams.uniform_u64("tac-scm-08/financial/loan-percent", 0, 11)?;
+        let (storage_sample, _) =
+            streams.uniform_u64("tac-scm-08/financial/storage-percent", 0, 49)?;
         let (low, _) = streams.uniform_u64("customer/low/initial-mean", 25, 100)?;
         let (mid, _) = streams.uniform_u64("customer/mid/initial-mean", 30, 120)?;
         let (high, _) = streams.uniform_u64("customer/high/initial-mean", 25, 100)?;
-        let loan_rate_ppb = u32::try_from(loan_bps * 100_000).expect("profile rate fits u32");
-        let storage_rate_ppb = u32::try_from(storage_bps * 100_000).expect("profile rate fits u32");
+        let loan_rate_ppb = percent_to_ppb(historical_loan_percent(loan_sample)?);
+        let storage_rate_ppb = percent_to_ppb(historical_storage_percent(storage_sample)?);
         let deposit_rate_ppb = loan_rate_ppb / 2;
         let initial_means_nano = [
             low * 1_000_000_000,
@@ -238,7 +240,7 @@ impl GamePlan {
             high * 1_000_000_000,
         ];
         let stream_patterns = vec![
-            "config/{loan-rate,storage-rate}".into(),
+            "tac-scm-08/financial/{loan-percent,storage-percent}".into(),
             "supplier/{supplier}/{component}/{initial-capacity,capacity/{day}}".into(),
             "customer/{segment}/{initial-mean,trend/{day},count/{day}}".into(),
             "customer/{rfq-id}/{product,quantity,lead-time,reserve,penalty}".into(),
@@ -1515,7 +1517,7 @@ impl GameEngine {
             return Err(GameError::WrongPhase);
         }
         self.finance_open()?;
-        self.historical_storage_open()?;
+        self.storage_open()?;
         self.supplier_fulfillment()?;
         self.factory_execution()?;
         self.customer_settlement()?;
@@ -2373,7 +2375,7 @@ impl GameEngine {
     }
 
     fn historical_storage_open(&mut self) -> Result<(), GameError> {
-        self.phase_open("historical-storage-open")?;
+        self.phase_open("storage-open")?;
         let annual_percent = self.plan.storage_rate_ppb / 10_000_000;
         for agent in 0..self.agents.len() {
             let inventory_value = self.inventory_value_microcredits(agent)?;
@@ -2385,7 +2387,7 @@ impl GameEngine {
             if charge > 0 {
                 self.economic_event_with_id(
                     "storage-assessment",
-                    "historical-storage-open",
+                    "storage-open",
                     &cause_id,
                     Some(&agent_state_id(&self.agents[agent].id)),
                     Value::Map(vec![
@@ -2410,7 +2412,7 @@ impl GameEngine {
                 )?;
             }
             self.transfer(
-                "historical-storage-open",
+                "storage-open",
                 agent,
                 AgentTransfer::Debit("storage-market"),
                 charge,
@@ -2418,7 +2420,7 @@ impl GameEngine {
                 &cause_id,
             )?;
         }
-        self.phase_close("historical-storage-open")
+        self.phase_close("storage-open")
     }
 
     fn supplier_fulfillment(&mut self) -> Result<(), GameError> {
