@@ -227,3 +227,16 @@ Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.
 - The daily scalar transition in `arithmetic::supplier_capacity` matches Equation (3) with `C^nom=550`; arithmetic tests cover the exact rational mapping for representative draws.
 - The source does not define the distribution of `random(-0.05,+0.05)` or how fractional capacity is converted to integer components. Runtime interprets the raw u64 as a uniform draw over that interval and truncates the resulting rational toward zero before applying `max(1, ...)`.
 - Table 7 says initial capacity is typically `C^nom ±35%`; it does not specify a distribution. Runtime uses an inclusive uniform integer draw `357..=743`. This and the daily draw stream names are local deterministic choices, not source-proven random semantics.
+
+
+## Owner-confirmed Rust-version supplement policy (2026-12-05)
+
+The project owner selected the current Rust version of `flashingwind/tacscm-rs`—not the 2007 specification—as the supplement source for unresolved contradictions in CMU-ISR-08-117.
+
+- Clear 2008 rules remain authoritative.
+- When the 2008 report is internally contradictory, inspect current Rust production code, design documentation, and regression tests together.
+- A consistent, tested Rust behavior may be adopted as a project-level `rust-supplement`; it must not be described as an official 2008 rule.
+- An approximation, an isolated helper, or conflicting code/documentation/test evidence is not sufficient. Such a point remains unresolved until made coherent and tested.
+- Older-year specifications are not the default supplement source.
+
+Initial assessment: Eq. (23)'s notation, production conflict-set allocation, and Complete-offer candidate/residual-capacity construction are not currently resolved by the Rust runtime. The runtime's sequential allocation and broad Complete candidate set are documented approximations; the isolated Eq. (24) helper is not called from production. Do not promote those behaviors to supplement rules merely because code exists. Actual-capacity sampling and down-payment refund behavior are unspecified by the 2008 report rather than contradictory, so they remain outside this narrow supplement decision.
