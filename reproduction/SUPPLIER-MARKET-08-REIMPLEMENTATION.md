@@ -64,6 +64,7 @@ Section 4.7 explicitly orders the work:
    - Process reputation tiers from highest to lowest.
    - For each tier, solve the reserve-price constraints jointly because an RFQ changes the price of other RFQs.
    - Respect each RFQ's requested quantity and reserve price.
+   - Deliberately disregard capacity constraints in this stage; capacity is applied only in the following partial-offer and earliest-complete stages.
    - For remaining ties, prefer earlier due dates.
    - A zero-quantity price probe is supported.
 
