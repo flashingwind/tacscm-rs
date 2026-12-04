@@ -122,3 +122,10 @@ A later search extraction of the 2008 paper's Section 4.2 and Section 4.5 makes 
 This means a future runtime model needs at least the original request `q_r`, reserve-adjusted `q'_r`, capacity partial offer quantity (if any), and actual accepted order quantity (if the agent chooses earliest-complete). The new `SupplierRfqQuantityStages` type currently models only the first three and earliest-complete eligibility; it does not yet implement the reputation-exposure calculation or order acceptance semantics.
 
 Searchable source extraction: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition (indexed passage includes Sections 4.2, 4.5 and Tables 1–7). The full PDF is still not directly retrievable in this environment; exact symbols and equation layout remain subject to the existing visual-verification gate.
+
+## Similarity trap: the accessible CiteseerX PDF is the 2006 specification, not the 2008 one
+
+A search for the report title surfaced a CiteseerX PDF titled *The Supply Chain Management Game for the 2006 Trading Agent Competition*, November 2005, report CMU-ISRI-05-132. It is not CMU-ISR-08-117 and must not be used as the TAC SCM-08 source. Its formulas and examples are not a substitute, even where the section names are similar.
+
+- 2006 PDF locator: https://citeseerx.ist.psu.edu/document?doi=dd14827df45bb279506f81f850ffaf5d96bb0dc6&repid=rep1&type=pdf
+- The PDF text itself identifies 2006/CMU-ISRI-05-132; its screenshot retrieval was unavailable in this pass. This reference is recorded only to prevent accidental substitution.
