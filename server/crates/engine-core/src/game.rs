@@ -4364,12 +4364,14 @@ impl GameEngine {
             }
             let pricing_requests = requests
                 .iter()
-                .map(|(agent, request, _)| supplier_market_08::ReservePriceRequest {
-                    quantity: request.quantity,
-                    reputation_ppm: self.reputation_ppm(line_index, agent),
-                    lead_time: usize::try_from(request.due_day - self.day - 1).unwrap(),
-                    max_unit_price: request.max_unit_price,
-                })
+                .map(
+                    |(agent, request, _)| supplier_market_08::ReservePriceRequest {
+                        quantity: request.quantity,
+                        reputation_ppm: self.reputation_ppm(line_index, agent),
+                        lead_time: usize::try_from(request.due_day - self.day - 1).unwrap(),
+                        max_unit_price: request.max_unit_price,
+                    },
+                )
                 .collect::<Vec<_>>();
             let reserve_adjusted = supplier_market_08::optimize_reserve_price_quantities(
                 &pricing_requests,
@@ -4388,14 +4390,12 @@ impl GameEngine {
                     if self.reputation_ppm(line_index, other_agent) < reputation {
                         continue;
                     }
-                    let lead_index =
-                        usize::try_from(other_request.due_day - self.day - 2).unwrap();
+                    let lead_index = usize::try_from(other_request.due_day - self.day - 2).unwrap();
                     rfq_by_lead[lead_index] = rfq_by_lead[lead_index]
                         .checked_add(u64::from(reserve_adjusted[other_index]))
                         .ok_or(ArithmeticError::Overflow)?;
                 }
-                let lead_time =
-                    usize::try_from(request.due_day - self.day - 1).unwrap();
+                let lead_time = usize::try_from(request.due_day - self.day - 1).unwrap();
                 let available = supplier_market_08::candidate_price_available_capacity(
                     self.supplier_lines[line_index].actual_capacity,
                     u64::from(self.supplier_lines[line_index].inventory),
