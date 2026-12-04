@@ -14,7 +14,7 @@ School of Computer Science, Carnegie Mellon University, Pittsburgh, PA 15213.
 **Source PDF:** [Carnegie Mellon University report archive](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)  
 **Dropbox original:** `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`
 
-> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Some equations are retained in fenced text blocks; other equation layouts remain in the extracted text. They have not been reconstructed wholesale as LaTeX. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for visual verification. A separate [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) provides LaTeX transcriptions for equations (1)–(27). Equations (12)–(14) were reconstructed from the user-provided image of PDF page 10 and visually checked; other equations and table layouts have not all been checked against page images.
+> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Some equations are retained in fenced text blocks; other equation layouts remain in the extracted text. Verified equations (12)–(14) and (23)–(24) have been reconstructed as LaTeX from user-provided page images. Tables 1–4 have also been visually checked against PDF pages 11–14, including their column order and intermediate values. Other equation layouts have not all been checked. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for remaining visual verification. A separate [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) provides LaTeX transcriptions for equations (1)–(27).
 
 ---
 
@@ -524,7 +524,7 @@ To produce offers, the supplier must perform three operations, in order, as outl
 
 **Table 1: Existing commitments**
 
-| Day | Willing capacity | Committed capacity | Available capacity|
+| \(d+i\) | \(C^w_{d,i}\) (willing) | \(C^{cm}_{d,i}\) (committed) | \(C^{avl}_{d,i}\) (available) |
 |---:|---:|---:|---:|
 | 16 | 2100 | 1900 | 300|
 | 17 | 2099 | 500 | 1899|
@@ -628,7 +628,7 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 
 **Table 3: Final price setting**
 
-| Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities|
+| \(d+i\) | \(C^{avl\prime\prime}_{d,i}\) (prior availability) | RFQs | \(C^{fr}_{d,i}\) (free) | \(C^{avl\prime}_{d,i}\) (available) | \(P_{d,i}\) (prices) | \(q'_r\) (offered quantities) |
 |---:|---:|---|---:|---:|---|---|
 | 16 | 300 | — | 200 | 300 | — | —|
 | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500|
@@ -650,13 +650,30 @@ Once the reserve-price constraint is satisfied and quantities adjusted as necess
 ∀ g = [d+ 1 . . . E], Cavlg ≥ 0 (22)
 ```
 
-In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is
+In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
 
-used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
+In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\). Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
+
+\[
+\forall r\in R_{rep},\quad q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}
+\tag{23}
+\]
+
+Then, if needed, the conflict-set excess is distributed according to reputation:
+
+\[
+\forall r\in R_{conflict},\quad
+q^{partial}_r=q'_r-C^{conflict}
+\frac{q'_r(1/rep_r^m)}
+{\sum_{r'\in R_{conflict}}q'_{r'}(1/rep_{r'}^m)}
+\tag{24}
+\]
+
+The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity and inverse reputation raised to \(m\).
 
 **Table 4: Allocation data**
 
-| Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial quantities|
+| \(d+i\) | \(C^w_{d,i}\) (willing) | RFQs | \(C^{cm}_{d,i}\) (committed) | \(C^{fr}_{d,i}\) (free) | \(C^{avl}_{d,i}\) (available) | \(q^{partial}_r\) (partial quantities) |
 |---:|---:|---|---:|---:|---:|---|
 | 16 | 2100 | — | 1900 | 200 | 300 | —|
 | 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958|
