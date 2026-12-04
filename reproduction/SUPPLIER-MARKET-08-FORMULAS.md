@@ -117,25 +117,26 @@ C_{d,i}^{avl\prime}=C_{d,i}^{prior}+C_{d,i}^{post}
 [
 C_{d,i}^{prior}
 =i C_d^{ac}
--\sum_{j=1}^{i}
-\left(C_{d,j}^{rfq}
-+\min\left(0,I-\sum_{j=1}^{i}C_{d,j}^{cm}\right)C_{d,j}^{cm}\right)
+-\\sum_{j=1}^{i}C_{d,j}^{rfq}
++\\min\\left(0,I-\\sum_{j=1}^{i}C_{d,j}^{cm}\\right)
 ]
 
 [
 C_{d,i}^{post}
-=\min_{k\in\{d+i+1,\ldots,E\}}
-\left(0,(k-d-i)C_d^{ac}
--\sum_{j=i+1}^{k-d}
-\left(C_{d,j}^{rfq}
-+\min\left(0,I_{d,i}^{post}-\sum_{j=i+1}^{k-d}C_{d,j}^{cm}\right)C_{d,j}^{cm}\right)\right)
+=\\min_{k\\in\\{d+i+1,\\ldots,E\\}}
+\\left(
+0,
+(k-d-i)C_d^{ac}
+-\\sum_{j=i+1}^{k-d}C_{d,j}^{rfq}
++\\min\\left(0,I_{d,i}^{post}-\\sum_{j=i+1}^{k-d}C_{d,j}^{cm}\\right)
+\\right)
 ]
 
 [
 I_{d,i}^{post}=\max\left(0,I-\sum_{j=1}^{i}C_{d,j}^{cm}\right)
 ]
 
-Important: the OCR rendering of equation (12)–(14) is ambiguous in the placement of subscripts and summation limits. The expressions above are a structural transcription, **not yet a verified executable specification**. Check the PDF page image before coding. Pricing demand includes RFQs from agents whose reputation is at least the tier currently being priced, plus unsatisfied existing commitments. Pricing uses projected actual capacity, not expected capacity. Standard (delta=0.5).
+Equations (12)–(14) were visually checked against page 10 of the PDF. In (12) and (13), RFQ quantities are subtracted directly and the inventory shortfall is added once through the `min(0, ...)` term; it is not multiplied by each commitment quantity. The summation bounds are `1..i` in (12), `i+1..k-d` in (13), and `1..i` in (14). Pricing demand includes RFQs from agents whose reputation is at least the tier currently being priced, plus unsatisfied existing commitments. Pricing uses projected actual capacity, not expected capacity. Standard (delta=0.5).
 
 ### Offer processing — equations (15)–(24)
 
