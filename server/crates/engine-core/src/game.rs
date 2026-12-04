@@ -4373,6 +4373,18 @@ impl GameEngine {
                     },
                 )
                 .collect::<Vec<_>>();
+            let pricing_horizon = pricing_requests
+                .iter()
+                .map(|request| request.lead_time)
+                .max()
+                .unwrap_or(1)
+                .max(
+                    committed_by_lead
+                        .iter()
+                        .rposition(|quantity| *quantity > 0)
+                        .map_or(0, |index| index + 1),
+                );
+            committed_by_lead.truncate(pricing_horizon);
             let reserve_adjusted = supplier_market_08::optimize_reserve_price_quantities(
                 &pricing_requests,
                 self.supplier_lines[line_index].actual_capacity,
@@ -4385,7 +4397,7 @@ impl GameEngine {
             let mut reserve_adjusted_by_id = BTreeMap::new();
             for (index, (agent, request, engine_rfq)) in requests.iter().enumerate() {
                 let reputation = self.reputation_ppm(line_index, agent);
-                let mut rfq_by_lead = vec![0_u64; horizon];
+                let mut rfq_by_lead = vec![0_u64; pricing_horizon];
                 for (other_index, (other_agent, other_request, _)) in requests.iter().enumerate() {
                     if self.reputation_ppm(line_index, other_agent) < reputation {
                         continue;
