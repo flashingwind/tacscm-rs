@@ -24,33 +24,34 @@ Keywords: Autonomous Agent, Electronic Commerce, Trading Agent
 
 1. [Background and motivation](#1-background-and-motivation) 2. [Game overview](#2-game-overview) 3. [Agents](#3-agents) - [Production](#31-production) - [Shipping](#32-shipping) - [Inventory storage costs](#33-inventory-storage-costs) - [The bank](#34-the-bank) 4. [Suppliers](#4-suppliers) - [Supplier model](#41-supplier-model) - [Requesting supplies](#42-requesting-supplies) - [Daily production](#43-daily-production) - [Determining available capacity](#44-determining-available-capacity) - [Agent reputation](#45-agent-reputation) - [Supplier pricing](#46-supplier-pricing) - [Offer processing](#47-offer-processing) - [Payment](#48-payment) 5. [Customers](#5-customers) - [Customer demand](#51-customer-demand) - [Customer bid processing](#52-customer-bid-processing) - [Fulfilling customer orders](#53-fulfilling-customer-orders) 6. [Products and components](#6-products-and-components) 7. [Game interaction](#7-game-interaction) - [Game initialization](#71-game-initialization) - [Periodic reports of market state](#72-periodic-reports-of-market-state) - [External Metrics and Game Logs](#73-external-metrics-and-game-logs) A. [Changes from the 2007 TAC-SCM game](#a-changes-from-the-2007-tac-scm-game)
 
-## 1 Background and motivation 1
+## Contents
 
-2 Game overview 1
-
-3 Agents 2
-
-3.1 Production . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.2 Shipping . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.3 Inventory storage costs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.4 The bank . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
-
-4 Suppliers 5
-
-4.1 Supplier model . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5 4.2 Requesting supplies . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6 4.3 Daily production . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7 4.4 Determining available capacity . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7 4.5 Agent reputation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8 4.6 Supplier pricing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9 4.7 Offer processing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
-
-4.7.1 Select winning RFQs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12 4.7.2 Allocate capacity for partial offers . . . . . . . . . . . . . . . . . . . . . . . . 13 4.7.3 Allocate capacity for earliest-complete offers . . . . . . . . . . . . . . . . . . . 14
-
-### 4.8 Payment . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
-
-5 Customers 15
-
-5.1 Customer demand . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15 5.2 Customer bid processing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16 5.3 Fulfilling customer orders . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
-
-6 Products and components 17
-
-7 Game interaction 18
-
-7.1 Game initialization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18 7.2 Periodic reports of market state . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18 7.3 External Metrics and Game Logs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
-
-A Changes from the 2007 TAC-SCM game 22
+1. [Background and motivation](#1-background-and-motivation)
+2. [Game overview](#2-game-overview)
+3. [Agents](#3-agents)
+   - [Production](#31-production)
+   - [Shipping](#32-shipping)
+   - [Inventory storage costs](#33-inventory-storage-costs)
+   - [The bank](#34-the-bank)
+4. [Suppliers](#4-suppliers)
+   - [Supplier model](#41-supplier-model)
+   - [Requesting supplies](#42-requesting-supplies)
+   - [Daily production](#43-daily-production)
+   - [Determining available capacity](#44-determining-available-capacity)
+   - [Agent reputation](#45-agent-reputation)
+   - [Supplier pricing](#46-supplier-pricing)
+   - [Offer processing](#47-offer-processing)
+   - [Payment](#48-payment)
+5. [Customers](#5-customers)
+   - [Customer demand](#51-customer-demand)
+   - [Customer bid processing](#52-customer-bid-processing)
+   - [Fulfilling customer orders](#53-fulfilling-customer-orders)
+6. [Products and components](#6-products-and-components)
+7. [Game interaction](#7-game-interaction)
+   - [Game initialization](#71-game-initialization)
+   - [Periodic reports of market state](#72-periodic-reports-of-market-state)
+   - [External Metrics and Game Logs](#73-external-metrics-and-game-logs)
+A. [Changes from the 2007 TAC-SCM game](#a-changes-from-the-2007-tac-scm-game)
 
 ## 1 Background and motivation
 
@@ -534,11 +535,29 @@ To produce offers, the supplier must perform three operations, in order, as outl
 
 **Table 1: Existing commitments**
 
-| Day | Willing capacity | Committed capacity | Available capacity | |---:|---:|---:|---:| | 16 | 2100 | 1900 | 300 | | 17 | 2099 | 500 | 1899 | | 18 | 2098 | — | 3594 | | 19 | 2097 | 2500 | 3594 | | 20 | 2096 | — | 5690 | | 21 | 2095 | — | 7785 | | 22 | 2084 | 1300 | 8569 | | 23 | 2062 | 1000 | 9631 | | 24 | 2030 | — | 11661 |
+| Day | Willing capacity | Committed capacity | Available capacity|
+|---:|---:|---:|---:| | 16 | 2100 | 1900 | 300|
+| 17 | 2099 | 500 | 1899|
+| 18 | 2098 | — | 3594|
+| 19 | 2097 | 2500 | 3594|
+| 20 | 2096 | — | 5690|
+| 21 | 2095 | — | 7785|
+| 22 | 2084 | 1300 | 8569|
+| 23 | 2062 | 1000 | 9631|
+| 24 | 2030 | — | 11661 |
 
 **Table 2: Agent RFQs**
 
-| RFQ | Reputation | Quantity | Reserve price | Due day | |---:|---:|---:|---:|---:| | 1 | 1.0 | 1000 | 85 | 19 | | 2 | 0.9 | 900 | 70 | 21 | | 3 | 0.7 | 1500 | 0 | 17 | | 4 | 0.9 | 500 | 95 | 21 | | 5 | 1.0 | 200 | 90 | 23 | | 6 | 0.9 | 2000 | 95 | 18 | | 7 | 0.6 | 600 | 90 | 21 | | 8 | 0.9 | 1000 | 90 | 17 | | 9 | 1.0 | 0 | 0 | 20 |
+| RFQ | Reputation | Quantity | Reserve price | Due day|
+|---:|---:|---:|---:|---:| | 1 | 1.0 | 1000 | 85 | 19|
+| 2 | 0.9 | 900 | 70 | 21|
+| 3 | 0.7 | 1500 | 0 | 17|
+| 4 | 0.9 | 500 | 95 | 21|
+| 5 | 1.0 | 200 | 90 | 23|
+| 6 | 0.9 | 2000 | 95 | 18|
+| 7 | 0.6 | 600 | 90 | 21|
+| 8 | 0.9 | 1000 | 90 | 17|
+| 9 | 1.0 | 0 | 0 | 20 |
 
 ### 4.7.1 Select winning RFQs
 
@@ -618,7 +637,16 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 
 **Table 3: Final price setting**
 
-| Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities | |---:|---:|---|---:|---:|---|---| | 16 | 300 | — | — | 200 | — | — | | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500 | | 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000 | | 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000 | | 20 | 5700 | 9 | 2100 | 1080 | 80.3 | 0 | | 21 | 7800 | 2, 4, 7 | 1080 | 2160 | 80.6, 80.6, 90.0 | 0, 500, 520 | | 22 | 8600 | — | 800 | 2960 | — | — | | 23 | 9700 | 5 | 900 | 3860 | 71.7 | 200 | | 24 | 11800 | — | 2100 | 5960 | — | — |
+| Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities|
+|---:|---:|---|---:|---:|---|---| | 16 | 300 | — | — | 200 | — | —|
+| 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500|
+| 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000|
+| 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000|
+| 20 | 5700 | 9 | 2100 | 1080 | 80.3 | 0|
+| 21 | 7800 | 2, 4, 7 | 1080 | 2160 | 80.6, 80.6, 90.0 | 0, 500, 520|
+| 22 | 8600 | — | 800 | 2960 | — | —|
+| 23 | 9700 | 5 | 900 | 3860 | 71.7 | 200|
+| 24 | 11800 | — | 2100 | 5960 | — | — |
 
 ### 4.7.2 Allocate capacity for partial offers
 
@@ -636,7 +664,16 @@ used for making offers, this can result in overcommitment even if computed price
 
 **Table 4: Allocation data**
 
-| Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial quantities | |---:|---:|---|---:|---:|---:|---| | 16 | 2100 | — | 1900 | 200 | 300 | — | | 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958 | | 18 | 2098 | 6 | 2000 | 98 | -1026 | 1660 | | 19 | 2097 | 1 | 3500 | -1403 | -1026 | 876 | | 20 | 2096 | 9 | 0 | 2096 | 1070 | 0 | | 21 | 2095 | 2, 4, 7 | 1020 | 1075 | 2145 | 0, 500, 520 | | 22 | 2084 | — | 1300 | 784 | 2929 | — | | 23 | 2062 | 5 | 1200 | 862 | 3791 | 200 | | 24 | 2030 | — | 0 | 2030 | 5821 | — |
+| Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial quantities|
+|---:|---:|---|---:|---:|---:|---| | 16 | 2100 | — | 1900 | 200 | 300 | —|
+| 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958|
+| 18 | 2098 | 6 | 2000 | 98 | -1026 | 1660|
+| 19 | 2097 | 1 | 3500 | -1403 | -1026 | 876|
+| 20 | 2096 | 9 | 0 | 2096 | 1070 | 0|
+| 21 | 2095 | 2, 4, 7 | 1020 | 1075 | 2145 | 0, 500, 520|
+| 22 | 2084 | — | 1300 | 784 | 2929 | —|
+| 23 | 2062 | 5 | 1200 | 862 | 3791 | 200|
+| 24 | 2030 | — | 0 | 2030 | 5821 | — |
 
 ### 4.7.3 Allocate capacity for earliest-complete offers
 
@@ -720,7 +757,23 @@ CPUs and motherboards are available in two different product families, Pintel an
 
 **Table 5: Bill of Materials**
 
-| SKU | Components | Cycles | Market segment | |---:|---|---:|---| | 1 | 100, 200, 300, 400 | 4 | Low range | | 2 | 100, 200, 300, 401 | 5 | Low range | | 3 | 100, 200, 301, 400 | 5 | Mid range | | 4 | 100, 200, 301, 401 | 6 | Mid range | | 5 | 101, 200, 300, 400 | 5 | Mid range | | 6 | 101, 200, 300, 401 | 6 | High range | | 7 | 101, 200, 301, 400 | 6 | High range | | 8 | 101, 200, 301, 401 | 7 | High range | | 9 | 110, 210, 300, 400 | 4 | Low range | | 10 | 110, 210, 300, 401 | 5 | Low range | | 11 | 110, 210, 301, 400 | 5 | Low range | | 12 | 110, 210, 301, 401 | 6 | Mid range | | 13 | 111, 210, 300, 400 | 5 | Mid range | | 14 | 111, 210, 300, 401 | 6 | Mid range | | 15 | 111, 210, 301, 400 | 6 | High range | | 16 | 111, 210, 301, 401 | 7 | High range |
+| SKU | Components | Cycles | Market segment|
+|---:|---|---:|---| | 1 | 100, 200, 300, 400 | 4 | Low range|
+| 2 | 100, 200, 300, 401 | 5 | Low range|
+| 3 | 100, 200, 301, 400 | 5 | Mid range|
+| 4 | 100, 200, 301, 401 | 6 | Mid range|
+| 5 | 101, 200, 300, 400 | 5 | Mid range|
+| 6 | 101, 200, 300, 401 | 6 | High range|
+| 7 | 101, 200, 301, 400 | 6 | High range|
+| 8 | 101, 200, 301, 401 | 7 | High range|
+| 9 | 110, 210, 300, 400 | 4 | Low range|
+| 10 | 110, 210, 300, 401 | 5 | Low range|
+| 11 | 110, 210, 301, 400 | 5 | Low range|
+| 12 | 110, 210, 301, 401 | 6 | Mid range|
+| 13 | 111, 210, 300, 400 | 5 | Mid range|
+| 14 | 111, 210, 300, 401 | 6 | Mid range|
+| 15 | 111, 210, 301, 400 | 6 | High range|
+| 16 | 111, 210, 301, 401 | 7 | High range |
 
 Each PC type is identified by an integer identifier called a Stock Keeping Unit (SKU). The bill of materials specifies, for each PC type, the constituent components, the number of assembly cycles required, and the market segment it belongs to. The sixteen PC types are classified into three market segments: High range, Mid range, and Low range. As we have seen, customer demand is expressed independently in each segment.
 
@@ -784,7 +837,31 @@ In addition to information that can be gained from the supplier offers and custo
 
 **Table 7: Parameters used in the TAC SCM game**
 
-| Parameter | Symbol | Standard game setting | |---|---|---| | Length of game | E | 220 days | | Agent assembly cell capacity | — | 2000 cycles / day | | Nominal capacity of supplier assembly lines | C_nom | 550 components / day | | Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35% | | Supplier price discount factor | δ | 0.5 | | Down payment due on placement of supplier order | — | 10% | | Acceptable purchase ratio for single-source suppliers | apr_1 | 0.75 | | Acceptable purchase ratio for two-source suppliers | apr_2 | 0.45 | | Initial reputation endowment | — | 2000 | | Reputation recovery rate | — | 100 units/day | | Average customer RFQs in High and Low range markets | [Q_min, Q_max] | 25–100 per day | | Average customer RFQs in Mid range market | [Q_min, Q_max] | 30–120 per day | | Interval between Market Reports | — | 20 days | | RFQ volume trend for customers | [τ_min, τ_max] | [0.95, 1/0.95] | | Range of quantities for individual customer RFQs | [q_min, q_max] | [1, 20] | | Range of lead time (due date) for customer RFQs | — | 3 to 12 days from the day the RFQ is received | | Range of penalties for customer RFQs | [Ψ_min, Ψ_max] | 5% to 15% of customer reserve price per day | | Customer Reserve Price | — | 75–125% of nominal PC component price | | Annual bank debt interest rate | [α_min, α_max] | 6.0–12.0% | | Annual bank deposit interest rate | [α′_min, α′_max] | 0.5α | | Annual storage cost rate | [S_min, S_max] | 25–50% of nominal component price | | Short-term horizon for supplier commitments | T_short | 20 days | | Daily reduction in supplier available capacity for long-term commitments | z | 0.5% | | Allocation reduction exponent | m | 3.0 |
+| Parameter | Symbol | Standard game setting|
+|---|---|---| | Length of game | E | 220 days|
+| Agent assembly cell capacity | — | 2000 cycles / day|
+| Nominal capacity of supplier assembly lines | C_nom | 550 components / day|
+| Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35%|
+| Supplier price discount factor | δ | 0.5|
+| Down payment due on placement of supplier order | — | 10%|
+| Acceptable purchase ratio for single-source suppliers | apr_1 | 0.75|
+| Acceptable purchase ratio for two-source suppliers | apr_2 | 0.45|
+| Initial reputation endowment | — | 2000|
+| Reputation recovery rate | — | 100 units/day|
+| Average customer RFQs in High and Low range markets | [Q_min, Q_max] | 25–100 per day|
+| Average customer RFQs in Mid range market | [Q_min, Q_max] | 30–120 per day|
+| Interval between Market Reports | — | 20 days|
+| RFQ volume trend for customers | [τ_min, τ_max] | [0.95, 1/0.95]|
+| Range of quantities for individual customer RFQs | [q_min, q_max] | [1, 20]|
+| Range of lead time (due date) for customer RFQs | — | 3 to 12 days from the day the RFQ is received|
+| Range of penalties for customer RFQs | [Ψ_min, Ψ_max] | 5% to 15% of customer reserve price per day|
+| Customer Reserve Price | — | 75–125% of nominal PC component price|
+| Annual bank debt interest rate | [α_min, α_max] | 6.0–12.0%|
+| Annual bank deposit interest rate | [α′_min, α′_max] | 0.5α|
+| Annual storage cost rate | [S_min, S_max] | 25–50% of nominal component price|
+| Short-term horizon for supplier commitments | T_short | 20 days|
+| Daily reduction in supplier available capacity for long-term commitments | z | 0.5%|
+| Allocation reduction exponent | m | 3.0 |
 
 Four component type supply reports (one report for CPU, memory, hard disk, and motherboard respectively) are made available every 20 TAC days to all competing agents. The component type supply reports contain the following information for each component:
 
