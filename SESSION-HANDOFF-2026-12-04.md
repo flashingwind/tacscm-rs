@@ -542,3 +542,46 @@
 - sdk/README.md と tournament/SUBMISSION.md は、SDKが原典の上限を強制する現在の状態に更新した。
 - 直前のCIでは、5件のprobe許可テストが他の境界ケースと同じテストメソッドにあり、そこで先に停止していた。テストを分割した後に実装を修正した。最終コミットに対する最新テスト結果はGitHub Actionsからまだ確認できていないため、成功とは扱わない。
 - 今回はSDKの入力検証のみ。Rust engineのsupplier pricing、joint reserve-price optimization、conflict-set allocation等の別個の原典適合ギャップは未解決。
+
+
+## 2026-12-05 runtime correction checkpoint
+
+### Repository
+
+- GitHub repository: `flashingwind/tacscm-rs`, branch `main`.
+- Work was performed through the GitHub connector. Dropbox/local working-tree state was not inspected; no local sync or clean-tree claim is made.
+- The correction commits are recorded in GitHub history. The final HEAD must be re-fetched before the next work session; this handoff update itself creates another commit.
+
+### Source reviewed
+
+- Private canonical transcription: `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md`, current blob `f8663d1e85922a1162ed59ab443c5884755c7722`.
+- Relevant sections: 4.2, 4.3, 4.4, 4.6, 4.7.1–4.7.3 and 4.8. The source says due dates earlier than two days ahead are not considered, while Table 2 lists due day 17 for RFQs 3 and 8 when d=16. This is a literal prose/example mismatch in the report. Runtime eligibility remains based on the explicit Section 4.2 sentence; do not reinterpret the table dates without further source evidence.
+- Section 4.8 requires complete orders to respect earlier due dates and permits partial shipment on the final day. It does not explicitly specify whether down payments for unshipped remainder are refunded. The current no-refund behavior remains a local assumption cross-checked only against SICS 0.8.18.
+
+### Code corrections
+
+1. `server/crates/engine-core/src/supplier_market_08.rs`
+   - Added `cumulative_willing_supply_by_due_offset`.
+   - For a shipment due at offset 2, the helper uses expected/willing capacity at lead-time index 1 (the first future production day), not index 2.
+   - Added a regression test using actual capacity 450, nominal capacity 550 and inventory 100; expected cumulative supply is `[100, 100, 551, 1003]`.
+2. `server/crates/engine-core/src/game.rs`
+   - `clear_supplier_rfqs` now uses the new helper for cumulative supply by due-day offset.
+   - `final_settlement` now orders final-day partial shipments by `(due_day, ordinal)`.
+   - Updated regression coverage so an earlier-due order wins despite a later acceptance ordinal, while equal due dates retain ordinal order.
+3. Documentation updated: `README.md`, `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`, `reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`, this handoff, and the documentation-alignment review.
+
+### Verification
+
+- Files were re-fetched after edits to confirm the new helper is called by `game.rs` and the new helper test is imported.
+- No GitHub Actions workflow run or commit status was returned for the correction sequence by the available GitHub queries. Do not claim Rust tests, formatting or Clippy passed. These checks remain unverified.
+- No local Cargo execution was performed.
+
+### Still unresolved
+
+- Complete Equations (6)–(7) cumulative free/available-capacity behavior and source-backed worked-example vectors.
+- Runtime supplier pricing Equations (10)–(14); current path still calls `historical_supplier_price`.
+- Joint reputation-tier reserve-price optimization Equations (18)–(21).
+- Production-path Eq. (23) individual free-capacity cap and Eq. (24) conflict-set allocation; the helper currently reproduces Table 4 but remains isolated.
+- Exact conflict-set membership, Complete candidate set, residual capacity construction and Table 1–4 end-to-end fixture.
+- Actual-capacity random draw mapping/initialization and rounding semantics.
+- 2008-specific terminal down-payment treatment for unshipped remainder is unspecified by the report; do not claim the local no-refund behavior is source-proven.
