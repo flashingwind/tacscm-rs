@@ -16,7 +16,7 @@ use crate::crypto::{hex, sha256, sha256_value};
 use crate::historical::{
     HistoricalError, historical_finance_balance, historical_loan_percent,
     historical_storage_charge, historical_storage_percent, historical_supplier_final_settlement,
-    historical_supplier_price, percent_to_ppb,
+    percent_to_ppb,
 };
 use crate::random::{NamedStreams, RandomDraw, RandomError};
 use crate::supplier_market_08;
@@ -4349,36 +4349,78 @@ impl GameEngine {
             }
             let budgets =
                 std::array::from_fn(|index| supply[index].saturating_sub(committed[index]));
-            let batch_requested_quantity =
-                requests.iter().try_fold(0_u64, |total, (_, rfq, _)| {
-                    total
-                        .checked_add(u64::from(rfq.quantity))
-                        .ok_or(ArithmeticError::Overflow)
-                })?;
+            let mut committed_by_lead = vec![0_u64; horizon];
+            for order in &self.supplier_lines[line_index].orders {
+                if order.delivered >= order.quantity {
+                    continue;
+                }
+                let lead_time = order.due_day.saturating_sub(self.day + 1).max(1);
+                let lead_index = usize::try_from(lead_time - 1).unwrap();
+                if lead_index < horizon {
+                    committed_by_lead[lead_index] = committed_by_lead[lead_index]
+                        .checked_add(u64::from(order.quantity - order.delivered))
+                        .ok_or(ArithmeticError::Overflow)?;
+                }
+            }
+            let pricing_requests = requests
+                .iter()
+                .map(|(agent, request, _)| supplier_market_08::ReservePriceRequest {
+                    quantity: request.quantity,
+                    reputation_ppm: self.reputation_ppm(line_index, agent),
+                    lead_time: usize::try_from(request.due_day - self.day - 1).unwrap(),
+                    max_unit_price: request.max_unit_price,
+                })
+                .collect::<Vec<_>>();
+            let reserve_adjusted = supplier_market_08::optimize_reserve_price_quantities(
+                &pricing_requests,
+                self.supplier_lines[line_index].actual_capacity,
+                u64::from(self.supplier_lines[line_index].inventory),
+                &committed_by_lead,
+                base,
+                500_000_000,
+            )?;
             let mut request_prices = BTreeMap::new();
-            for (agent, request, engine_rfq) in &requests {
-                let day = usize::try_from(request.due_day).unwrap();
-                let price = historical_supplier_price(
+            let mut reserve_adjusted_by_id = BTreeMap::new();
+            for (index, (agent, request, engine_rfq)) in requests.iter().enumerate() {
+                let reputation = self.reputation_ppm(line_index, agent);
+                let mut rfq_by_lead = vec![0_u64; horizon];
+                for (other_index, (other_agent, other_request, _)) in requests.iter().enumerate() {
+                    if self.reputation_ppm(line_index, other_agent) < reputation {
+                        continue;
+                    }
+                    let lead_index =
+                        usize::try_from(other_request.due_day - self.day - 2).unwrap();
+                    rfq_by_lead[lead_index] = rfq_by_lead[lead_index]
+                        .checked_add(u64::from(reserve_adjusted[other_index]))
+                        .ok_or(ArithmeticError::Overflow)?;
+                }
+                let lead_time =
+                    usize::try_from(request.due_day - self.day - 1).unwrap();
+                let available = supplier_market_08::candidate_price_available_capacity(
+                    self.supplier_lines[line_index].actual_capacity,
+                    u64::from(self.supplier_lines[line_index].inventory),
+                    &rfq_by_lead,
+                    &committed_by_lead,
+                    lead_time,
+                )?;
+                let price = supplier_market_08::offer_price(
                     base,
-                    supply[day],
-                    committed[day],
-                    batch_requested_quantity,
-                    self.reputation_ppm(line_index, agent),
+                    500_000_000,
+                    available,
+                    u32::try_from(lead_time).unwrap(),
+                    self.supplier_lines[line_index].actual_capacity,
                 )?;
                 request_prices.insert(engine_rfq.clone(), price);
+                reserve_adjusted_by_id.insert(engine_rfq.clone(), reserve_adjusted[index]);
             }
             let eligible: Vec<_> = requests
                 .iter()
                 .filter(|(_, request, engine_rfq)| {
-                    let posted = request_prices[engine_rfq];
-                    request.quantity > 0
-                        && request
-                            .max_unit_price
-                            .is_none_or(|maximum| maximum == 0 || maximum >= posted)
+                    request.quantity > 0 && reserve_adjusted_by_id[engine_rfq] > 0
                 })
                 .map(|(agent, r, engine_rfq)| AllocationRequest {
                     id: engine_rfq.clone(),
-                    quantity: r.quantity,
+                    quantity: reserve_adjusted_by_id[engine_rfq],
                     reputation_ppm: self.reputation_ppm(line_index, agent),
                     due_day: r.due_day,
                 })
@@ -4407,14 +4449,11 @@ impl GameEngine {
                     continue;
                 }
                 let allocated = allocations.get(engine_rfq).copied().unwrap_or(0);
+                let reserve_quantity = reserve_adjusted_by_id[engine_rfq];
                 let stages = supplier_market_08::SupplierRfqQuantityStages {
                     requested: request.quantity,
-                    // The joint reserve-price optimizer is not integrated
-                    // yet. For currently price-eligible RFQs, q'_r remains
-                    // the full request; rejected prices produce no
-                    // earliest-complete alternative.
-                    reserve_adjusted: request.quantity,
-                    capacity_partial: (allocated < request.quantity).then_some(allocated),
+                    reserve_adjusted: reserve_quantity,
+                    capacity_partial: (allocated < reserve_quantity).then_some(allocated),
                 };
                 let Some(complete_quantity) = stages.earliest_complete_quantity()? else {
                     continue;
@@ -4457,13 +4496,12 @@ impl GameEngine {
             for (agent, rfq, engine_rfq) in requests {
                 let quantity = allocations.get(&engine_rfq).copied().unwrap_or(0);
                 let posted = request_prices[&engine_rfq];
+                let reserve_quantity = reserve_adjusted_by_id[&engine_rfq];
                 let stages = supplier_market_08::SupplierRfqQuantityStages {
                     requested: rfq.quantity,
-                    // Until the tier-wise reserve-price optimizer is connected,
-                    // the eligible request quantity is the current q'_r.
-                    reserve_adjusted: rfq.quantity,
+                    reserve_adjusted: reserve_quantity,
                     capacity_partial: (eligible_ids.contains(&engine_rfq)
-                        && quantity < rfq.quantity)
+                        && quantity < reserve_quantity)
                         .then_some(quantity),
                 };
                 let kind = if rfq.quantity == 0 {
