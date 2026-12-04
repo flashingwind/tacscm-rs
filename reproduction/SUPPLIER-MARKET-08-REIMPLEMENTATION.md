@@ -115,7 +115,7 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 
 ## Decisions required from evidence, not guesswork
 
-- Exact corrected 2008 Section 4 equations and worked-example values not yet visually checked. Equations (12)–(14), (23)–(24) and Tables 1–4 are now image-verified; other equations, table layouts and figures remain subject to their own evidence checks.
+- The original PDF transcription has been visually checked in full: Equations (1)–(27) and Tables 1–7. Figure images are not embedded; the original captions are retained.
 - Tie-breaking when the 2008 specification leaves implementation latitude.
 - The precise mapping of random draws and process seeds to supplier capacity.
 - Exact rounding semantics at each formula boundary.
@@ -131,7 +131,7 @@ Equations (12)–(14) are no longer provisional at the glyph/index level: the us
 - These helpers are **not integrated** into `clear_supplier_rfqs`; the runtime
   still calls `historical_supplier_price`, which is an approximation and is
   not TAC SCM-08 compliant.
-- Equations (12)–(14) were visually checked against the user-provided image of PDF page 10 and corrected in the formula transcription. The exact runtime implementation and rounding behavior remain unverified; Equation (23)'s superscript/index also remains unchecked.
+- The complete original PDF was subsequently visually checked; Equations (1)–(27) and Tables 1–7 are confirmed in the formula transcription. The exact runtime implementation and rounding behavior remain unverified.
 - The Equation 10 helper uses the engine's microcredit half-even rounding.
   The original server's exact price-rounding precision remains unconfirmed.
 
@@ -179,7 +179,7 @@ against the 2008 rules or server source before treating it as normative.
 - Exact joint reserve-price tier optimization and positive q'_r reduction under reserve-price constraints.
 - Exact conflict-set detection, Eq. (23) individual free-capacity pre-reduction and Eq. (24) partial-offer allocation in the production RFQ path. The current on-date allocation remains sequential and is not the specified reputation-weighted conflict allocation.
 - The shared Complete scheduler currently treats all capacity-partial RFQs as its candidate set; exact conflict-set membership remains to be implemented. The runtime subtracts all on-date allocations from the capacity budget before Complete scheduling, while the helper contract specifies reserving existing orders and non-conflict partial offers. Whether this double-counts the candidate RFQs' partial alternatives has not been resolved against the source algorithm. Its residual daily capacity construction and integer remainder behavior still need worked-example verification.
-- Equations (12)–(14) are visually checked against the user-provided image of page 10 and are transcribed in the formula document. This does not verify Equation (23), Tables 1–4, or the complete pricing/offer algorithm.
+- Equations (1)–(27) and Tables 1–7 are visually checked against the complete original PDF and transcribed in the formula document. This does not verify the runtime pricing/offer algorithm.
 - The runtime still uses `historical_supplier_price`; it does not yet use `candidate_price_available_capacity` and `offer_price` for actual supplier RFQs.
 
 ### Source-version warning
