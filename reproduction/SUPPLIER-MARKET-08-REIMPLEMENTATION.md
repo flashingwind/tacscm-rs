@@ -2,7 +2,7 @@
 
 - Date: 2026-12-03
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
-- Public source copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Official source PDF: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
 - Status: TAC SCM-08-only runtime reset is in place; research profile switches and legacy challenge supplier pricing/weighted-allocation paths are removed. Isolated Eq. (24) conflict allocation and earliest-complete scheduler helpers now have fixtures, but the current supplier algorithm remains an approximation.
 
@@ -54,7 +54,7 @@ This is materially different from treating reputation as a static score or simpl
 
 Section 4.6 computes prices from demand-to-supply pressure and reputation. For each reputation tier, demand includes current RFQs from agents at least as reputable as that tier plus existing unsatisfied commitments. Supply uses projected **actual** capacity for pricing, not expected capacity. The formula separates prior availability and the negative effect of commitments due later in the horizon.
 
-The corrected 2008 Section 4 formulas are authoritative. Do not transcribe the equations from OCR without checking the PDF glyphs and summation limits.
+The 2008 source formulas are authoritative. Equations (12)–(14) have been checked against the user-provided image of PDF page 10; their verified transcription is in `SUPPLIER-MARKET-08-FORMULAS.md`. The superscript/index in Equation (23), the intermediate columns in Tables 1–4, and the remaining worked-example layout have not been visually checked.
 
 ### E. Offer processing: three stages
 
@@ -115,13 +115,13 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 
 ## Decisions required from evidence, not guesswork
 
-- Exact corrected 2008 Section 4 equations, especially the summation bounds in the pricing/availability formulas.
+- Exact corrected 2008 Section 4 equations and worked-example values that have not yet been visually checked, including the superscript/index of the individual-capacity bound in Equation (23).
 - Tie-breaking when the 2008 specification leaves implementation latitude.
 - The precise mapping of random draws and process seeds to supplier capacity.
 - Exact rounding semantics at each formula boundary.
 - Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
 
-Do not integrate the provisional Equation 12–14 pricing transcription into the authoritative price path until its symbols and summation bounds are independently checked against the 2008 PDF. Source-independent state models, exposure accounting, and capacity-scheduling pieces may be integrated when their behavior is explicitly grounded in Sections 4.2, 4.5, and 4.7.3, with approximations and remaining gaps documented.
+Equations (12)–(14) are no longer provisional at the glyph/index level: the user-provided image of page 10 was checked and the transcription was corrected. This resolves the transcription question, but does not make the pricing path implemented or verified. The candidate pricing helpers remain isolated; integrate them only after the remaining pricing algorithm, rounding behavior, and worked examples are checked and tested. The superscript/index in Equation (23) remains unverified.
 
 
 ## Implementation update (2026-12-03)
@@ -131,9 +131,7 @@ Do not integrate the provisional Equation 12–14 pricing transcription into the
 - These helpers are **not integrated** into `clear_supplier_rfqs`; the runtime
   still calls `historical_supplier_price`, which is an approximation and is
   not TAC SCM-08 compliant.
-- The availability transcription for Equations 11-14 remains provisional
-  until its PDF glyphs and summation limits are independently checked. Do not
-  integrate it before that verification.
+- Equations (12)–(14) were visually checked against the user-provided image of PDF page 10 and corrected in the formula transcription. The exact runtime implementation and rounding behavior remain unverified; Equation (23)'s superscript/index also remains unchecked.
 - The Equation 10 helper uses the engine's microcredit half-even rounding.
   The original server's exact price-rounding precision remains unconfirmed.
 
@@ -181,7 +179,7 @@ against the 2008 rules or server source before treating it as normative.
 - Exact joint reserve-price tier optimization and positive q'_r reduction under reserve-price constraints.
 - Exact conflict-set detection, individual capacity pre-reduction and Eq. (24) partial-offer allocation in the production RFQ path. The current on-date allocation remains sequential and is not the specified reputation-weighted conflict allocation.
 - The shared Complete scheduler currently treats all capacity-partial RFQs as its candidate set; exact conflict-set membership remains to be implemented. The runtime subtracts all on-date allocations from the capacity budget before Complete scheduling, while the helper contract specifies reserving existing orders and non-conflict partial offers. Whether this double-counts the candidate RFQs' partial alternatives has not been resolved against the source algorithm. Its residual daily capacity construction and integer remainder behavior still need worked-example verification.
-- Equations 12–14 remain provisional at the glyph/index level. The 2008 Academia indexed text gives a clearer OCR transcription, but the actual CMU-ISR-08-117 PDF has not been obtained or visually checked. Do not treat the indexed text as page-image verification.
+- Equations (12)–(14) are visually checked against the user-provided image of page 10 and are transcribed in the formula document. This does not verify Equation (23), Tables 1–4, or the complete pricing/offer algorithm.
 - The runtime still uses `historical_supplier_price`; it does not yet use `candidate_price_available_capacity` and `offer_price` for actual supplier RFQs.
 
 ### Source-version warning
