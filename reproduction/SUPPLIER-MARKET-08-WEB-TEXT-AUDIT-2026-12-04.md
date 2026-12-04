@@ -31,7 +31,7 @@
 3. RFQs tied on reputation share equally the capacity available on each day while requests remain unsatisfied. The text notes this usually gives smaller requests earlier completion dates.
 4. The worked example gives RFQ 1 an earliest-complete date of day 20 and RFQs 3, 6, and 8 a date of day 21.
 
-## Current Rust implementation comparison
+## Runtime comparison at the initial audit snapshot (before the 2026-12-04 integration)
 
 - `server/crates/engine-core/src/game.rs::clear_supplier_rfqs` still prices each RFQ with `historical_supplier_price(base, supply, committed, batch_requested_quantity, reputation)`.
 - It then admits requests by checking the reserve price against that approximation and allocates offers sequentially using `maximum_cumulative_quantity` and a shared shadow array.
@@ -58,7 +58,7 @@ CMU Libraries states that its technical-report collection includes more than 70,
 No author decision was made. This is an evidence/audit note only. It does not change the TAC SCM-08 scope, the independent `tacscm-rs` repository, or any decision-register entry.
 
 
-## Additional runtime mismatch found by direct code inspection
+## Runtime mismatches at the pre-integration snapshot (subsequently partly fixed)
 
 The current `clear_supplier_rfqs` flow has two additional conformance gaps beyond the approximation of the price and allocator:
 
@@ -98,7 +98,7 @@ The fuller indexed extraction exposes an important three-stage distinction that 
 
 The published example demonstrates why these are not interchangeable. At day d=16, the indexed Table 2 contains RFQs #1–#9; after reserve-price optimization, the 2008 text reports #8 at q'=120 (requested 1,000) and #7 at q'=520 (requested 600). The later conflict-set partial allocation includes RFQ #8 at 100, alongside RFQs #3, #6 and #1 at 958, 1,660 and 876. Thus RFQ #8 has a capacity-reduced partial offer of 100 and an earliest-complete offer for the reserve-adjusted amount 120. RFQ #7 has q'=520 due to its reserve-price constraint and gets no earliest-complete offer because there is no further capacity-shortage reduction.
 
-The current Rust path collapses q_r, q'_r, and q_r^partial into `rfq.quantity` and the allocator's `quantity`. This causes the Complete offer to use q_r (the original 1,000/600) instead of the relevant q'_r (120/520), and makes it impossible to reproduce the RFQ #7 exclusion rule exactly. It also uses q_r/5 in reputation exposure, while the specification's 20% term uses q'_r/5.
+At the time of this earlier snapshot, the runtime collapsed q_r, q'_r, and q_r^partial into `rfq.quantity` and the allocator's `quantity`. The later `SupplierRfqQuantityStages` integration separates these values structurally and uses q'_r for Complete quantity and reputation exposure. However, the production price optimizer still does not calculate reduced q'_r: currently eligible RFQs continue to use the temporary assumption q'_r=q_r, so the RFQ #8/#7 reserve-price examples are not yet reproduced end to end.
 
 The indexed Table 2/3 values are transcribed for audit and test-design purposes, not yet promoted as visually verified golden fixtures. The source page was still not directly retrievable and no source PDF page screenshot was available.
 
@@ -143,7 +143,7 @@ Added `SupplierRfqQuantityStages` in `server/crates/engine-core/src/supplier_mar
 
 Scope note: this is isolated domain scaffolding and regression coverage only. It is not connected to the production supplier RFQ path, does not implement the 20% reputation exposure rule, and does not implement joint reserve-price tier pricing, conflict-set allocation, or earliest-complete scheduling. No runtime behavior change is claimed until the full pipeline is integrated and tested.
 
-## Runtime integration checkpoint — quantity stages and reputation exposure (CI #97 pending)
+## Historical runtime checkpoint — quantity stages and reputation exposure (before shared Complete scheduling)
 
 The quantity-stage model is now used by `clear_supplier_rfqs` for the currently supported full-quantity price-eligible path:
 
@@ -165,11 +165,13 @@ Two search results surfaced CiteseerX PDFs with nearly identical titles and supp
 - The matching 2008 document remains the Academia entry `https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition`, which identifies May 2008 and CMU-ISR-08-117. Its indexed text gives q'_8=120, q'_7=520, conflict excess 1,026, and partial quantities for RFQs #8/#3/#6/#1 of 100/958/1,660/876. The indexed 2008 Eq. (24) allocation weight is q'_r / reputation_r^m with m=3.0.
 
 Do not infer 2008 formulas from the 2005/2006 PDFs, even where notation and section organization are similar. The 2008 PDF itself still has not been obtained as bytes or visually inspected; indexed text supports the algorithm outline and worked example but does not close the page-image verification gate for Eq. (12)–(14).
-## Additional explicit earliest-complete pricing rule
+## Earlier explicit earliest-complete pricing gap (fixed by the later shared-scheduler change)
 
-The indexed 2008 Section 4.7.3 passage states that an earliest-complete offer uses the same unit price as its corresponding on-date partial offer. The current Rust `clear_supplier_rfqs` still recalculates `historical_supplier_price` for each later candidate due day and stores that later-day price in the Complete offer. This is a further conformance gap: once the quantity/capacity scheduler is corrected, Complete offer creation must carry forward the original RFQ offer price rather than reprice at the alternative date.
+The indexed 2008 Section 4.7.3 passage states that an earliest-complete offer uses the same unit price as its corresponding on-date partial offer. At the time this mismatch was first recorded, `clear_supplier_rfqs` recalculated `historical_supplier_price` for each later candidate due day. The shared-scheduler change subsequently removed that behavior: Complete offers now carry the original posted OnDate price. CI #102 adds a direct equality assertion for this rule.
 
 Source: 2008 CMU-ISR-08-117 Academia indexed text, Section 4.7.3; the PDF itself remains unavailable for visual verification.
+> **Snapshot note:** The sections above titled “initial audit snapshot”, “pre-integration snapshot”, and “historical runtime checkpoint” preserve findings from earlier code states. They are not descriptions of the current branch where explicitly superseded below.
+
 ## Shared earliest-complete runtime scheduler checkpoint (CI #101 passed; current assertion CI #102 pending)
 
 **Reservation caveat:** the helper contract says callers reserve existing orders and non-conflict partial offers before calling the shared scheduler. The current runtime instead passes `shadow`, which contains all on-date allocations, while its candidates are all capacity-partial RFQs rather than a source-derived conflict set. It is not yet established whether subtracting those candidate partial offers is correct; this is an explicit open conformance question, not a verified interpretation of Section 4.7.3.
