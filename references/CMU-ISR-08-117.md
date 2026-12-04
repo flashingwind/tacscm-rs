@@ -551,6 +551,8 @@ In our example, the RFQs in Table 2 are divided into reputation sets with values
 | 23 | 9700 | 5 | 900 | 3860 | 71.7 | 200|
 | 24 | 11800 | — | 2100 | 5960 | — | — |
 
+Note that the prices quoted for RFQs #4 and #7 and for RFQs #8 and #3 are quite different. This, and the reduction in quantity for RFQ #7, are the results of the differences in reputation between them.
+
 ### 4.7.2 Allocate capacity for partial offers
 
 Once the reserve-price constraint is satisfied and quantities adjusted as necessary to satisfy it, it is possible that capacity constraints will still not be satisfied. We must now adjust offer quantities so that the available capacity (see Equation 7) is non-negative. This constraint is expressed as
@@ -562,7 +564,9 @@ Once the reserve-price constraint is satisfied and quantities adjusted as necess
 
 In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.[^3]
 
-In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\). Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
+In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), which has an excess demand \(C^{conflict}=1026\) units. The quantities for partial offers \(q_r^{partial}\leq q'_r\) are generated in two steps, according to the agent reputations, as follows:
+
+1. Offer quantities for individual requests cannot exceed actual capacity; the supplier does not make offers for quantities that are physically impossible to produce. It therefore reduces such individually unrealistic quantities before considering conflicts among requests. The individual quantity is bounded by the cumulative free capacity through the RFQ’s lead-time index:
 
 \[
 \forall r\in R_{rep},\quad q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}
@@ -579,7 +583,7 @@ q^{partial}_r=q'_r-C^{conflict}
 \tag{24}
 \]
 
-The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
+The exponent \(m\) controls the relative allocation according to reputation. This formula divides the shortage among the conflicting RFQs in proportion to the respective values of \(1/rep_r^m\). If \(m=3.0\) (the tournament value), then an agent with reputation 1.0 has an advantage of about 37% over an agent with reputation 0.9. The final column in Table 4 shows the adjusted quantities for the four RFQs in the conflict set. Conflict sets are always identifiable by negative availability on day \(d+1\).
 
 **Table 4: Allocation data**
 
