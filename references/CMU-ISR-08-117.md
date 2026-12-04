@@ -141,7 +141,7 @@ Day d+ 2 PCs are shipped, and will arrive at the customer on the same day.
 
 ### 3.3 Inventory storage costs
 
-Each day, the agent receives a message from its factory giving the quantities of the various components and PCs in inventory. Finished goods and components kept in inventory (components not used for production and PCs not shipped) will be charged a daily storage cost S, which is a percentage of the base price of components. The storage cost will be chosen randomly in the range [Smin , Smax ] (see Table 7 on page 19) at the start of the game and revealed to all the agents. This cost will remain fixed throughout the game and will be applied to the inventory on hand at the end of every day. Storage cost is specified per year (220 days).
+Each day, the agent receives a message from its factory giving the quantities of the various components and PCs in inventory. Finished goods and components kept in inventory (components not used for production and PCs not shipped) are charged a daily storage cost \(S\), which is a percentage of the base price of components. The storage cost is chosen randomly in the range \([S_{min},S_{max}]\) (see Table 7 on page 19) at the start of the game and revealed to all agents. This cost remains fixed throughout the game and is applied to the inventory on hand at the end of every day. Storage cost is specified per year (220 days).
 
 ### 3.4 The bank
 
@@ -207,7 +207,7 @@ Suppliers operate under the following assumptions:
 
 ### 4.2 Requesting supplies
 
-Each day, each agent may send up to five RFQs to each supplier for each of the products offered by that supplier, for a total of ten RFQs per supplier. Each RFQ \(r\) represents a request for a specified quantity \(q_r\) of a particular component type \(c\), to be delivered on a date \(i_r+1\) days in the future, but only if the quoted price is no higher than a reserve price \(\rho_r\) per unit. If \(\rho_r=0\), this is interpreted as “unconstrained” and an offer will be generated regardless of unit price. If \(q_r=0\), a price will be quoted for the given due date, but no order can be made. RFQs with due dates beyond the end of the game, or with due dates earlier than 2 days in the future, will not be considered. Once the supplier computes prices, an offer will be generated for each RFQ \(r\), specifying a possibly reduced quantity \(q'_r\), such that the quoted unit price is no higher than \(\rho_r\). If the reserve-price constraint cannot be met, even for a single unit, then the quoted quantity \(q'_r\) will be 0 (see Section 4.6 for details).
+Each day, each agent may send up to five RFQs to each supplier for each of the products offered by that supplier, for a total of ten RFQs per supplier. Each RFQ \(r\) represents a request for a specified quantity \(q_r\) of a particular component type \(c\), to be delivered on a date \(i_r+1\) days in the future[^1], but only if the quoted price is no higher than a reserve price \(\rho_r\) per unit. If \(\rho_r=0\), this is interpreted as “unconstrained” and an offer will be generated regardless of unit price. If \(q_r=0\), a price will be quoted for the given due date, but no order can be made. RFQs with due dates beyond the end of the game, or with due dates earlier than 2 days in the future, will not be considered. Once the supplier computes prices, an offer will be generated for each RFQ \(r\), specifying a possibly reduced quantity \(q'_r\), such that the quoted unit price is no higher than \(\rho_r\). If the reserve-price constraint cannot be met, even for a single unit, then the quoted quantity \(q'_r\) will be 0 (see Section 4.6 for details).
 
 The supplier collects all RFQs received during the day and processes them together at the end of the day to find a combination of offers that approximately maximizes its revenue. On the following day, the supplier sends each agent an offer for each RFQ \(r\), containing the price \(P_r\), adjusted quantity \(q'_r\), and due date. It is possible that the supplier will not be able (or willing—see Section 4.4) to supply the entire quantity requested in the RFQ by the due date, even if the reserve price does not constrain the quantity. In this situation, and only if the reserve price specified in the RFQ is either 0 or high enough[^2], the supplier may respond by issuing up to two amended offers, each of which relaxes one of the two constraints, quantity or due date:
 
@@ -301,7 +301,7 @@ Available capacity is always non-negative (see Equation 16), because shipment da
 
 ### 4.5 Agent reputation
 
-Suppliers give preference in pricing and allocation to agents who are “better” customers (see Section 4.7). To accomplish this, each supplier keeps track of its interaction with each agent a by maintaining an “order ratio” \(\zeta_a\) for each agent \(a\). This ratio is 1 at the beginning of the game, and it is used to compute a reputation, which the supplier uses to discount the expected value of offers made to that agent.
+Suppliers give preference in pricing and allocation to agents who are “better” customers (see Section 4.7). To accomplish this, each supplier keeps track of its interaction with each agent \(a\) by maintaining an “order ratio” \(\zeta_a\). This ratio is 1 at the beginning of the game and is used to compute a reputation, which the supplier uses to discount the expected value of offers made to that agent.
 
 The order ratio for agent \(a\) is
 
@@ -310,9 +310,9 @@ The order ratio for agent \(a\) is
 \tag{8}
 \]
 
-For each supplier, \(quantityOffered_a\) is the sum of the quantities in all the offers issued by the supplier to agent \(a\) thus far, and \(quantityPurchased_a\) is the total quantity that agent \(a\) has purchased from the supplier. Agents have considerable control over this value, since they specify a reserve price in their RFQs to suppliers, and suppliers do not make offers for which computed prices exceed the reserve prices.
+For each supplier, \(\mathrm{quantityOffered}_a\) is the sum of the quantities in all the offers issued by the supplier to agent \(a\) thus far, and \(\mathrm{quantityPurchased}_a\) is the total quantity that agent \(a\) has purchased from the supplier. Agents have considerable control over this value, since they specify a reserve price in their RFQs to suppliers, and suppliers do not make offers for which computed prices exceed the reserve prices.
 
-If an agent’s reserve price for a particular RFQ \(r\) cannot be met, the supplier will compute a reduced quantity \(q'_r\) that allows the reserve-price constraint to be met, and \(quantityOffered_r=q'_r\) (see Section 4.7 for details). If the reserve price for an RFQ can be met, but the quantity cannot be met because of the supplier’s capacity limitation, the agent may receive two offers: a partial offer (see Section 4.7.2) and an earliest-complete offer (see Section 4.7.3). The agent may order either but not both. For computing the reputation impact of a particular RFQ \(r\), however, \(quantityOffered_r\) is the greatest of the following three quantities:
+If an agent’s reserve price for a particular RFQ \(r\) cannot be met, the supplier will compute a reduced quantity \(q'_r\) that allows the reserve-price constraint to be met, and \(\mathrm{quantityOffered}_r=q'_r\) (see Section 4.7 for details). If the reserve price for an RFQ can be met, but the quantity cannot be met because of the supplier’s capacity limitation, the agent may receive two offers: a partial offer (see Section 4.7.2) and an earliest-complete offer (see Section 4.7.3). The agent may order either but not both. For computing the reputation impact of a particular RFQ \(r\), however, \(quantityOffered_r\) is the greatest of the following three quantities:
 
 1. The quantity in the partial offer.
 2. The quantity actually ordered, if the agent accepts the earliest-complete offer.
@@ -327,9 +327,9 @@ rep_a=\frac{\min(apr,\zeta_a)}{apr}
 \tag{9}
 \]
 
-This mechanism is used to discourage agents from repeatedly requesting large quantities of a particular component, while having no intention to purchase. The objective of such a strategy could be, for example, to block other genuinely interested agents from procuring supplies, or to raise the prices of supplies for other agents. An agent that employs such a blocking strategy repeatedly would have a low repa, and hence each offer made against its RFQs is assumed to produce a lower contribution to the supplier’s profit than indicated by the offer price.
+This mechanism is used to discourage agents from repeatedly requesting large quantities of a particular component, while having no intention to purchase. The objective of such a strategy could be, for example, to block other genuinely interested agents from procuring supplies, or to raise the prices of supplies for other agents. An agent that employs such a blocking strategy repeatedly would have a low \(rep_a\), and hence each offer made against its RFQs is assumed to produce a lower contribution to the supplier’s profit than indicated by the offer price.
 
-Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of \(quantityPurchased_0=quantityOffered_0=2000\) (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent \(a\) is given an increment of 100 units each day to both quantityPurchased a and quantityOffereda. This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
+Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of \(\mathrm{quantityPurchased}_0=\mathrm{quantityOffered}_0=2000\) (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent \(a\) is given an increment of 100 units each day to both quantityPurchased a and quantityOffereda. This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
 
 ### 4.6 Supplier pricing
 
@@ -396,7 +396,7 @@ C_{d,i}^{post}
 \sum_{j=i+1}^{k-d}C_{d,j}^{rfq}\\
 &+
 \min\left(
-0,,
+0,
 I_{d,i}^{post}
 -
 \sum_{j=i+1}^{k-d}C_{d,j}^{cm}
@@ -414,7 +414,7 @@ where \(I_{d,i}^{post}\) is the inventory remaining after computing \(C_{d,i}^{p
 I_{d,i}^{post}
 =
 \max\left(
-0,,
+0,
 I-\sum_{j=1}^{i}C_{d,j}^{cm}
 \right)
 \tag{14}
@@ -461,7 +461,7 @@ To produce offers, the supplier must perform three operations, in order, as outl
 
 2. If capacity constraints are violated, then generate partial offers in a way that satisfies capacity constraints and gives preference to agents with higher reputations (Section 4.7.2).
 
-3. If possible, generate earliest complete offers for each of the partial offers generated in step 2 (Section 4.7.3).
+3. If possible, generate earliest-complete offers for each of the partial offers generated in step 2 (Section 4.7.3).
 
 **Table 1: Existing commitments**
 
@@ -495,13 +495,9 @@ To produce offers, the supplier must perform three operations, in order, as outl
 
 The set of winning RFQs for a given product is the set that yields the highest expected revenue (and therefore the largest commitment of capacity) that can be satisfied within the reserve price constraint. We do this by sorting the incoming RFQs by decreasing reputation, and evaluating the reserve-price constraint among sets with equal reputation. At this stage we disregard capacity constraints, because we want to base prices on actual demand and not limit prices by the portion of demand the supplier can actually satisfy.
 
-We denote the set of RFQs for a particular product from agents with equal reputation values reputation as Rrep . Prices are set for each Rrep before considering the next set, which will have a lower value of reputation . This prevents agents with lower reputations from affecting prices for agents with higher reputations.
+We denote the set of RFQs for a particular product from agents with equal reputation values \(rep\) as \(R_{rep}\). Prices are set for each \(R_{rep}\) before considering the next set, which will have a lower reputation value. This prevents agents with lower reputations from affecting prices for agents with higher reputations.
 
-Because the pricing formula in Equation 10 depends on both past and future demand, it is not possible to set prices for RFQs individually. Instead, we must solve a combinatorial problem for each Rrep . For each RFQ r ∈ Rrep , this will give us values for both the price Pr and the (possibly reduced) quantity q′r. Because prices are the same for all orders with the same reputation due on the same day, Pr = Pd,ir . Note that an RFQ r for which q
-
-′ r < qr in order to meet its reserve
-
-price constraint will receive a partial offer, and if necessary an earliest-complete offer, only for the reduced value q′r.
+Because the pricing formula in Equation 10 depends on both past and future demand, it is not possible to set prices for RFQs individually. Instead, we must solve a combinatorial problem for each \(R_{rep}\). For each RFQ \(r\in R_{rep}\), this gives us values for both the price \(P_r\) and the (possibly reduced) quantity \(q'_r\). Because prices are the same for all orders with the same reputation due on the same day, \(P_r=P_{d,i_r}\). An RFQ \(r\) for which \(q'_r<q_r\) in order to meet its reserve-price constraint will receive a partial offer and, if necessary, an earliest-complete offer only for the reduced value \(q'_r\).
 
 To set values for \(P_r\) and \(q'_r\), we must maximize the quantity
 
@@ -590,7 +586,7 @@ q^{partial}_r=q'_r-C^{conflict}
 \tag{24}
 \]
 
-The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity and inverse reputation raised to \(m\).
+The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
 
 **Table 4: Allocation data**
 
@@ -616,7 +612,7 @@ In our example, RFQ #1 received a complete offer due for shipment on day 20 beca
 
 Agents confirm supplier offers by issuing orders, as outlined above in Section 4.2. Suppliers, wishing perhaps to protect themselves from defaults, will bill agents immediately for a portion down of the cost of each order placed. The remainder of the value of the order will be billed when the order is shipped. If a supplier’s capacity is below nominal and it hits the end of the game with late, unshipped orders, it will ship what it can on the last day and bill the respective agents. The down payment ratio is typically 10%.
 
-Suppliers ship complete orders to agents on, or as soon as possible after, the due date specified in the associated offer, but not before all orders with earlier due dates have been shipped to their respective agents. The remainder of the offer price is transferred out of the agent’s bank account on the day of the shipment. The shipment will show up in the agent’s inventory of parts on the same day as the shipment.
+Suppliers ship complete orders to agents on or as soon as possible after the due date specified in the associated offer, but not before all orders with earlier due dates have been shipped to their respective agents. The remainder of the offer price is transferred out of the agent’s bank account on the day of shipment. The shipment appears in the agent’s inventory of parts on the same day.
 
 ## 5 Customers
 
@@ -652,7 +648,7 @@ Q_{d+1}
 \tag{27}
 \]
 
-Q0, the start value of Q, is chosen uniformly in the interval [Qmin , Qmax ] (see Table 7), and τ0, the start value of the τ , is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if \(\tau_dQ_d<Q_{min}\) or \(\tau_dQ_d>Q_{max}\), then \(\tau_{d+1}=1.0\). This reduces the bimodal tendency of the random walk.
+\(Q_0\), the start value of \(Q\), is chosen uniformly in the interval \([Q_{min},Q_{max}]\) (see Table 7), and \(\tau_0\), the start value of \(\tau\), is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if \(\tau_dQ_d<Q_{min}\) or \(\tau_dQ_d>Q_{max}\), then \(\tau_{d+1}=1.0\). This reduces the bimodal tendency of the random walk.
 
 ### 5.2 Customer bid processing
 
@@ -736,7 +732,7 @@ In addition to the interaction with the suppliers and customers, agents (and gam
 
 At the beginning of each game, each agent receives four initialization messages from the server, as follows:
 
-1. Specific values for variable game parameters (see Table 7 below), including the number of days E in the game, the length in seconds of each day, the supplier acceptable purchase ratio apr , the bank interest rate for debt α and for deposits α′, and the annual inventory holding cost S.
+1. Specific values for variable game parameters (see Table 7 below), including the number of days \(E\) in the game, the length in seconds of each day, the supplier acceptable purchase ratio \(apr\), the bank interest rate for debt \(\alpha\) and for deposits \(\alpha'\), and the annual inventory holding cost \(S\).
 
 2. The Bill of Materials (see Table 5).
 
@@ -756,28 +752,28 @@ In addition to information that can be gained from the supplier offers and custo
 |---|---|---|
 | Length of game | E | 220 days|
 | Agent assembly cell capacity | — | 2000 cycles / day|
-| Nominal capacity of supplier assembly lines | C_nom | 550 components / day|
-| Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35%|
-| Supplier price discount factor | δ | 0.5|
+| Nominal capacity of supplier assembly lines | \(C^{nom}\) | 550 components / day|
+| Start capacity of supplier assembly lines | \(C_{-1}^{ac}\) | \(C^{nom}\pm35\%\)|
+| Supplier price discount factor | \(\delta\) | 0.5|
 | Down payment due on placement of supplier order | — | 10%|
-| Acceptable purchase ratio for single-source suppliers | apr_1 | 0.75|
-| Acceptable purchase ratio for two-source suppliers | apr_2 | 0.45|
+| Acceptable purchase ratio for single-source suppliers | \(apr_1\) | 0.75|
+| Acceptable purchase ratio for two-source suppliers | \(apr_2\) | 0.45|
 | Initial reputation endowment | — | 2000|
 | Reputation recovery rate | — | 100 units/day|
-| Average customer RFQs in High and Low range markets | [Q_min, Q_max] | 25–100 per day|
-| Average customer RFQs in Mid range market | [Q_min, Q_max] | 30–120 per day|
+| Average customer RFQs in High and Low range markets | \([Q_{min},Q_{max}]\) | 25–100 per day|
+| Average customer RFQs in Mid range market | \([Q_{min},Q_{max}]\) | 30–120 per day|
 | Interval between Market Reports | — | 20 days|
-| RFQ volume trend for customers | [τ_min, τ_max] | [0.95, 1/0.95]|
-| Range of quantities for individual customer RFQs | [q_min, q_max] | [1, 20]|
+| RFQ volume trend for customers | \([\tau_{min},\tau_{max}]\) | \([0.95,1/0.95]\)|
+| Range of quantities for individual customer RFQs | \([q_{min},q_{max}]\) | \([1,20]\)|
 | Range of lead time (due date) for customer RFQs | — | 3 to 12 days from the day the RFQ is received|
-| Range of penalties for customer RFQs | [Ψ_min, Ψ_max] | 5% to 15% of customer reserve price per day|
+| Range of penalties for customer RFQs | \([\Psi_{min},\Psi_{max}]\) | 5% to 15% of customer reserve price per day|
 | Customer Reserve Price | — | 75–125% of nominal PC component price|
-| Annual bank debt interest rate | [α_min, α_max] | 6.0–12.0%|
-| Annual bank deposit interest rate | [α′_min, α′_max] | 0.5α|
-| Annual storage cost rate | [S_min, S_max] | 25–50% of nominal component price|
-| Short-term horizon for supplier commitments | T_short | 20 days|
-| Daily reduction in supplier available capacity for long-term commitments | z | 0.5%|
-| Allocation reduction exponent | m | 3.0 |
+| Annual bank debt interest rate | \([\alpha_{min},\alpha_{max}]\) | 6.0–12.0%|
+| Annual bank deposit interest rate | \([\alpha'_{min},\alpha'_{max}]\) | \(0.5\alpha\)|
+| Annual storage cost rate | \([S_{min},S_{max}]\) | 25–50% of nominal component price|
+| Short-term horizon for supplier commitments | \(T_{short}\) | 20 days|
+| Daily reduction in supplier available capacity for long-term commitments | \(z\) | 0.5%|
+| Allocation reduction exponent | \(m\) | 3.0 |
 
 Four component type supply reports (one report for CPU, memory, hard disk, and motherboard respectively) are made available every 20 TAC days to all competing agents. The component type supply reports contain the following information for each component:
 
