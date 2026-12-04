@@ -53,8 +53,8 @@ other delimiter, header or padding.
 
 | Direction | Limit |
 |---|---|
-| agent to runner | 2 MiB per frame (the rules bound an action set at 2 MiB of canonical CBOR). A longer frame ends the agent's game (section 6). |
-| runner to agent | not bounded by the rules. An observation grows with the agent's open positions; the SDK reads frames up to 32 MiB, far above any observation seen in a 220-day game. A reader in another language should not impose a smaller limit. |
+| agent to runner | 2 MiB per frame (local runner limit; this size limit is not specified in CMU-ISR-08-117). A longer frame ends the agent's game (section 6). |
+| runner to agent | no separate local runner frame-size cap is configured for this direction. An observation grows with the agent's open positions; the SDK reads frames up to 32 MiB, far above any observation seen in a 220-day game. A reader in another language should not impose a smaller limit. |
 
 ## 3. Canonical CBOR
 
