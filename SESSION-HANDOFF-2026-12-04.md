@@ -469,3 +469,11 @@
 
 - Rustコード変更なし。Rustテスト・Clippyはこの文書レビューでは実施対象外。
 - 歴史的な引き継ぎ・監査記録は当時の記録として保持し、現在の状態と異なる記述には後続の明示的なsupersessionを付す。履歴を現在の記述に書き換えない。
+
+
+### 最終再取得確認（2026-12-05）
+
+- `tacscm-rs/main` 最終HEAD: `163ec5c2beefe4b52a2865fa14e8bc6e58049cbe`。
+- `surimi-scm/main` 最終HEAD: `dc8987cb8dacc20b4f64dd2793d0fb8404fce726`。
+- 公式CMU URLへの置換後、supplier-market verificationとplayer API proposalを再取得し、2008年原典のAcademia URL残存なし、CMU公式URLありを確認。
+- レビュー報告書と本引き継ぎを再取得し、最終判定・HEAD・更新記録が保存されていることを確認。
