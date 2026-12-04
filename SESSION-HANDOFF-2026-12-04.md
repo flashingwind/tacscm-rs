@@ -507,3 +507,16 @@
 - 原典の根拠は非公開リポジトリ `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md` Section 4.2。既存の他のPASS項目は再検証していない。Rustコードやテストは変更していない。
 
 - 追加で `sdk/tac_scm_sdk/contracts.py` のコメントに、ローカルSDKの「正数量5件＋数量0 probe 1件」を `tac-scm-08` と誤帰属する記述を発見したため、Section 4.2に反するローカルvalidation gapとして説明し直した。実行ロジック・検証条件・テストは変更していない。
+
+## 2026-12-05 全ドキュメント原典整合性レビューの追加確認
+
+- Workへの切り替えは禁止（`AGENTS.md`）のため、GitHubプラグインだけで `flashingwind/tacscm-rs/main` を調査・編集した。
+- 最新treeを再取得。従来の36 TAC SCMプロジェクト文書にレビュー報告書自身を加えた37文書を対象として所在・分類を確認。35件の `.agents/skills/yomiyasu/` はTAC SCM資料ではないため除外。13件の `agents/*-inspired/INSPIRATION.md` は旧2026チャレンジ用のエージェント研究資料で、歴史的TAC SCM agentやTAC SCM-08規則の説明ではないことを確認。
+- 追加で `sdk/pyproject.toml`、`agents/pyproject.toml`、`sdk/schema/contracts-v0.4.0.cddl`、`sdk/schema/contracts-v0.5.0.cddl` を確認。
+- `sdk/pyproject.toml` のパッケージ説明がTAC SCM 2026 / `tac-scm-message/2` のまま残っていたため、現行のTAC SCM-08 / `tac-scm-message/3` に修正。
+- `sdk/README.md` に、現行schemaはv0.5.0、v0.4.0は旧schemaとして保持され現行runner契約ではない旨を追記。
+- `agents/MODELS.md` のv1モデル学習元を「same game」と曖昧に表現していた箇所を、旧2026チャレンジprofileと明示し、TAC SCM-08学習モデルではないと修正。
+- Section 4.2のsupplier RFQ上限（supplierが提供する各productにつき5件、supplierあたり合計10件/日、数量0 probeも5件に含む）とSDKの実際の検証（数量正5件+probe1件）を照合。`tournament/SUBMISSION.md` を明確化し、`contracts.py` の誤った原典帰属コメントも修正。検証ロジック自体は変更していない。
+- 既存レビューの式・表・規範ルール・Table 7値のPASS項目は再実施していない。原典転記のSection 4.2を直接参照した。
+- 今回は文書・package metadata・コメントのみ。Rust/SDKの実行ロジック、テスト、CI、原典転記は変更していない。テスト・lint未実行。
+- 作者の承認・確定決定は文書から推定していない。
