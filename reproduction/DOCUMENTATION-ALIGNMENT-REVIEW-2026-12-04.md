@@ -235,3 +235,14 @@ The intended order is documentation alignment → regression-test correction →
 - Implementation phase: sdk/tac_scm_sdk/contracts.py has been restored to the pre-fix validation behavior (five positive-quantity RFQs plus one zero-quantity probe can still pass). No implementation fix is currently present.
 - .github/workflows/rust.yml still includes SDK changes in its path filters and runs the Python SDK unittest step.
 - The implementation change will be made only after the documentation and regression tests are settled. Do not describe the SDK as currently enforcing the Section 4.2 cap. No Rust engine behavior was changed.
+
+
+## 2026-12-05 SDK RFQ regression tests and implementation completed
+
+This section supersedes the preceding sequencing note's statement that the implementation fix was still pending.
+
+- The RFQ boundary tests were split into independent cases so each behavior is visible in CI: independent supplier/component caps; five total including one probe accepted; five zero-quantity probes accepted; six mixed RFQs rejected; six positive RFQs rejected; six probes rejected.
+- sdk/tac_scm_sdk/contracts.py now counts every RFQ per (supplier_id, component_id) and rejects a total above five. Quantity-zero price probes are included in that count, implementing CMU-ISR-08-117 Section 4.2.
+- sdk/README.md and tournament/SUBMISSION.md now describe the enforced limit and no longer claim the SDK validation gap remains.
+- The previous CI run exposed that the five-probe acceptance case was bundled with other cases and stopped the test method early. The cases were separated, then the implementation was corrected. The latest test commit did not return a workflow run through the available GitHub Actions query; do not claim the latest suite has passed until a run on the final commit is observed.
+- This is an SDK input-validation correction only. It does not resolve the separately documented Rust engine conformance gaps (supplier pricing, joint reserve-price optimization, or conflict-set allocation).
