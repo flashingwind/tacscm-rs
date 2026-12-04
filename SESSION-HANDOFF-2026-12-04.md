@@ -477,3 +477,15 @@
 - `surimi-scm/main` 最終HEAD: `dc8987cb8dacc20b4f64dd2793d0fb8404fce726`。
 - 公式CMU URLへの置換後、supplier-market verificationとplayer API proposalを再取得し、2008年原典のAcademia URL残存なし、CMU公式URLありを確認。
 - レビュー報告書と本引き継ぎを再取得し、最終判定・HEAD・更新記録が保存されていることを確認。
+
+
+## 2026-12-05 追加の原典境界確認
+
+- 依頼に合わせ、既存レビュー報告書でPASSとした式・表・規範ルール・標準値は再検証していない。
+- ローカル大会・runner・SDK文書のうち、原典への適合を誤って断定していないかに対象を絞って再確認した。
+- `tournament/FORMAT.md` 冒頭の「シミュレーション自体はCMU-ISR-08-117に従う」という断定を削除した。現在のエンジンにはsupplier pricing、reserve-price joint optimization、conflict-set allocation等の未実装・未検証部分があるため、固定 `tac-scm-08` target profileを実行することと、原典に完全適合することを区別した。
+- `tournament/FORMAT.md` と `tournament/SUBMISSION.md` のroot生成、座席回転、集計、コンテナ制限、socket policy、startup grace、replay policyはローカル大会の規則として扱う。原典に帰属させている6席、220日、15秒/day、day 0の顧客RFQ、数量0 probeを含むサプライヤーRFQ上限5件は原典と整合。
+- `rules/TIMING.md`、`runner/README.md`、`server/README.md`、`sdk/PROTOCOL.md` は、ローカルプロセス・CBOR・schema・transportを原典の通信仕様と混同しない記述を確認。新たな不整合なし。
+- `agents/README.md` と `agents/MODELS.md` は、旧2026 profile由来のhouse agents/modelsであり歴史的TAC SCM agentでも08学習済みでもないと明記している。原典の説明として扱わない。
+- 更新コミット: `tournament/FORMAT.md` `1735de055d2f1b1cf1fcc327471984b184fea559`、レビュー報告書 `b5d904e0287bf1273c6f1fbaef2104e927d2d98b`。
+- 既存のPASS箇所は繰り返さず、追加で見つかった過剰な適合断定のみ修正した。Rustコード・テストは変更していない。
