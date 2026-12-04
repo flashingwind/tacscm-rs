@@ -25,6 +25,22 @@ This correction supersedes broader wording in the initial audit wherever it impl
 
 Notation below follows the 2008 document. (d) is the current day; (i) is a lead-time index; (E=220); (C^{nom}) is nominal line capacity; (C_d^{ac}) is actual capacity; (I) is current supplier inventory; (C^{cm}) is existing committed capacity; (C^{rfq}) is RFQ quantity considered for the current reputation tier; and (C^{fr}) is free capacity.
 
+### Bank balance — equations (1) and (2)
+
+When the agent's balance is negative, the daily balance is updated as:
+
+[
+b_{d+1}=\left(1+\frac{\alpha}{E}\right)b_d+credits_d-debits_d
+]
+
+When the agent's balance is positive, the daily balance is updated as:
+
+[
+b_{d+1}=\left(1+\frac{\alpha'}{E}\right)b_d+credits_d-debits_d
+]
+
+The source defines (b_d) as the balance for day (d), (α) as the annual loan interest rate, (α') as the annual savings interest rate, and (E) as the game length in simulated days. Typical values are (α=10\%) and (α'=5\%).
+
 ### Actual capacity — equation (3)
 
 [
@@ -141,6 +157,28 @@ A zero-quantity RFQ is a price probe. An RFQ due date is at least two days in th
 ### Payment — Section 4.8
 
 The agent pays a down payment (typically 10%) when placing an order. The remainder is charged on shipment. Complete orders ship on or after due date, respecting earlier due-date orders. On the last game day, late outstanding orders are shipped partially as possible and billed. The document does not specify a pro-rata down-payment refund for undelivered quantity.
+
+### Customer demand — equations (25)–(27)
+
+The number of customer RFQs issued in each market segment on day (d) is Poisson distributed:
+
+[
+N=\operatorname{poisson}(Q_d)
+]
+
+The target average RFQ count changes according to:
+
+[
+Q_{d+1}=\min(Q_{max},\max(Q_{min},\tau_d Q_d))
+]
+
+The demand trend follows a bounded random walk:
+
+[
+\tau_{d+1}=\max(\tau_{min},\min(\tau_{max},\tau_d+\operatorname{random}(-0.01,0.01)))
+]
+
+The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ_0=1.0), and the trend resets to 1.0 when the updated target mean would exceed either boundary.
 
 ## 3. Current code mapping
 
