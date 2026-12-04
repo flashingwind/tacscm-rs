@@ -79,9 +79,9 @@ Existing orders have priority over later-due orders when capacity falls. Delayed
 
 ### 4.1 Requesting supplies
 
-An agent may submit up to five RFQs per supplier for each component product per day. An RFQ specifies the component, requested quantity, requested due date, and reserve price. A zero-quantity RFQ is a price probe: the supplier may return a price without committing a positive quantity.
+An agent may submit up to five RFQs per supplier for each component product per day. An RFQ specifies the component, requested quantity, requested due date, and reserve price. A reserve price of zero means the request is unconstrained. A zero-quantity RFQ is a price probe: the supplier may quote a price for the due date, but no order can be placed against it. RFQs due fewer than two days in the future or beyond the end of the game are not considered. The supplier may reduce the offered quantity to satisfy the reserve-price constraint; if even one unit cannot be offered within that price, the adjusted quantity is zero.
 
-The supplier does not make an offer when it has no components to offer. Offers are valid only on the day they are received. An agent accepts an offer by issuing an order. If both a partial offer and an earliest-complete offer exist for one RFQ, the agent may order either but not both; if both orders are attempted, the supplier considers only the one that arrives first.
+If the requested quantity cannot be supplied by its due date, and the RFQ's reserve price is zero or sufficiently high, the supplier may also issue up to two amended offers: a partial offer for a reduced quantity on the requested due date, and an earliest-complete offer for the full adjusted quantity on a later date. A reserve-price-only quantity reduction is distinct from a capacity-limited partial offer. The supplier does not make an offer when it has no components to offer. Offers are valid only on the day they are received. An agent accepts an offer by issuing an order. If both a partial offer and an earliest-complete offer exist for one RFQ, the agent may order either but not both; if both orders are attempted, the supplier considers only the one that arrives first.
 
 ### 4.2 Production capacity and availability
 
