@@ -14,7 +14,7 @@ School of Computer Science, Carnegie Mellon University, Pittsburgh, PA 15213.
 **Source PDF:** [Carnegie Mellon University report archive](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)  
 **Dropbox original:** `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`
 
-> **Conversion note:** This is a structured Markdown transcription of the 22-page report. Paragraphs, headings, lists, tables, footnotes and equations have been reformatted for readability; typographic line-break artifacts and OCR layout errors have been repaired while retaining the report’s wording and numerical values. Equations (12)–(14) and (22)–(24), and Tables 1–4, have additionally been checked against the user-provided images of printed pages 10–14. The other equations have been reconstructed from the extracted text and have not all been visually checked against page images. The original figures are represented by their captions; figure images are not embedded. For equations that were not image-verified, the transcription should be treated as a reconstruction from extracted text, not as a visual confirmation of the original typesetting. See the [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the separate implementation audit.
+> **Conversion note:** This is a structured Markdown transcription of the 22-page report. Paragraphs, headings, lists, tables, footnotes and equations have been reformatted for readability; typographic line-break artifacts and OCR layout errors have been repaired while retaining the report’s wording and numerical values. Equations (4)–(14) and (15)–(24), and Tables 1–4, have additionally been checked against the user-provided screenshots covering printed pages 7–14. The other equations have been reconstructed from the extracted text and have not all been visually checked against page images. The original figures are represented by their captions; figure images are not embedded. For equations that were not image-verified, the transcription should be treated as a reconstruction from extracted text, not as a visual confirmation of the original typesetting. See the [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the separate implementation audit.
 
 ---
 
@@ -578,8 +578,8 @@ Then, if needed, the conflict-set excess is distributed according to reputation:
 \[
 \forall r\in R_{conflict},\quad
 q^{partial}_r=q'_r-C^{conflict}
-\frac{q'_r(1/rep_r^m)}
-{\sum_{r'\in R_{conflict}}q'_{r'}(1/rep_{r'}^m)}
+\frac{q'_r(1/\mathrm{reputation}_r^m)}
+{\sum_{r'\in R_{conflict}}q'_{r'}(1/\mathrm{reputation}_{r'}^m)}
 \tag{24}
 \]
 
