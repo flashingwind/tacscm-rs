@@ -26,7 +26,7 @@ The 2008 specification states that the game has no technical changes from 2006/2
 - Read [RULES.md](RULES.md) for the game model and the rules governing agents, production, shipping, suppliers, customers, products, and reports.
 - Read [PROFILE.md](PROFILE.md) for standard game parameters.
 - Read [TIMING.md](TIMING.md) only for the local runner's process lifecycle and operational defaults.
-- Read [the supplier formula transcription](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the Section 4 equations, worked vectors, and transcription caveats.
+- Read [the supplier formula transcription](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the Section 4 equations, the page-image-verified Equations (12)–(14), worked vectors, and remaining source checks.
 
 ## Important boundary
 
