@@ -83,6 +83,38 @@ pub fn willing_capacity(
     u64::try_from(value).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
+/// Cumulative willing production available for shipment by due-day offset.
+///
+/// A due date at offset 2 (the earliest valid RFQ date) can use production
+/// from lead-time index 1, i.e. the first production day after the current
+/// day. Offset 1 has no production capacity available yet.
+pub fn cumulative_willing_supply_by_due_offset(
+    inventory: u32,
+    expected_capacity_milli: &[u64],
+    short_horizon: u32,
+    decline_per_day_ppm: u32,
+) -> Result<Vec<u64>, SupplierMarket08Error> {
+    let mut supply = vec![u64::from(inventory); expected_capacity_milli.len()];
+    for due_offset in 2..expected_capacity_milli.len() {
+        let lead_time =
+            u32::try_from(due_offset - 1).map_err(|_| SupplierMarket08Error::Overflow)?;
+        let willing_milli = willing_capacity(
+            expected_capacity_milli[due_offset - 1],
+            lead_time,
+            short_horizon,
+            decline_per_day_ppm,
+        )?;
+        let willing_units = round_half_even(
+            u128::from(willing_milli),
+            CAPACITY_SCALE,
+        )?;
+        supply[due_offset] = supply[due_offset - 1]
+            .checked_add(u64::try_from(willing_units).map_err(|_| SupplierMarket08Error::Overflow)?)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+    }
+    Ok(supply)
+}
+
 /// Equation (6): free capacity after existing commitments.
 pub fn free_capacity(
     willing_milli: u64,
@@ -632,6 +664,15 @@ mod tests {
         assert_eq!(willingness_factor_ppm(21, 20, 5_000), 995_000);
         assert_eq!(willingness_factor_ppm(40, 20, 5_000), 900_000);
         assert_eq!(willing_capacity(550_000, 40, 20, 5_000).unwrap(), 495_000);
+    }
+
+    #[test]
+    fn cumulative_supply_uses_the_production_day_before_the_due_day() {
+        let expected = expected_capacity(450, 550, 3).unwrap();
+        assert_eq!(
+            cumulative_willing_supply_by_due_offset(100, &expected, 20, 5_000).unwrap(),
+            vec![100, 100, 551, 1_003]
+        );
     }
 
     #[test]
