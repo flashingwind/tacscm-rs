@@ -17,7 +17,7 @@ John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Nic
 
 Official PDF archive: <http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf>
 
-Markdown transcription: [CMU-ISR-08-117.md](../references/CMU-ISR-08-117.md)
+Markdown transcription: [TAC SCM-08 source transcription](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) (private repository; access is controlled by that repository)
 
 The 2008 specification states that the game has no technical changes from 2006/2007 except corrections to several formulas in Section 4. The corrected 2008 Section 4 formulas are authoritative. Do not substitute formulas transcribed from the 2005, 2006, or 2007 editions.
 
@@ -26,7 +26,7 @@ The 2008 specification states that the game has no technical changes from 2006/2
 - Read [RULES.md](RULES.md) for the game model and the rules governing agents, production, shipping, suppliers, customers, products, and reports.
 - Read [PROFILE.md](PROFILE.md) for standard game parameters.
 - Read [TIMING.md](TIMING.md) only for the local runner's process lifecycle and operational defaults.
-- Read [the supplier formula transcription](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the Section 4 equations, the page-image-verified Equations (12)–(14), worked vectors, and remaining source checks.
+- Read [the supplier formula transcription](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the Section 4 equations, the page-image-verified Equations (1)–(27), Tables 1–7, and worked vectors.
 
 ## Important boundary
 
