@@ -161,8 +161,8 @@ The superscript is \(fr\) (free capacity), not \(ac\) (actual capacity). This is
 \[
 \forall r\in R_{conflict},\quad
 q_r^{partial}=q'_r-C^{conflict}
-\frac{q'_r(1/rep_r^m)}
-{\sum_{r'\in R_{conflict}}q'_{r'}(1/rep_{r'}^m)}
+\frac{q'_r(1/\mathrm{reputation}_r^m)}
+{\sum_{r'\in R_{conflict}}q'_{r'}(1/\mathrm{reputation}_{r'}^m)}
 \tag{24}
 \]
 
