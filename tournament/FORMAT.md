@@ -1,9 +1,6 @@
 # Local evaluation tournament format
 
-How the games of an edition are composed, seeded, seated and scored. This
-document is frozen with the kit when the invitation is sent; a change is a
-change for the next edition (amended once in this edition, section 1). How to submit and the limits a seat plays
-under are in `SUBMISSION.md`.
+How this repository's local evaluation games are composed, seeded, seated and scored. This is an experimental tournament design, not the official TAC SCM-08 tournament format. The simulated game itself follows CMU-ISR-08-117; root generation, seat rotation, house-agent fields and aggregate scoring below are local evaluation procedures. Submission packaging and local seat limits are in `SUBMISSION.md`.
 
 Every game uses the fixed `tac-scm-08` profile described in `rules/`, with six seats and 220 TAC days. The 15-second TAC day is specified by CMU-ISR-08-117. Container limits and startup grace in `SUBMISSION.md` are local evaluation infrastructure, not game rules.
 
