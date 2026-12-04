@@ -1,13 +1,11 @@
-# Tournament format
+# Local evaluation tournament format
 
 How the games of an edition are composed, seeded, seated and scored. This
 document is frozen with the kit when the invitation is sent; a change is a
 change for the next edition (amended once in this edition, section 1). How to submit and the limits a seat plays
 under are in `SUBMISSION.md`.
 
-Every game is the game of `rules/` under profile `tac-scm-2026-draft3`, six
-seats, 220 days, with the seat limits, daily deadline and startup grace of
-`SUBMISSION.md` section 3.
+Every game uses the fixed `tac-scm-08` profile described in `rules/`, with six seats and 220 TAC days. The 15-second TAC day is specified by CMU-ISR-08-117. Container limits and startup grace in `SUBMISSION.md` are local evaluation infrastructure, not game rules.
 
 ## 1. Entrants and seats
 
@@ -36,11 +34,11 @@ holds the older TacTex models and the older Botticelli,
 `botticelli-inspired-v4`, kept frozen with its known supplier-selection
 limitation (`agents/botticelli-inspired/INSPIRATION.md`).
 
-### Amendment 2026-10-19 (kit tag `v1.1`)
+### Historical roster amendment 2026-10-19 (former kit tag `v1.1`)
 
 `tactex-inspired-v1` left the `league` and `weak` lists. Its frozen
 supplier-price model limits its supplier RFQs to about half the base price,
-which the 2026 suppliers offer only while a line is nearly uncommitted; in
+which the former 2026-profile suppliers offered only while a line was nearly uncommitted; in
 the `league` field it never traded (no order in any measured game) and in
 the `weak` field it traded only beside an entrant that leaves the supplier
 lines uncommitted. A seat that never trades is not a house field. The
@@ -53,12 +51,7 @@ agent beside a strong or a weak entrant. The first four agents of the
 `weak` the replacement takes the same position. The agent stays in the kit
 for local games.
 
-This amends a frozen edition: the owner decided that an inert seat is a
-defect to fix in this informal edition rather than carry to the next.
-Nothing else changes between `v1.0` and `v1.1`: the server, rules, house
-agents, models and seat limits are as tagged in `v1.0`, so games played and
-models trained against `v1.0` stand; a `v1.0` clone needs only
-`git fetch && git checkout v1.1`.
+This paragraph records a roster decision made for the former 2026-profile kit. Its supplier-price rationale and measured performance do not describe TAC SCM-08 and must not be used as evidence about the 08 supplier market. The roster is retained here as a set of legacy benchmark opponents; their models were trained against earlier challenge rules and have not thereby become 08-trained agents. Results from the former 2026 profile are not directly comparable with results from the current TAC SCM-08 profile.
 
 ## 2. Roots
 
