@@ -42,8 +42,8 @@
 ## Remaining evidence gate
 
 - The user-provided image of PDF page 10 has verified the layout, terms, and summation bounds of Equations (12)–(14). Those equations are transcribed in `SUPPLIER-MARKET-08-FORMULAS.md` and `references/CMU-ISR-08-117.md`.
-- The superscript/index of the individual-capacity bound in Equation (23) remains to be checked against a page image.
-- The intermediate columns and row ordering of Tables 1–4 remain to be checked from page images before the worked-example figures become executable golden fixtures.
+- User-provided screenshots of PDF pages 11–14 now verify Equation (23), Equation (24), and Tables 1–4, including the intermediate columns and row ordering. Equation (23) is q'_r <= sum(j=1..i_r) C^fr_{d,j}: the superscript is fr (free capacity), not ac (actual capacity). Equation (24) and the table values are transcribed in SUPPLIER-MARKET-08-FORMULAS.md.
+- The source-backed intermediate values are now visually verified and suitable for golden fixtures. They have not yet been implemented as Rust regression tests.
 - The complete PDF binary, checksum, and pages other than the supplied screenshot have not been independently acquired in this environment. Do not wire `candidate_price_available_capacity` or `offer_price` into production `clear_supplier_rfqs` solely on the strength of the Equation (12)–(14) check; the rest of the pricing and allocation procedure still needs verification and tests.
 
 ## Acquisition lead
@@ -71,7 +71,7 @@ These are code-inspection findings against the indexed-text algorithm, not claim
 
 ## Further indexed extraction obtained later on 2026-12-04
 
-A second search extraction returned substantially more of the report, including the OCR-rendered text for Equations (10)–(14), the surrounding explanation, Table 7 settings, and the change note in Appendix A. At the time, it did not remove the visual-verification gap. The later page-10 screenshot supplied by the user resolves that gap for Equations (12)–(14) only.
+A second search extraction returned substantially more of the report, including the OCR-rendered text for Equations (10)–(14), the surrounding explanation, Table 7 settings, and the change note in Appendix A. At the time, it did not remove the visual-verification gap. The page-10 screenshot resolves Equations (12)–(14); later screenshots of pages 11–14 resolve Equations (23)–(24) and Tables 1–4.
 
 The indexed text explicitly states:
 
@@ -101,3 +101,14 @@ The published example demonstrates why these are not interchangeable. At day d=1
 At the time of this earlier snapshot, the runtime collapsed q_r, q'_r, and q_r^partial into `rfq.quantity` and the allocator's `quantity`. The later `SupplierRfqQuantityStages` integration separates these values structurally and uses q'_r for Complete quantity and reputation exposure. However, the production price optimizer still does not calculate reduced q'_r: currently eligible RFQs continue to use the temporary assumption q'_r=q_r, so the RFQ #8/#7 reserve-price examples are not yet reproduced end to end.
 
 The indexed Table 2/3 values are transcribed for audit and test-design purposes, not yet promoted as visually verified golden fixtures. The supplied screenshot covers page 10, not the tables' pages; their intermediate columns and row ordering remain unchecked.
+
+
+## Page-image verification update (2026-12-04; user-provided screenshots)
+
+- Page 11–12 image: visually checked Table 1 (existing commitments), Table 2 (agent RFQs), and the surrounding example setup.
+- Page 13 image: visually checked Table 3 (final price setting), its intermediate columns, and Equation (22).
+- Page 14 image: visually checked Table 4 (allocation data), Equation (23), and Equation (24).
+- Equation (23) reads \\(\\forall r\\in R_{rep},\\ q'_r\\leq\\sum_{j=1}^{i_r}C^{fr}_{d,j}\\). The superscript is fr, denoting free capacity. The previous audit wording that the capacity term was still visually uncertain is superseded.
+- Equation (24) subtracts the conflict excess in proportion to q'_r(1/rep_r^m), normalized by the sum of those weights over R_conflict. Standard m=3.0.
+- Tables 1–4 and the equations are reflected in the source transcription and formula comparison. This is document-level visual verification only; no Rust code or golden tests were changed or run in this update.
+- Evidence consists of two user-uploaded screenshots, not an independently acquired PDF binary. Verification is limited to the visible portions of printed pages 11–14.
