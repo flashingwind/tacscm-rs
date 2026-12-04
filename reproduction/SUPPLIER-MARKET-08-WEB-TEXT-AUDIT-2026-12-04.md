@@ -156,3 +156,12 @@ The quantity-stage model is now used by `clear_supplier_rfqs` for the currently 
 - CI #95 was superseded/cancelled after the subsequent push; CI #96 was likewise cancelled by #97. CI #97 (`47267404890`, head `b31f87db27ef7bcbed1e0bbd0573908fef20c8a8`) was queued/running at the time of this update. Do not call the runtime wiring verified until #97 succeeds.
 
 Remaining limitation: q'_r is not yet reduced by a joint reserve-price optimizer. The algorithm still uses historical approximate prices, sequential on-date allocation, and independent empty-shadow searches for Complete alternatives. Therefore this checkpoint does not establish supplier-market conformance.
+## Version discrimination: two similar CiteseerX PDFs are older specifications
+
+Two search results surfaced CiteseerX PDFs with nearly identical titles and supplier-market sections. Their first pages identify them as older reports, so neither is the TAC SCM-08 source:
+
+- DOI `e645eff2a7b3c1c7debca78fb812cd5bccbd05bc`: *The Supply Chain Management Game for the 2005 Trading Agent Competition*, December 2004, report CMU-ISRI-04-139. The opened PDF first page confirms the year and report number. Its worked example has q'_8=940 and a different partial-allocation formula/example; it must not be used as the 2008 specification.
+- DOI `dd14827df45bb279506f81f850ffaf5d96bb0dc`: *The Supply Chain Management Game for the 2006 Trading Agent Competition*, November 2005, report CMU-ISRI-05-132. Also not the 2008 source.
+- The matching 2008 document remains the Academia entry `https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition`, which identifies May 2008 and CMU-ISR-08-117. Its indexed text gives q'_8=120, q'_7=520, conflict excess 1,026, and partial quantities for RFQs #8/#3/#6/#1 of 100/958/1,660/876. The indexed 2008 Eq. (24) allocation weight is q'_r / reputation_r^m with m=3.0.
+
+Do not infer 2008 formulas from the 2005/2006 PDFs, even where notation and section organization are similar. The 2008 PDF itself still has not been obtained as bytes or visually inspected; indexed text supports the algorithm outline and worked example but does not close the page-image verification gate for Eq. (12)–(14).
