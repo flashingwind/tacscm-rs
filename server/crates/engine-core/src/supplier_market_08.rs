@@ -641,8 +641,9 @@ pub fn reputation_ppm(
 mod tests {
     use super::{
         PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set, available_capacity,
-        candidate_price_available_capacity, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, reputation_ppm, residual_daily_capacity, willing_capacity,
+        candidate_price_available_capacity, cumulative_willing_supply_by_due_offset,
+        earliest_complete_days, expected_capacity, free_capacity, offer_price, reputation_ppm,
+        residual_daily_capacity, willing_capacity,
         willingness_factor_ppm,
     };
 
