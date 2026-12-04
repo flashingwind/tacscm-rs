@@ -54,7 +54,7 @@ This is materially different from treating reputation as a static score or simpl
 
 Section 4.6 computes prices from demand-to-supply pressure and reputation. For each reputation tier, demand includes current RFQs from agents at least as reputable as that tier plus existing unsatisfied commitments. Supply uses projected **actual** capacity for pricing, not expected capacity. The formula separates prior availability and the negative effect of commitments due later in the horizon.
 
-The 2008 source formulas are authoritative. Equations (12)–(14) have been checked against the user-provided image of PDF page 10; their verified transcription is in `SUPPLIER-MARKET-08-FORMULAS.md`. The superscript/index in Equation (23), the intermediate columns in Tables 1–4, and the remaining worked-example layout have not been visually checked.
+The 2008 source formulas are authoritative. Equations (12)–(14) have been checked against the user-provided image of PDF page 10; their verified transcription is in `SUPPLIER-MARKET-08-FORMULAS.md`. Equations (23)–(24) and Tables 1–4 have now been visually checked against user-provided PDF page images (pages 11–14). Equation (23) uses cumulative free capacity \(C^{fr}_{d,j}\), not actual capacity; the table columns and worked-example intermediate values are recorded in `SUPPLIER-MARKET-08-FORMULAS.md`.
 
 ### E. Offer processing: three stages
 
@@ -69,7 +69,7 @@ Section 4.7 explicitly orders the work:
 
 2. **Allocate capacity for partial offers (4.7.2).**
    - Enforce horizon-wide available-capacity constraints.
-   - First reduce individually unrealistic requests to what can physically be produced by their due dates.
+   - First cap each reserve-adjusted request by cumulative free capacity through its due-date lead-time index, \(q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}\) (Eq. 23); this is the physical-feasibility pre-reduction before shared conflict allocation.
    - Identify conflict sets where aggregate offers overcommit capacity.
    - Distribute excess demand in proportion to `q'_r / rep_r^m`; the standard tournament exponent is 3.0. Integer residuals use largest remainder; exact ties currently preserve earlier due-date order, then input order as a provisional deterministic fallback pending a source trace or server comparison.
    - This is not the current engine's weighted progressive filling rule.
@@ -115,13 +115,13 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 
 ## Decisions required from evidence, not guesswork
 
-- Exact corrected 2008 Section 4 equations and worked-example values that have not yet been visually checked, including the superscript/index of the individual-capacity bound in Equation (23).
+- Exact corrected 2008 Section 4 equations and worked-example values not yet visually checked. Equations (12)–(14), (23)–(24) and Tables 1–4 are now image-verified; other equations, table layouts and figures remain subject to their own evidence checks.
 - Tie-breaking when the 2008 specification leaves implementation latitude.
 - The precise mapping of random draws and process seeds to supplier capacity.
 - Exact rounding semantics at each formula boundary.
 - Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
 
-Equations (12)–(14) are no longer provisional at the glyph/index level: the user-provided image of page 10 was checked and the transcription was corrected. This resolves the transcription question, but does not make the pricing path implemented or verified. The candidate pricing helpers remain isolated; integrate them only after the remaining pricing algorithm, rounding behavior, and worked examples are checked and tested. The superscript/index in Equation (23) remains unverified.
+Equations (12)–(14) are no longer provisional at the glyph/index level: the user-provided image of page 10 was checked and the transcription was corrected. This resolves the transcription question, but does not make the pricing path implemented or verified. The candidate pricing helpers remain isolated; integrate them only after the remaining pricing algorithm, rounding behavior, and worked examples are checked and tested. Equation (23) is no longer a transcription uncertainty: the image shows \(C^{fr}_{d,j}\), the cumulative free-capacity bound. The production implementation and its rounding behavior remain unverified.
 
 
 ## Implementation update (2026-12-03)
@@ -177,7 +177,7 @@ against the 2008 rules or server source before treating it as normative.
 ### Still not implemented / not verified
 
 - Exact joint reserve-price tier optimization and positive q'_r reduction under reserve-price constraints.
-- Exact conflict-set detection, individual capacity pre-reduction and Eq. (24) partial-offer allocation in the production RFQ path. The current on-date allocation remains sequential and is not the specified reputation-weighted conflict allocation.
+- Exact conflict-set detection, Eq. (23) individual free-capacity pre-reduction and Eq. (24) partial-offer allocation in the production RFQ path. The current on-date allocation remains sequential and is not the specified reputation-weighted conflict allocation.
 - The shared Complete scheduler currently treats all capacity-partial RFQs as its candidate set; exact conflict-set membership remains to be implemented. The runtime subtracts all on-date allocations from the capacity budget before Complete scheduling, while the helper contract specifies reserving existing orders and non-conflict partial offers. Whether this double-counts the candidate RFQs' partial alternatives has not been resolved against the source algorithm. Its residual daily capacity construction and integer remainder behavior still need worked-example verification.
 - Equations (12)–(14) are visually checked against the user-provided image of page 10 and are transcribed in the formula document. This does not verify Equation (23), Tables 1–4, or the complete pricing/offer algorithm.
 - The runtime still uses `historical_supplier_price`; it does not yet use `candidate_price_available_capacity` and `offer_price` for actual supplier RFQs.
