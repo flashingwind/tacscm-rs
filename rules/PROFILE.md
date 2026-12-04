@@ -60,13 +60,20 @@ The values above are specification facts, not a claim that every engine subsyste
 already conforms. The fixed runtime integrates expected/willing supplier capacity,
 normalized reputation, 2008-style finance/storage calculations, terminal partial
 settlement, customer RFQ issue-day rules, and the five-RFQ cardinality rule
-(including zero-quantity probes). The isolated Eq. (24) helper has a fixture for
-the published Table 4 vector; an earliest-complete scheduler helper has a
-synthetic priority/equal-tier fixture. Neither helper is integrated into
-`clear_supplier_rfqs`. Conflict-set detection/iteration, exact supplier tier
-pricing, reserve-price-adjusted quantities, adjusted reputation exposure,
-capacity reservation, and end-to-end earliest-complete integration remain
-outstanding.
+(including zero-quantity probes). The Eq. (24) conflict-allocation helper has a fixture for the published
+Table 4 vector but is not integrated into `clear_supplier_rfqs`. The
+shared earliest-complete scheduler is integrated in a partial form: runtime
+collects all capacity-partial RFQs as candidates and schedules them together
+by reputation tier using shared daily capacity. It does not yet identify the
+specification's exact conflict sets. The runtime currently subtracts all
+on-date allocations from the cumulative capacity budgets before scheduling
+Complete alternatives; the helper contract instead describes reserving
+existing orders and non-conflict partial offers. Whether candidate partial
+offers should be excluded from that reservation remains to be resolved
+against the 2008 algorithm. Exact supplier tier pricing and reserve-price
+quantity optimization remain outstanding; eligible runtime RFQs still use
+`q'_r=q_r`. CI #101 passed for the shared scheduler integration. A further
+same-price regression assertion is in CI #102.
 
 The daily production/delivery boundary currently matches the 2008 schedule
 model: `factory_execution` applies the delivery schedule submitted on the
