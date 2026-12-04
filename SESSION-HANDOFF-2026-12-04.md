@@ -646,3 +646,12 @@
 - Reopened the canonical Section 4.3 source transcription. The daily mean-reverting capacity transition is implemented in `arithmetic::supplier_capacity` with `C^nom=550` and arithmetic tests.
 - The source does not specify the distribution of `random(-0.05,+0.05)` or integer rounding. Runtime uses a uniform raw-u64 mapping and truncates the final rational toward zero before applying `max(1, ...)`; these are local assumptions.
 - Table 7 says initial capacity is typically `C^nom ±35%`, without specifying a distribution. Runtime uses inclusive uniform integer sampling `357..=743`. Initial sampling and named RNG streams are local deterministic choices, not source-proven behavior.
+
+
+### Latest verification checkpoint (2026-12-05)
+
+- Latest code commit: `396597d403027b585865996c3af0483e1b4e0fe9`. Latest docs HEAD before this handoff append: `c0e37247622f410dc1c857582b2a39f9f64d9fc4`.
+- CI run #141 (`47407011416`) is for the latest code commit. Rust formatting, Python SDK tests, and Python frozen-baseline generation passed. Rust workspace tests are still in progress; Clippy is pending. Do not report CI as fully passing until the run completes.
+- Winning-set search is limited to competing reserve classes at the same reputation tier and due lead time; it is a deterministic greedy local search, not an exhaustive cross-lead optimizer.
+- Table 1–4 values remain source transcription only, not golden regression expectations. Equation (23) notation and Eq. (23)/(24) conflict-set integration remain unresolved. Complete candidate construction remains unverified.
+- Equation (3) daily transition is implemented; initial capacity distribution, uniform draw interpretation, and truncation remain local deterministic assumptions, not source-defined behavior.
