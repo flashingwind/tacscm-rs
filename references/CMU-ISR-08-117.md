@@ -560,7 +560,7 @@ Once the reserve-price constraint is satisfied and quantities adjusted as necess
 \tag{22}
 \]
 
-In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
+In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.[^3]
 
 In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\). Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
 
@@ -579,7 +579,7 @@ q^{partial}_r=q'_r-C^{conflict}
 \tag{24}
 \]
 
-[^3]: The excess demand in Table 4, represented by the value of \(C_{d,i}^{avl}\), is smaller than the “excess” represented by \(C_{d,i}^{avl\prime}\) in Table 3 because the former is based on \(C_{d,i}^{w}\) (Equation 5), while the latter is based on \(C_d^{ac}\) (Equation 3).\n\nThe exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
+The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
 
 **Table 4: Allocation data**
 
@@ -594,6 +594,8 @@ q^{partial}_r=q'_r-C^{conflict}
 | 22 | 2084 | — | 1300 | 784 | 2929 | —|
 | 23 | 2062 | 5 | 1200 | 862 | 3791 | 200|
 | 24 | 2030 | — | 0 | 2030 | 5821 | — |
+
+[^3]: The excess demand in Table 4, represented by the value of \(C_{d,i}^{avl}\), is smaller than the “excess” represented by \(C_{d,i}^{avl\prime}\) in Table 3 because the former is based on \(C_{d,i}^{w}\) (Equation 5), while the latter is based on \(C_d^{ac}\) (Equation 3).
 
 ### 4.7.3 Allocate capacity for earliest-complete offers
 
