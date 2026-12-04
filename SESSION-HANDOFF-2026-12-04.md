@@ -328,3 +328,36 @@
 - 転記内容はGit blob SHA `787f563023ef58936907a792c588b6d050ec014a` で一致を確認した。
 - 公開側のREADMEとAGENTS.mdを更新し、現在の参照先を非公開リポジトリへ変更した。公開側の旧ファイルはこの後削除する。
 - これは現行ブランチからの削除であり、過去コミットの履歴には旧内容が残る。履歴の書き換えは未実施。
+
+
+## 2026-12-04 追記：原典移動後の参照整合性と全ページ照合状態
+
+### 現在の原典参照先
+
+- TAC SCM-08の原典PDFはCMU公式アーカイブを一次資料とする。
+- Markdown転記は非公開リポジトリ `flashingwind/surimi-scm` の [`original-specifications/tac-scm-08-source-transcription.md`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) に置く。
+- 転記のGit blob SHAは、移動後の内容確認時点で `787f563023ef58936907a792c588b6d050ec014a`。その後、転記内の監査文書リンクと内部保管場所の記載を修正したため、最新blob SHAはGitHubから再確認する。
+- 公開リポジトリ内の旧 `references/CMU-ISR-08-117.md` パスは現行参照先として使わない。過去コミットに内容が残ることと、現行ブランチでの保管場所を区別する。
+
+### 原典転記の検証状態
+
+- 会話に添付された原典PDFは26ページ、543,877 bytes、SHA-256 `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`。
+- PDF先頭4ページは前付け、本文は印刷ページ1〜22。
+- 全26ページを画像にレンダリングして確認し、式(1)〜(27)と表1〜7を原典ページ画像と照合した。表1〜4の列順・中間値・worked exampleも確認済み。
+- この確認はMarkdown転記の正確性を対象とし、Rust runtimeの仕様適合や価格・割当アルゴリズムの実装完了を示さない。
+
+### 今回の整合性修正
+
+- `rules/README.md`、`rules/RULES.md`、`reproduction/SUPPLIER-MARKET-08-FORMULAS.md` の旧転記パスを、非公開リポジトリへのリンクに変更。
+- `rules/README.md` と `rules/RULES.md` の式・表の視覚確認範囲を、式(1)〜(27)・表1〜7へ更新。
+- `reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md` の古い未確認記述を更新。原典転記の全ページ照合と、runtime未実装の状態を分けて記載。
+- `reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md` に最終的なPDF照合結果を追記。以前のOCR・部分画像確認の記録は当時の履歴として残し、現在の転記状態を示す追記で上書きした。
+- `rules/PROFILE.md` の第三者公開版リンクをCMU公式PDFアーカイブへ変更。
+- 非公開側の原典転記から、内部保管場所の記載を除き、別リポジトリへの相対リンクをGitHub上の監査文書リンクに修正。
+- `AGENTS.md` の原典優先順位と非公開転記先は現行パスと一致していることを確認した。変更は不要だった。
+
+### 変更・検証
+
+- 公開リポジトリの変更はGitHub APIで直接反映した。原典転記の修正もGitHub APIで反映した。
+- 変更対象は文書のみ。Rustコード、テスト、CI設定は変更していない。Rustテスト・Clippy・yomiyasu_check.pyは未実行。
+- 次に、公開リポジトリ全Markdownの旧パス残存、リンク先、原典検証状態の表現を再検索し、更新後の各ファイルを読み返す。
