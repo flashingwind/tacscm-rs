@@ -496,3 +496,12 @@
 - `tacscm-rs/main` は `tournament/FORMAT.md` の過剰な原典適合断定を修正し、レビュー報告書と本引き継ぎに追記した。
 - 既存PASS箇所の再レビューは行っていない。追加で確認したのは、原典に帰属する事実とローカル大会・実行環境の規則の境界のみ。
 - この追記のコミットが追加確認作業の最終HEADとなる。
+
+
+## 2026-12-05 追加確認：サプライヤーRFQ上限の明確化
+
+- 既存レビューでPASS済みの式・表・規範ルールを再確認せず、`tournament/SUBMISSION.md` のRFQ上限説明だけを原典Section 4.2と照合した。
+- 原典は「各supplierが提供する各productごとに最大5 RFQs」、supplierあたり合計10 RFQs/日と規定する。数量0のprice probeもRFQとして数える。
+- 現行Python SDK (`sdk/tac_scm_sdk/contracts.py`, `DayActionSet.__post_init__`) はsupplier/componentごとに数量正のRFQを最大5件、数量0 probeをさらに1件許す。したがって最大6件となり、原典上限を超える入力をSDKが受け入れるvalidation gapである。ゲーム規則が6件を認めるわけではない。
+- `tournament/SUBMISSION.md` の説明を、原典の「productごとに5件、supplier全体で10件」とSDKのローカルvalidation gapが明確に区別できる表現へ更新した。
+- 原典の根拠は非公開リポジトリ `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md` Section 4.2。既存の他のPASS項目は再検証していない。Rustコードやテストは変更していない。
