@@ -531,3 +531,14 @@
 - **実装**: sdk/tac_scm_sdk/contracts.py は修正前の検証ロジックに戻した。現在も数量正5件＋数量0 probe 1件を許容するため、Section 4.2違反の入力を通す。実装修正はまだ行っていない。
 - .github/workflows/rust.yml のSDK path filterとPython SDK unittest stepは維持。
 - 次工程はドキュメント・テストの内容を確定した後に実装を修正すること。現時点でSDKがSection 4.2の上限を強制していると記載・報告しない。Rust engineの挙動は変更していない。
+
+
+## 2026-12-05 SDK RFQテスト・実装修正完了
+
+この節は直前の作業順序メモの「実装修正はまだ行っていない」という記述を更新する。
+
+- RFQ境界テストを独立したケースに分割した。supplier/componentごとの独立上限、probeを含む合計5件の許可、数量0 probe 5件の許可、混在6件の拒否、正数量6件の拒否、probe6件の拒否を個別に検証する。
+- sdk/tac_scm_sdk/contracts.py は (supplier_id, component_id) ごとに全RFQを数え、合計5件を超えたら拒否するよう修正。数量0のprice probeも同じ上限に含む。根拠はCMU-ISR-08-117 Section 4.2。
+- sdk/README.md と tournament/SUBMISSION.md は、SDKが原典の上限を強制する現在の状態に更新した。
+- 直前のCIでは、5件のprobe許可テストが他の境界ケースと同じテストメソッドにあり、そこで先に停止していた。テストを分割した後に実装を修正した。最終コミットに対する最新テスト結果はGitHub Actionsからまだ確認できていないため、成功とは扱わない。
+- 今回はSDKの入力検証のみ。Rust engineのsupplier pricing、joint reserve-price optimization、conflict-set allocation等の別個の原典適合ギャップは未解決。
