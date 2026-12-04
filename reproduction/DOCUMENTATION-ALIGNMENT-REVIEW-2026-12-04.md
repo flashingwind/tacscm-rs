@@ -186,3 +186,41 @@ The prior PASS covered the normative TAC SCM-08 rules/profile and the documents 
 This follow-up is additive; it does not repeat the already accepted equation, table, profile-parameter, and normative-rule checks. It narrows the prior PASS wording: the local tournament documentation is consistent after the correction above, but the Rust runtime remains non-conformant or unverified in the gaps listed earlier. No author decision or approval is inferred.
 
 - `sdk/tac_scm_sdk/contracts.py`: corrected the inline comment that had incorrectly labeled the permissive local validation rule as `tac-scm-08`. The comment now identifies it as SDK behavior and states that Section 4.2 counts zero-quantity RFQs toward the five-per-product cap. Runtime validation logic was not changed.
+
+## 2026-12-05 repository-wide documentation follow-up
+
+This pass continued from the existing review and did not repeat the already accepted equation, table, normative-rule, or Table 7 parameter checks.
+
+### Scope inventory
+
+- Re-fetched the current main tree and confirmed 36 TAC SCM project Markdown/text documents previously enumerated in this report, plus this review report itself: 37 current project documents in the review surface.
+- The 35 files under `.agents/skills/yomiyasu/` remain excluded: they are writing-tool instructions/reference material, not TAC SCM documentation.
+- Rechecked all 13 `agents/*-inspired/INSPIRATION.md` files, `agents/README.md`, and `agents/MODELS.md` as non-normative house-agent documentation. They consistently describe agents reconstructed for the former 2026 challenge profile, disclaim historical-agent equivalence, and do not present themselves as TAC SCM-08 rule or runtime descriptions.
+- Additionally inspected documentation-adjacent metadata and schema files: `sdk/pyproject.toml`, `agents/pyproject.toml`, and both `sdk/schema/contracts-v0.4.0.cddl` / `contracts-v0.5.0.cddl`. The current protocol points to v0.5.0; v0.4.0 is retained as an earlier schema.
+
+### Additional mismatches corrected
+
+1. `sdk/pyproject.toml` described the current SDK as “TAC SCM 2026 agents (tac-scm-message/2)”, contradicting the current SDK README, protocol, runtime schema and package purpose. Updated the package description to TAC SCM-08 and `tac-scm-message/3`.
+2. `sdk/README.md` listed v0.5.0 as the current schema but did not explain why v0.4.0 remained in the tree. Added an explicit note that v0.4.0 is a historical prior schema and is not the current runner contract.
+3. `agents/MODELS.md` described v1 training as using an earlier engine release “with the same game”, an ambiguous phrase that could be read as TAC SCM-08. Clarified that these models were fitted on the former 2026 challenge profile and are not TAC SCM-08-trained.
+4. `tournament/SUBMISSION.md` now states the exact Section 4.2 limit: five RFQs per supplier for each product it offers, ten per supplier per day overall, with zero-quantity probes included in the five. The SDK's five-positive-plus-one-probe allowance is identified as a local validation gap.
+5. `sdk/tac_scm_sdk/contracts.py` had an inline comment attributing the local five-positive-plus-one-probe validation allowance to `tac-scm-08`. The comment was corrected to identify it as local SDK behavior that is looser than Section 4.2. No validation logic was changed.
+
+### Remaining source boundary and disposition
+
+- The supplier RFQ cap above was checked against Section 4.2 of the private source transcription. The current SDK validation behavior was checked directly in `DayActionSet.__post_init__`.
+- The local CBOR/stdio/TCP protocol, runner lifecycle, resource limits, tournament seating/scoring, and house-agent strategy/training are local project behavior, not requirements of CMU-ISR-08-117. The current documents generally make this boundary explicit; no further new primary-source mismatch was found in the unreviewed portions inspected.
+- The 13 inspiration documents cite agent research publications, not the 2008 game specification as their normative source. Their former-2026 scope and non-equivalence disclaimers remain explicit.
+- The historical gap audit, baseline and indexed-text audit retain earlier snapshots with dated supersession notes; they are not current runtime status statements. The current implementation gaps remain those listed above in this report.
+- No author approval, confirmation, or game-rule decision is inferred from repository prose. No normative game rule was changed in this pass.
+
+### Files changed in this follow-up
+
+- `tournament/SUBMISSION.md`
+- `sdk/tac_scm_sdk/contracts.py` (comment only; no executable logic changed)
+- `sdk/pyproject.toml`
+- `sdk/README.md`
+- `agents/MODELS.md`
+- This review report and `SESSION-HANDOFF-2026-12-04.md`
+
+No Rust implementation, SDK validation logic, tests, CI workflow, or source transcription was changed. Tests and documentation lint were not run.
