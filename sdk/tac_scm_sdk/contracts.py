@@ -543,8 +543,9 @@ class DayActionSet:
         rfq_keys = [(rfq.supplier_id, rfq.rfq_id) for rfq in self.supplier_rfqs]
         if len(rfq_keys) != len(set(rfq_keys)):
             raise ContractError("supplier RFQ ids must be unique per supplier within the action set")
-        # At most five positive RFQs and one zero-quantity probe per
-        # supplier-component pair and day (tac-scm-08).
+        # Local SDK validation allows five positive RFQs plus one zero-quantity
+        # probe per supplier-component pair. This is looser than TAC SCM-08
+        # Section 4.2: a zero-quantity RFQ counts toward the five per product.
         counts: dict[tuple[str, str], tuple[int, int]] = {}
         for rfq in self.supplier_rfqs:
             pair = (rfq.supplier_id, rfq.component_id)
