@@ -1,4 +1,4 @@
-"""SDK checks: message/2 records, frame limits, the RFQ rule and the template.
+"""SDK checks: message/3 records, frame limits, the RFQ rule and the template.
 
 Run from sdk/: `python -m unittest discover -s tests`.
 """
@@ -78,18 +78,18 @@ def request(value: DayObservation) -> Message:
     )
 
 
-class MessageTwoTests(unittest.TestCase):
-    def test_schema_is_message_2(self) -> None:
-        self.assertEqual((MESSAGE_SCHEMA_ID, MESSAGE_SCHEMA_VERSION), ("tac-scm-message/2", (2, 0, 0)))
+class MessageThreeTests(unittest.TestCase):
+    def test_schema_is_message_3(self) -> None:
+        self.assertEqual((MESSAGE_SCHEMA_ID, MESSAGE_SCHEMA_VERSION), ("tac-scm-message/3", (3, 0, 0)))
 
-    def test_observation_round_trips_with_message_2_fields(self) -> None:
+    def test_observation_round_trips_with_message_3_fields(self) -> None:
         value = observation()
         raw = encode_message(request(value))
         decoded = decode_message(raw)
         self.assertEqual(decoded.payload, value)
         self.assertEqual(parse_payload(logical_value(value), agent_id="agent-a"), value)
 
-    def test_action_message_uses_message_2_envelope(self) -> None:
+    def test_action_message_uses_message_3_envelope(self) -> None:
         value = observation()
         action = TemplateAgent().act(value)
         message = action_message(request(value), action, sequence=1)
@@ -118,17 +118,30 @@ class SupplierRfqRuleTests(unittest.TestCase):
     def rfq(index: int, component: str, quantity: int) -> SupplierRfqCommand:
         return SupplierRfqCommand(f"c-{index}", f"r-{index}", "pintel", component, quantity, 10, None)
 
-    def test_limit_is_per_supplier_component_pair(self) -> None:
+    def test_limit_is_five_total_per_supplier_component_pair(self) -> None:
+        # Different component products have independent five-RFQ limits.
         DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
-                     supplier_rfqs=(self.rfq(0, "cpu-pintel-2", 0), self.rfq(1, "cpu-pintel-5", 0)))
+                     supplier_rfqs=tuple(
+                         self.rfq(i, "cpu-pintel-2" if i < 5 else "cpu-pintel-5", 10)
+                         for i in range(10)
+                     ))
+        # Zero-quantity probes count toward the same five-RFQ limit.
         DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
-                     supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2" if i < 5 else "cpu-pintel-5", 10) for i in range(10)))
+                     supplier_rfqs=tuple(
+                         self.rfq(i, "cpu-pintel-2", 0 if i == 4 else 10)
+                         for i in range(5)
+                     ))
+        DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
+                     supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 0) for i in range(5)))
         with self.assertRaises(ContractError):
             DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
-                         supplier_rfqs=(self.rfq(0, "cpu-pintel-2", 0), self.rfq(1, "cpu-pintel-2", 0)))
+                         supplier_rfqs=tuple(
+                             self.rfq(i, "cpu-pintel-2", 0 if i == 5 else 10)
+                             for i in range(6)
+                         ))
         with self.assertRaises(ContractError):
             DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
-                         supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 10) for i in range(6)))
+                         supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 0) for i in range(6)))
 
 
 class ActionIdTests(unittest.TestCase):
