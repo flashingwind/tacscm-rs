@@ -125,5 +125,41 @@ The 36 TAC SCM project text/document files reviewed:
 
 - This review changed documentation only; no Rust code, tests, CI configuration or original source transcription was changed.
 - Rust tests, Clippy and documentation lint were not run because no code was changed.
-- The Dropbox working copy reported HEAD `54f2b65ee44af549f5211638d04e737878f9a1a1`, while GitHub `main` had already advanced 17 commits beyond it at the comparison checkpoint and still contained the old submodule state. It was not safe to overwrite that stale copy. Changes were made directly to GitHub `main`; Dropbox synchronization is not confirmed.
+- The review and corrections were performed against GitHub `main`. No local working-copy or synchronization state is asserted.
 - This review report records findings and corrections. It is not an author approval or an author decision register.
+
+
+## 2026-12-05 full-document follow-up and cross-repository source check
+
+### Current repository state
+
+- `flashingwind/tacscm-rs` branch `main`: HEAD `f6f29db78520c6a22c007278862093568f1c0588`.
+- Compared with the review-start commit `6598f145458944a31b8eeeed5929c8ef1ecc251d`, 16 commits had advanced the branch. The changed-file set was inspected; the current versions of the affected normative, source-audit, README, operating-guidance, SDK and handoff documents were checked.
+- Current recursive tree: 226 entries, 36 project Markdown/text documents outside the bundled Yomiyasu skill resources. The 36-document inventory above remains the TAC SCM-08 repository review scope. Local adapter, tournament and house-agent documents remain classified separately from normative game rules.
+
+### Private source repository cross-check
+
+The source repository `flashingwind/surimi-scm` was checked only for documents that publish, cite, or interpret the TAC SCM-08 original. Its current tree contains 49 Markdown documents; the source transcription, original-specification index, TAC SCM-08 supplier-market audits, reproduction plan, and API proposal were inspected. The rest concern the separate Kamaboko SCM design, experiments, or unrelated research and are not TAC SCM-08 rule summaries.
+
+Corrections made in `surimi-scm`:
+
+- `original-specifications/README.md`: corrected the 2008 bibliographic entry to Collins et al., CMU-ISR-08-117 (May 2008), and replaced the Academia mirror with the official CMU report archive. Clarified that clone source-code priority is a Kamaboko adaptation/engineering rule, not authority to override the 2008 game specification.
+- `research/tacscm08-v1.1-difference-audit.md`: replaced the Academia mirror citation with the official CMU archive.
+- `research/tacscm08-supplier-market-verification.md`: replaced both 2008 primary-source links with the official CMU archive.
+- `specifications/player-api-design-proposal.md`: replaced the 2008 specification citation with the official CMU archive.
+- `research/tacscm-reproduction-project-plan.md`: added a dated supersession note so historical statements that the PDF was unavailable or page-image checks were pending cannot be mistaken for current status.
+
+The canonical transcription `original-specifications/tac-scm-08-source-transcription.md` records the complete-PDF inspection and the visual comparison of Equations (1)–(27) and Tables 1–7. The PDF SHA-256 remains `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`. The source transcription is not a replacement for the PDF; figures are represented by captions only.
+
+### Cross-document consistency decisions
+
+- The 2008 report CMU-ISR-08-117 is the primary authority for TAC SCM-08 game rules. The official CMU archive is the canonical public citation; Academia.edu copies are discovery mirrors only.
+- `surimi-scm` is the Kamaboko SCM project. Its source-code-first rule concerns adaptation to the selected clone. It does not alter the TAC SCM-08 source hierarchy in `tacscm-rs/AGENTS.md` and `rules/RULES.md`.
+- Old statements in chronological audit/handoff documents are retained as historical snapshots only where a later dated note explicitly supersedes them. Current status is stated in the current source transcription, formula audit, README and this review.
+- No old public transcription path `references/CMU-ISR-08-117.md` was found in the current reviewed canonical docs. The private transcription path is the sole canonical Markdown source location.
+
+### Result and remaining scope
+
+The 36-document `tacscm-rs` inventory and the TAC SCM-08 source-bearing documents in `surimi-scm` have been reviewed for source authority, bibliography, source/transcription location, equation/table verification status, implementation-status wording boundaries, and historical supersession. The source/documentation consistency review is **PASS for the defined TAC SCM-08 documentation scope**. This is not a claim that every unrelated Kamaboko design, experiment, or historical handoff document restates the 2008 specification, nor that every historical checkpoint has been rewritten. Such materials are retained in their own project scope and classified as non-normative/history.
+
+No Rust implementation review or runtime-conformance conclusion is part of this document review.
