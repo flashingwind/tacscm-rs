@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - "server/**"
+      - "sdk/**"
       - ".github/workflows/rust.yml"
 
 permissions:
