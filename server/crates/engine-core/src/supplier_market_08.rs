@@ -269,7 +269,7 @@ impl SupplierRfqQuantityStages {
     /// Validate stage ordering and return the quantity for an earliest-complete
     /// alternative. Such an alternative is eligible only when capacity, rather
     /// than the reserve-price constraint alone, reduced the on-date offer.
-    pub fn earliest_complete_quantity(self) -> Result<Option<u32>, SupplierMarket08Error> {
+    fn validate(self) -> Result<(), SupplierMarket08Error> {
         if self.reserve_adjusted > self.requested
             || self
                 .capacity_partial
@@ -277,11 +277,32 @@ impl SupplierRfqQuantityStages {
         {
             return Err(SupplierMarket08Error::InvalidQuantityStages);
         }
+        Ok(())
+    }
 
+    pub fn earliest_complete_quantity(self) -> Result<Option<u32>, SupplierMarket08Error> {
+        self.validate()?;
         Ok(match self.capacity_partial {
             Some(partial) if partial < self.reserve_adjusted => Some(self.reserve_adjusted),
             _ => None,
         })
+    }
+
+    /// Reputation exposure is the greatest of the capacity-limited partial
+    /// offer, the accepted complete quantity (if any), and 20% of q'_r.
+    pub fn reputation_exposure(
+        self,
+        accepted_complete_quantity: Option<u32>,
+    ) -> Result<u32, SupplierMarket08Error> {
+        self.validate()?;
+        if accepted_complete_quantity.is_some_and(|quantity| quantity > self.reserve_adjusted) {
+            return Err(SupplierMarket08Error::InvalidQuantityStages);
+        }
+        Ok(self
+            .capacity_partial
+            .unwrap_or(0)
+            .max(accepted_complete_quantity.unwrap_or(0))
+            .max(self.reserve_adjusted / 5))
     }
 }
 
@@ -643,6 +664,38 @@ mod tests {
         assert_eq!(
             no_capacity_reduction.earliest_complete_quantity().unwrap(),
             None
+        );
+    }
+
+    #[test]
+    fn reputation_exposure_uses_partial_complete_and_twenty_percent_maximum() {
+        let rfq_8 = SupplierRfqQuantityStages {
+            requested: 1_000,
+            reserve_adjusted: 120,
+            capacity_partial: Some(100),
+        };
+        assert_eq!(rfq_8.reputation_exposure(None).unwrap(), 100);
+        assert_eq!(rfq_8.reputation_exposure(Some(120)).unwrap(), 120);
+        assert_eq!(rfq_8.reputation_exposure(Some(80)).unwrap(), 100);
+
+        let rfq_7 = SupplierRfqQuantityStages {
+            requested: 600,
+            reserve_adjusted: 520,
+            capacity_partial: None,
+        };
+        assert_eq!(rfq_7.reputation_exposure(None).unwrap(), 104);
+    }
+
+    #[test]
+    fn reputation_exposure_rejects_accepted_complete_quantity_above_q_prime() {
+        let stages = SupplierRfqQuantityStages {
+            requested: 1_000,
+            reserve_adjusted: 120,
+            capacity_partial: Some(100),
+        };
+        assert_eq!(
+            stages.reputation_exposure(Some(121)),
+            Err(super::SupplierMarket08Error::InvalidQuantityStages)
         );
     }
 
