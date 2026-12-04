@@ -520,3 +520,14 @@
 - 既存レビューの式・表・規範ルール・Table 7値のPASS項目は再実施していない。原典転記のSection 4.2を直接参照した。
 - 今回は文書・package metadata・コメントのみ。Rust/SDKの実行ロジック、テスト、CI、原典転記は変更していない。テスト・lint未実行。
 - 作者の承認・確定決定は文書から推定していない。
+
+
+## 2026-12-05 SDK RFQ検証ロジック修正
+
+- 作者から「実装は後で直すから直していい」と明示許可を得たため、原典Section 4.2のRFQ上限違反をSDKで修正。
+- `sdk/tac_scm_sdk/contracts.py`: `DayActionSet.__post_init__` が `(supplier_id, component_id)` ごとに全RFQを数え、数量0 probeを含む合計5件を上限にするよう変更。正数量5件+probe1件の許容を廃止。
+- `sdk/tests/test_sdk.py`: 合計5件（probe混在）、probe5件、合計6件（混在）、probe6件をテスト。現行コードがmessage/3である一方、SDKテストがmessage/2を期待していた不整合も修正し、テスト名・期待値をmessage/3へ統一。
+- `sdk/README.md` と `tournament/SUBMISSION.md`: SDKに検証gapが残っているという古い注意書きを削除し、原典上限をSDKが強制すると記載。
+- `.github/workflows/rust.yml`: `sdk/**` 変更もCI対象にし、Python SDK unittestを実行するstepを追加。
+- 原典根拠はCMU-ISR-08-117 Section 4.2。ゲーム規則の変更ではなく、既存規則をSDK検証に反映した修正。
+- GitHubへ反映済み。ただし今回のコミットに対するPythonテスト・CI実行結果は未確認。成功したとは報告しない。Rust engineの挙動は変更していない。
