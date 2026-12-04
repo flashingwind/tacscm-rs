@@ -522,12 +522,12 @@
 - 作者の承認・確定決定は文書から推定していない。
 
 
-## 2026-12-05 SDK RFQ検証ロジック修正
+## 2026-12-05 SDK RFQ対応の作業順序修正
 
-- 作者から「実装は後で直すから直していい」と明示許可を得たため、原典Section 4.2のRFQ上限違反をSDKで修正。
-- `sdk/tac_scm_sdk/contracts.py`: `DayActionSet.__post_init__` が `(supplier_id, component_id)` ごとに全RFQを数え、数量0 probeを含む合計5件を上限にするよう変更。正数量5件+probe1件の許容を廃止。
-- `sdk/tests/test_sdk.py`: 合計5件（probe混在）、probe5件、合計6件（混在）、probe6件をテスト。現行コードがmessage/3である一方、SDKテストがmessage/2を期待していた不整合も修正し、テスト名・期待値をmessage/3へ統一。
-- `sdk/README.md` と `tournament/SUBMISSION.md`: SDKに検証gapが残っているという古い注意書きを削除し、原典上限をSDKが強制すると記載。
-- `.github/workflows/rust.yml`: `sdk/**` 変更もCI対象にし、Python SDK unittestを実行するstepを追加。
-- 原典根拠はCMU-ISR-08-117 Section 4.2。ゲーム規則の変更ではなく、既存規則をSDK検証に反映した修正。
-- GitHubへ反映済み。ただし今回のコミットに対するPythonテスト・CI実行結果は未確認。成功したとは報告しない。Rust engineの挙動は変更していない。
+作業順序は **ドキュメントのTAC SCM-08準拠 → テスト修正 → 実装修正** とする。直前の実装変更は順序を先取りしていたため、実装ロジックを元に戻した。この節は直前の「SDK RFQ検証ロジック修正」節を訂正する。
+
+- **ドキュメント**: CMU-ISR-08-117 Section 4.2の規則（supplierが提供する各productにつき最大5 RFQs、supplierあたり合計10 RFQs/日、数量0 probeも5件に含む）を正として保持。sdk/README.md と tournament/SUBMISSION.md は、SDK側のvalidation gapが現存することを明記する状態に戻した。
+- **テスト**: sdk/tests/test_sdk.py のmessage/3への期待値修正と、RFQ上限の境界テスト（probe込み合計5件は許可、6件は拒否）を保持。これらは仕様上期待する動作を表し、実装修正前の現状コードでは失敗する想定。
+- **実装**: sdk/tac_scm_sdk/contracts.py は修正前の検証ロジックに戻した。現在も数量正5件＋数量0 probe 1件を許容するため、Section 4.2違反の入力を通す。実装修正はまだ行っていない。
+- .github/workflows/rust.yml のSDK path filterとPython SDK unittest stepは維持。
+- 次工程はドキュメント・テストの内容を確定した後に実装を修正すること。現時点でSDKがSection 4.2の上限を強制していると記載・報告しない。Rust engineの挙動は変更していない。
