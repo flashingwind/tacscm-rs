@@ -101,3 +101,11 @@ The published example demonstrates why these are not interchangeable. At day d=1
 The current Rust path collapses q_r, q'_r, and q_r^partial into `rfq.quantity` and the allocator's `quantity`. This causes the Complete offer to use q_r (the original 1,000/600) instead of the relevant q'_r (120/520), and makes it impossible to reproduce the RFQ #7 exclusion rule exactly. It also uses q_r/5 in reputation exposure, while the specification's 20% term uses q'_r/5.
 
 The indexed Table 2/3 values are transcribed for audit and test-design purposes, not yet promoted as visually verified golden fixtures. The source page was still not directly retrievable and no source PDF page screenshot was available.
+
+## Additional Academia attachment lead (2026-12-04)
+
+The public Academia profile for co-author Norman Sadeh lists the exact 2008 report as a paper and exposes a Download link. The profile entry explicitly identifies the report as the 2008 TAC SCM specification and says the 2008 document corrects some Section 4 formulas relative to 2007.
+
+- Author profile listing: https://independent.academia.edu/NormanSadeh (paper entry: The Supply Chain Management Game for the 2008 Trading Agent Competition).
+- Download href exposed by the profile page: https://www.academia.edu/attachments/120306373/download_file?s=profile
+- Retrieval status: the browser's click/open service returned an internal retrieval error for this attachment URL. No PDF bytes or checksum were obtained. Retain as an acquisition lead, not as evidence of a successful download.
