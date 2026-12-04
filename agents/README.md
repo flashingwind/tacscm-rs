@@ -1,11 +1,9 @@
-# House agents
+# Legacy house agents
 
-Independently written 2026 agents, each inspired by published work on a
-historical TAC SCM agent, with their trained models. They are opponents to
-train against and fill the tournament's seats not held by entrants.
+These agents were originally written and trained for the former 2026 challenge profile. They are retained as legacy benchmark opponents and may be used to fill local evaluation seats, but they are not implementations of the historical TAC SCM agents and their models have not been trained for TAC SCM-08. Results against them should be interpreted as cross-profile benchmark results, not as 08-specific agent performance.
 
 A historical team name identifies a role model only. These agents are
-reconstructions from publications under the 2026 rules: they are not the
+reconstructions from publications under the former 2026 challenge rules: they are not the
 historical teams' agents, are not endorsed by those teams or their
 institutions, and are not claimed to behave like them. Each family's
 `<family>-inspired/INSPIRATION.md` (for example
@@ -42,9 +40,9 @@ agents/requirements.txt ./sdk -e ./agents`); `python -m tac_scm_gallery.house
 | `botticelli-inspired-v4` | Botticelli | publication-inspired (acceptance model fitted in game; frozen, see INSPIRATION.md; the fifth `league` seat since 2026-10-19) | fitted in game |
 
 The v1 agents are the gallery's first published versions: a kernel per
-family on a common 2026 completion layer (`agent`, `history`, `safety`,
+family on the former 2026 completion layer (`agent`, `history`, `safety`,
 `runtime`). The v4 agents are the strong ones: fuller reconstructions of
-TacTex, DeepMaize and Botticelli at the scale of the 2026 factory, with the
+TacTex, DeepMaize and Botticelli at the scale of the former 2026 factory, with the
 learned components their papers describe. Their models were trained on
 fields that contained the organiser's agent (`MODELS.md`).
 
