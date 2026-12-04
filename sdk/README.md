@@ -10,6 +10,8 @@ template agent.
 | `template/my_agent.py` | a minimal agent that plays legally, to start from |
 | `PROTOCOL.md` | the stdio protocol, for an agent in any language |
 | `schema/contracts-v0.5.0.cddl` | the closed schema of every message and event |
+
+The current schema is `schema/contracts-v0.5.0.cddl`. `schema/contracts-v0.4.0.cddl` is retained as a historical prior schema and is not the current runner contract.
 | `tests/` | SDK checks (`python -m pytest sdk/tests`) |
 
 The SDK speaks `tac-scm-message/3` version `[3, 0, 0]` for the fixed
