@@ -505,3 +505,5 @@
 - 現行Python SDK (`sdk/tac_scm_sdk/contracts.py`, `DayActionSet.__post_init__`) はsupplier/componentごとに数量正のRFQを最大5件、数量0 probeをさらに1件許す。したがって最大6件となり、原典上限を超える入力をSDKが受け入れるvalidation gapである。ゲーム規則が6件を認めるわけではない。
 - `tournament/SUBMISSION.md` の説明を、原典の「productごとに5件、supplier全体で10件」とSDKのローカルvalidation gapが明確に区別できる表現へ更新した。
 - 原典の根拠は非公開リポジトリ `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md` Section 4.2。既存の他のPASS項目は再検証していない。Rustコードやテストは変更していない。
+
+- 追加で `sdk/tac_scm_sdk/contracts.py` のコメントに、ローカルSDKの「正数量5件＋数量0 probe 1件」を `tac-scm-08` と誤帰属する記述を発見したため、Section 4.2に反するローカルvalidation gapとして説明し直した。実行ロジック・検証条件・テストは変更していない。
