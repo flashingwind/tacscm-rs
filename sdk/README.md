@@ -59,12 +59,11 @@ Things worth knowing:
   `History` keeps earlier observations if the agent wants them. Ids, prices
   and quantities are integers (money in microcredits).
 - `DayActionSet` validates itself on construction (id formats, unique ids,
-  line limits, and a local supplier-RFQ count check). The TAC SCM-08 rule
-  allows at most five RFQs per supplier/component pair per day, including
-  zero-quantity probes. The current SDK check allows five positive RFQs plus
-  one probe; this is a validation gap, not an expanded game rule. Keep the
-  total at five or fewer. An invalid action raises `ContractError`; an
-  uncaught exception ends the agent's game (`PROTOCOL.md` section 6).
+  line limits, and the TAC SCM-08 supplier-RFQ limit). Section 4.2 allows at
+  most five RFQs per supplier for each product offered; zero-quantity price
+  probes count toward the same five. An invalid action raises
+  `ContractError`; an uncaught exception ends the agent's game
+  (`PROTOCOL.md` section 6).
 - Each day's decision has a 15 s deadline (`rules/TIMING.md`); the SDK
   submits one final action per day.
 - Frames from the runner may be large late in a game; the SDK reads up to
@@ -84,6 +83,5 @@ component-line state. Inventory items, schedule results, supplier offers
 deliveries (`delivery_id`), customer orders (`delivery_day`) and
 settlements (`settlement_id`, `penalty_count`) retain their existing
 message fields. The read limit for frames from the runner is 32 MiB instead
-of 2 MiB. The TAC SCM-08 supplier RFQ limit is five total per supplier/component/day,
-including zero-quantity probes. The SDK constructor's current allowance is
-more permissive than this rule; see the validation note above.
+of 2 MiB. The SDK constructor enforces the TAC SCM-08 Section 4.2 limit of
+five RFQs per supplier/product/day, including zero-quantity probes.
