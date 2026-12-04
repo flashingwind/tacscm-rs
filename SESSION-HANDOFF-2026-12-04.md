@@ -361,3 +361,23 @@
 - 公開リポジトリの変更はGitHub APIで直接反映した。原典転記の修正もGitHub APIで反映した。
 - 変更対象は文書のみ。Rustコード、テスト、CI設定は変更していない。Rustテスト・Clippy・yomiyasu_check.pyは未実行。
 - 次に、公開リポジトリ全Markdownの旧パス残存、リンク先、原典検証状態の表現を再検索し、更新後の各ファイルを読み返す。
+
+
+## 2026-12-04 追記：surimi-scm資料をサブモジュール化
+
+### 変更内容
+
+- 非公開リポジトリ `flashingwind/surimi-scm` を、`tacscm-rs` の `references/surimi-scm` にGitサブモジュールとして追加した。
+- `.gitmodules` のURLは `https://github.com/flashingwind/surimi-scm.git`。サブモジュールのHEADは `5817175007299adb42837b704c8d99163b302fe2`（`main`）。
+- 原典Markdown転記のパスは `references/surimi-scm/original-specifications/tac-scm-08-source-transcription.md`。
+- `README.md` にサブモジュールの場所、初回取得コマンド、非公開リポジトリへのアクセス権が必要なことを記載した。公開リポジトリをcloneした利用者に非公開サブモジュールの取得を強制しないよう、再帰的な自動取得は設定していない。
+- `AGENTS.md` に未コミット差分があるが、今回と無関係な変更が含まれるため、このコミットには含めていない。READMEの `AGENTS.md` リンク追加も別差分として保持した。
+
+### リポジトリ状態と検証
+
+- 作業開始時のブランチは `main`、HEADは `ced53d63aea9b4d888bbf0f03ea320023a6e0b96`。開始時の作業ツリーはcleanで、`main` は `origin/main` を追跡していた。
+- 作業コミットは `ca25d23`（`Add surimi-scm reference submodule`）。`.gitmodules`、`references/surimi-scm` のgitlink、READMEの転記参照を含む。`git submodule status` で固定コミットを確認した。
+- `git diff --check` と `git diff --cached --check` は成功。サブモジュールのURL、固定コミット、原典転記ファイルの存在も確認した。
+- yomiyasuの文書検査は実行権限の許可を得られず未実行。RustテストとClippyはコード変更がないため未実行。
+- プッシュは行っていない。Dropbox同期状態は確認していない。
+- TAC SCM-08のゲーム仕様に関する作者決定は追加しておらず、決定記録は変更していない。
