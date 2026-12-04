@@ -595,3 +595,31 @@
 - Re-fetched code confirms `clear_supplier_rfqs` calls `cumulative_willing_supply_by_due_offset`, the helper and its regression test exist, and final-day partial settlement sorts by `(due_day, ordinal)`. The final-day test gives the earlier-due order the later acceptance ordinal to verify due-date priority.
 - The latest HEAD `d31afb139a247fe99bea455526a8fd9cf32cb9dc` still has no workflow run and no commit status returned by GitHub Actions queries. No test, format or Clippy success is claimed.
 - Current unresolved implementation work: integrate Equations (10)–(14), solve tier-wise reserve-price optimization (18)–(21), resolve and integrate the Eq. (23)/(24) conflict allocation, and verify Complete scheduling/settlement. The source-report contradictions must be resolved before using Tables 1–4 as a literal end-to-end golden fixture.
+
+
+## 2026-12-05 supplier pricing optimizer and source interpretation policy
+
+### Owner-confirmed source policy
+
+- The project owner confirmed: when the report's prose/equations and worked-example table values conflict, follow the prose and displayed equations. Preserve conflicting table values as source transcription only; do not use them as implementation truth or regression golden values. Record unresolved notation/index contradictions instead of silently reconciling them.
+- The repository has no separate decision ledger. This policy is recorded in `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`, this handoff, and the current implementation plan. The private canonical transcription was not modified.
+
+### Runtime changes
+
+- `supplier_market_08::optimize_reserve_price_quantities` implements tier-wise reserve-price optimization for Equations (18)–(21). It processes reputation tiers high-to-low, derives cumulative-prefix caps from Equations (11)–(14), respects the current and higher-tier RFQ quantities, and maximizes current-tier quantity with earlier due dates preferred.
+- `game.rs::clear_supplier_rfqs` now uses `candidate_price_available_capacity` and `offer_price` for Equation (10) quotes. Existing commitments are bucketed by exact production lead time; price demand includes q'_r from the current and higher reputation tiers. `historical_supplier_price` is no longer called from the supplier RFQ path.
+- Actual q'_r is passed into the quantity-stage model and reputation exposure. Synthetic tests cover joint prefix constraints across dates, reputation-tier independence, existing commitments, and the zero-reserve unconstrained convention.
+- The Eq. (24) helper remains isolated. Its regression fixture was changed from the printed Table 4 vector to a synthetic equation-based case, per the source policy.
+
+### Remaining source and implementation gaps
+
+- Eq. (23) is printed with q'_r on the left, although Section 4.7.1 defines q'_r as reserve-adjusted quantity and Section 4.7.2 prose says it is generating q_r^partial. Eq. (24) again uses q'_r as the pre-conflict quantity. The report does not resolve whether Eq. (23) intentionally re-bounds q'_r or has a notation error. Do not silently replace the symbol.
+- Exact conflict-set detection, Eq. (23)/(24) production integration, and Complete candidate membership/residual-capacity construction remain unresolved. On-date allocation is still sequential.
+- The report's conflicting Table 1–4 numbers are not golden regression targets under the owner-confirmed policy.
+
+### CI state
+
+- Run #121 (`47402710302`) failed rustfmt before tests.
+- Run #123 (`47402927175`) passed rustfmt, Python SDK tests, and baseline generation, then failed workspace tests: 74 passed, 3 failed. The two reserve-optimizer expected values were updated for half-even rounding; the terminal shipment test was updated for due-date priority.
+- Run #126 (`47403303762`) failed rustfmt on one synthetic Eq. (24) test assertion; this formatting was corrected in commit `c481a68257a55a647c5188415f3492b5bd54d163`.
+- Run #127 (`47403430639`) for that code commit was in progress at the time of this handoff addition. Fetch its final result before claiming tests/Clippy pass.
