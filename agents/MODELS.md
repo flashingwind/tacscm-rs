@@ -74,7 +74,8 @@ retrained for the challenge.
 
 - **v1 models (TacTex, Socrates, Mertacor, Iota).** Fitted on games among the
   gallery agents themselves, before the organiser's agent existed, on an
-  earlier engine release with the same game; they ship inside the package.
+  earlier engine release of the former 2026 challenge profile; they ship
+  inside the package and are not TAC SCM-08-trained models.
 - **TacTex v4 models-3.** 688 games under `tac-scm-2026-draft2`: fields of
   house agents, of copies of TacTex v4, and fields containing the organiser's
   agent.
