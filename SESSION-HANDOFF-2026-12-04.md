@@ -489,3 +489,10 @@
 - `agents/README.md` と `agents/MODELS.md` は、旧2026 profile由来のhouse agents/modelsであり歴史的TAC SCM agentでも08学習済みでもないと明記している。原典の説明として扱わない。
 - 更新コミット: `tournament/FORMAT.md` `1735de055d2f1b1cf1fcc327471984b184fea559`、レビュー報告書 `b5d904e0287bf1273c6f1fbaef2104e927d2d98b`。
 - 既存のPASS箇所は繰り返さず、追加で見つかった過剰な適合断定のみ修正した。Rustコード・テストは変更していない。
+
+
+### 追加確認の最終状態
+
+- `tacscm-rs/main` は `tournament/FORMAT.md` の過剰な原典適合断定を修正し、レビュー報告書と本引き継ぎに追記した。
+- 既存PASS箇所の再レビューは行っていない。追加で確認したのは、原典に帰属する事実とローカル大会・実行環境の規則の境界のみ。
+- この追記のコミットが追加確認作業の最終HEADとなる。
