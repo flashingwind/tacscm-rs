@@ -1,7 +1,7 @@
 # TAC SCM-08 supplier market: formula transcription and code-level comparison
 
 - Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
-- Full Markdown transcription: [`references/CMU-ISR-08-117.md`](../references/CMU-ISR-08-117.md)
+- Full Markdown transcription: [TAC SCM-08 source transcription](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) (private repository; access is controlled there)
 - Public specification: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
 - Status: former challenge posted-price and weighted allocator paths have been removed from runtime. The fixed TAC SCM-08 engine uses the dedicated expected/willing-capacity and normalized-reputation helpers. Exact supplier pricing/tier allocation remains unimplemented.
@@ -257,7 +257,7 @@ Published price-setting results include:
 
 After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess demand 1,026. Published partial quantities for that conflict set are 100, 958, 1,660 and 876 respectively. Earliest-complete offers are then generated for RFQ 1 (day 20) and RFQs 3, 6 and 8 (day 21); no earliest-complete offer is generated for RFQ 7 because its reduction was caused by the reserve-price constraint.
 
-**Visual verification:** the original 26-page PDF attached to the conversation was rendered and inspected page by page. Tables 1–4 were checked against the original pages 11–14, including their column order and intermediate values; Tables 5–7 were checked against pages 17–19. Equations (1)–(27) were also checked against their original page images. The published worked-example rows above match the source. These values can be used as source-backed golden-test expectations; this verification establishes the transcription against the PDF, not runtime conformance.
+**Visual verification:** the original 26-page PDF was rendered and inspected page by page. Equations (1)–(27) and Tables 1–7 were checked against their corresponding original page images. Tables 1–4, including column order and intermediate values, match the source; the published worked-example rows above are source-backed golden-test expectations. This verifies the transcription against the PDF, not runtime conformance.
 
 ## 5. Immediate implementation sequence
 
