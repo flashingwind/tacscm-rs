@@ -10,7 +10,7 @@ Standard tournament constants are listed in [PROFILE.md](PROFILE.md). Supplier e
 
 ## 1. Game overview
 
-A standard game runs for 220 simulated days. Six PC-manufacturer agents compete for customer orders and for components supplied by eight suppliers. The server simulates customers and suppliers and provides each manufacturer with banking, production, and warehousing services. The winner is the agent with the highest bank balance at the end of the game.
+A standard game runs for 220 simulated days, with each TAC day lasting 15 seconds. Six PC-manufacturer agents compete for customer orders and for components supplied by eight suppliers. The server simulates customers and suppliers and provides each manufacturer with banking, production, and warehousing services. The winner is the agent with the highest bank balance at the end of the game.
 
 Each PC requires four components: a CPU, a motherboard, memory, and a disk drive. There are ten component SKUs and sixteen PC product SKUs. The products differ in their component combinations, assembly-cycle requirements, and market segments.
 
