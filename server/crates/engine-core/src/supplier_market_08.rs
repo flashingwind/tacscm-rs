@@ -5,8 +5,9 @@
 //! as an isolated primitive using the engine's fixed-point rounding. A
 //! candidate transcription of Equations 11-14 is isolated for arithmetic
 //! tests, but its summation limits and PDF glyphs are not yet independently
-//! verified and it must not be integrated into the runtime. Tier-wise RFQ
-//! price optimization, conflict-set detection/iteration, and the supplier's
+//! verified and it must not be integrated into the runtime. RFQ quantity
+//! stages are modeled separately so q_r, q'_r, and q_r^partial remain distinct.
+//! Tier-wise RFQ price optimization, conflict-set detection/iteration, and the supplier's
 //! full daily shipment queue remain outstanding.
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
@@ -251,7 +252,6 @@ pub fn available_capacity(
     i64::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
-
 /// The three distinct quantities in the supplier RFQ offer pipeline:
 /// original request (q_r), reserve-price-adjusted request (q'_r), and,
 /// when capacity conflict creates a partial offer, the on-date partial
@@ -269,9 +269,7 @@ impl SupplierRfqQuantityStages {
     /// Validate stage ordering and return the quantity for an earliest-complete
     /// alternative. Such an alternative is eligible only when capacity, rather
     /// than the reserve-price constraint alone, reduced the on-date offer.
-    pub fn earliest_complete_quantity(
-        self,
-    ) -> Result<Option<u32>, SupplierMarket08Error> {
+    pub fn earliest_complete_quantity(self) -> Result<Option<u32>, SupplierMarket08Error> {
         if self.reserve_adjusted > self.requested
             || self
                 .capacity_partial
