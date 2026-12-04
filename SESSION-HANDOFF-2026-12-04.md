@@ -105,3 +105,44 @@
 - リポジトリの `.agents/skills/yomiyasu/SKILL.md`、`references/domains/tech.md`、`references/doc-types/article.md` を確認した。
 - 今回のREADME・PROFILE・BASELINE・監査・引き継ぎの更新は、検証状態の置換と履歴の明確化を中心とする。yomiyasuの `yomiyasu_check.py run/verify` は実行していない。Dropboxローカル作業ツリーとスキルの実行環境がこのセッションにないためであり、検査済みとは報告しない。
 - GitHub上の最終文書内容は読み返し、旧状態の記述が現行状態と混同されないか、コミット・CI番号・検証範囲が一致するかを確認した。
+
+
+## 2026-12-04 追記：ルール文書をTAC SCM-08仕様へ整理
+
+### 作業意図
+
+- 作者指示：「ドキュメントは08仕様に書き換える」。
+- 実装状況をルール本文に混在させず、CMU-ISR-08-117（2008年5月）に記載されたゲーム規則を正規ルール文書に置く。コード実装状況、適合状況、未解決の転記問題はreproduction/audit文書に分離する。
+- 2008年仕様の公開ページで文書識別・要旨・Section 2–7の索引可能な本文を確認。2008仕様は2006/2007からの変更はSection 4の一部数式訂正のみと明記するため、サプライヤー数式は2008版を優先する。2005/2006/2007文書の式を代用しない。
+- 2008 PDFそのもののページ画像は未取得・未視覚確認。式(12)〜(14)の不確かな転記を新たな確定仕様として追加していない。
+
+### 更新した文書
+
+- `rules/RULES.md`：単なる出典・実装状況の説明から、ゲーム概要、エージェント日次業務、工場生産・出荷、在庫・銀行、サプライヤー、顧客、BOM、コンポーネントカタログ、マーケットレポートを含む08ルール要約へ書き換えた。
+- `rules/README.md`：旧2026 draft3のルール索引を削除し、08仕様の文書構成・出典・ローカルアダプターとの境界に置き換えた。存在しない `CHANGES.md` への参照も削除。
+- `rules/PROFILE.md`：08標準パラメーターと市場分布だけを記録するプロファイル資料へ整理。実装状況の長文を規範パラメーターから分離。
+- `rules/TIMING.md`：ローカルrunnerの運用仕様であり、元の08ゲーム規則ではないことを維持し、protocol schemaをv3へ訂正。新しいRULES構成に合わない旧節番号参照を削除。
+- `reproduction/TAC-SCM-08-GAP-AUDIT.md`：元の2026 challenge forkに対する初期互換性監査であることを冒頭で明示し、現在の08 runtime記述と混同しないようにした。
+- `README.md`、`reproduction/BASELINE.md`、`reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`、`reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`：CI #102の成功を反映。
+
+### CI #102
+
+- [GitHub Actions run #102](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085)、code commit `86476f73f04c6232fe9aceb02d4835239213337a`、結論 `success`。
+- format、Python frozen baseline生成、workspace tests、Clippyが成功。
+- テストログ：engine-core 73件、plan-summary 1件、game-runner library 15件、runner integration 16件。計105件、失敗0。
+- supplier-market integration testのComplete/OnDate単価一致assertionも成功。
+- このCIはコードcommitを検証したもの。後続のMarkdownのみの文書コミットはRust CIの対象外であり、文書内容はGitHub APIで再取得して確認した。
+
+### 正規文書と実装監査の境界
+
+- `rules/RULES.md` と `rules/PROFILE.md` は08仕様の規則・標準値を記述する。
+- `rules/TIMING.md` と `sdk/PROTOCOL.md` はlocal runner adapterの仕様を記述し、原AgentWare wire protocolと同一とは主張しない。
+- `reproduction/*` は実装状況、式転記の不確かさ、適合テストと未実装箇所を記録する。
+- 未確認のキャンセル境界、乱数系列、AgentWareメッセージ詳細、式(12)〜(14)の字形・総和範囲は推測で補っていない。
+
+### 同期・検査
+
+- GitHub APIで変更後のファイルを再取得し、旧2026プロファイル記述、schema-v2記述、古いRULES節番号参照が対象文書に残っていないことを確認した。
+- yomiyasu skill本文と技術文書向け参照は読んだが、`yomiyasu_check.py run/verify` は未実行。検査済みとは扱わない。
+- Dropboxローカルworking treeはこの環境で利用できず、local git statusとDropbox同期は未確認。
+- 新しい作者決定はなく、決定台帳は変更していない。
