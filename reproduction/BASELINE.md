@@ -93,3 +93,14 @@ The latest verified code commit `86476f73f04c6232fe9aceb02d4835239213337a` adds 
 - Added RFQ quantity-stage model (`q_r`, `q'_r`, capacity partial), Section 4.5 reputation-exposure calculation, and connected these to supplier offer generation.
 - Replaced per-RFQ independent Complete checks with a shared daily-capacity/reputation-tier scheduler; Complete offers carry the original on-date offer price.
 - These changes are partial conformance scaffolding. The runtime still assumes `q'_r=q_r` for price-eligible RFQs, uses historical approximate pricing, and uses sequential on-date allocation. Exact conflict-set detection and Eq. (24) partial allocation remain unintegrated.
+
+
+## Original source transcription verification — 2026-12-04
+
+The historical note above stating that the original CMU-ISR-08-117 PDF had not yet been obtained is superseded by the later full-PDF verification:
+
+- The attached original PDF contains 26 PDF pages, including four front-matter pages; the report body is printed pages 1–22.
+- All 26 pages were rendered and inspected. Equations (1)–(27) and Tables 1–7 in the Markdown transcription were visually checked against the original page images.
+- PDF SHA-256: `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`.
+- The Markdown transcription is maintained in the private `flashingwind/surimi-scm` repository at [`original-specifications/tac-scm-08-source-transcription.md`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md).
+- This closes the transcription image-check gap only. It does not establish runtime conformance or change the implementation/test status recorded above.
