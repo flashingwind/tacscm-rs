@@ -170,3 +170,11 @@ Do not infer 2008 formulas from the 2005/2006 PDFs, even where notation and sect
 The indexed 2008 Section 4.7.3 passage states that an earliest-complete offer uses the same unit price as its corresponding on-date partial offer. The current Rust `clear_supplier_rfqs` still recalculates `historical_supplier_price` for each later candidate due day and stores that later-day price in the Complete offer. This is a further conformance gap: once the quantity/capacity scheduler is corrected, Complete offer creation must carry forward the original RFQ offer price rather than reprice at the alternative date.
 
 Source: 2008 CMU-ISR-08-117 Academia indexed text, Section 4.7.3; the PDF itself remains unavailable for visual verification.
+## Shared earliest-complete runtime scheduler checkpoint (CI #101 pending)
+
+- `clear_supplier_rfqs` now gathers all eligible capacity-partial RFQs, builds shared residual daily capacity after existing commitments and on-date allocations, and calls `earliest_complete_days` once for the whole candidate set.
+- The scheduler prioritizes reputation tiers and shares each day's capacity equally among equal-reputation requests. This removes the previous bug where each Complete alternative was tested independently against an empty shadow and could reuse the same capacity.
+- Complete offers now use the same unit price as their corresponding on-date offer, per Section 4.7.3. The old runtime recalculated a later-date historical price; that behavior has been removed.
+- Residual daily capacity is derived from suffix minima of cumulative budgets after subtracting all on-date allocations. Helper unit test verifies `[6,0,3,5]` residual buckets for a small cumulative-budget example.
+- Commits: `4a2ac91dca3861e571419a5f6827600b05bbf0ca`, `62db5251b0ea0a300dcdf3ca00164120e2c8b8c3`, `424ce7ee130db4167d7b9870a2d66fb01b400f5c`. CI #101 (`47268207744`) had format and baseline-generation steps pass; workspace tests were running and Clippy pending at checkpoint.
+- Remaining: exact conflict-set detection and Equation (24) partial allocation are still not wired into runtime; on-date allocation remains sequential. Reserve-price q'_r optimization is still not integrated, so eligible requests currently use q'_r=q_r. The shared Complete scheduler is a partial conformance improvement, not a full supplier-market implementation.
