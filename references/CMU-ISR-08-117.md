@@ -59,13 +59,13 @@ A. [Changes from the 2007 TAC-SCM game](#a-changes-from-the-2007-tac-scm-game)
 
 ## 1 Background and motivation
 
-Supply chain management is concerned with planning and coordinating the activities of organiza- tions across the supply chain, from raw material procurement to finished goods delivery. In today’s global economy, effective supply chain management is vital to the competitiveness of manufacturing enterprises as it directly impacts their ability to meet changing market demands in a timely and cost effective manner. With annual worldwide supply chain transactions in trillions of dollars, the potential impact of performance improvements is tremendous. While today’s supply chains are essentially static, relying on long-term relationships among key trading partners, more flexible and dynamic practices offer the prospect of better matches between suppliers and customers as market conditions change. Adoption of such practices has proven elusive, due to the complexity of many supply chain relationships and the difficulty of effectively supporting more dynamic trading prac- tices. TAC SCM was designed to capture many of the challenges involved in supporting dynamic supply chain practices, while keeping the rules of the game simple enough to entice a large number of competitors to submit entries. The game has been designed jointly by a team of researchers from the e-Supply Chain Management Lab at Carnegie Mellon University, the University of Minnesota, and the Swedish Institute of Computer Science (SICS), with input from the research community.
+Supply chain management is concerned with planning and coordinating the activities of organizations across the supply chain, from raw material procurement to finished goods delivery. In today’s global economy, effective supply chain management is vital to the competitiveness of manufacturing enterprises as it directly impacts their ability to meet changing market demands in a timely and cost effective manner. With annual worldwide supply chain transactions in trillions of dollars, the potential impact of performance improvements is tremendous. While today’s supply chains are essentially static, relying on long-term relationships among key trading partners, more flexible and dynamic practices offer the prospect of better matches between suppliers and customers as market conditions change. Adoption of such practices has proven elusive, due to the complexity of many supply chain relationships and the difficulty of effectively supporting more dynamic trading practices. TAC SCM was designed to capture many of the challenges involved in supporting dynamic supply chain practices, while keeping the rules of the game simple enough to entice a large number of competitors to submit entries. The game has been designed jointly by a team of researchers from the e-Supply Chain Management Lab at Carnegie Mellon University, the University of Minnesota, and the Swedish Institute of Computer Science (SICS), with input from the research community.
 
 ## 2 Game overview
 
 *Figure 1: In a TAC SCM game, agents compete for customer orders, manufacture PCs, and procure components.*
 
-A TAC SCM game (see Figure 1) consists of a number of “days” or rounds where six personal computer (PC) assembly agents (or “agents” for short) compete for customer orders and for pro- curement of a variety of components. Each day, customers issue requests for quotes and select from quotes submitted by the agents, based on delivery dates and prices. The agents are limited by the capacity of their assembly lines and have to procure components from a set of eight suppliers. Four types of components are required to build a PC: CPUs, Motherboards, Memory, and Disk drives. Each component type is available in multiple versions (e.g. different CPUs, different motherboards, etc.). Customer demand comes in the form of requests for quotes for different types of PCs, each requiring a different combination of components.
+A TAC SCM game (see Figure 1) consists of a number of “days” or rounds where six personal computer (PC) assembly agents (or “agents” for short) compete for customer orders and for procurement of a variety of components. Each day, customers issue requests for quotes and select from quotes submitted by the agents, based on delivery dates and prices. The agents are limited by the capacity of their assembly lines and have to procure components from a set of eight suppliers. Four types of components are required to build a PC: CPUs, Motherboards, Memory, and Disk drives. Each component type is available in multiple versions (e.g. different CPUs, different motherboards, etc.). Customer demand comes in the form of requests for quotes for different types of PCs, each requiring a different combination of components.
 
 A game begins when one or more agents connect to a game server. The server simulates the suppliers and customers, and provides banking, production, and warehousing services to the individual agents. The game continues for a fixed number of simulated days. At the end of a game, the agent with the highest sum of money in the bank is declared the winner.
 
@@ -101,7 +101,7 @@ From Suppliers:
 
 - Quotes/Offers for components in response to RFQs the agent had sent the day before.
 
-• Delivery of supplies to satisfy earlier orders. The supplies (components) can be used for production the day following delivery. In other words, there is a four-day minimum lag between supplier RFQ and completed products using the parts.
+- Delivery of supplies to satisfy earlier orders. The supplies (components) can be used for production the day following delivery. In other words, there is a four-day minimum lag between supplier RFQ and completed products using the parts.
 
 From the Bank:
 
@@ -141,31 +141,29 @@ Day d+ 2 PCs are shipped, and will arrive at the customer on the same day.
 
 ### 3.3 Inventory storage costs
 
-Each day, the agent receives a message from its factory giving the quantities of the various com- ponents and PCs in inventory. Finished goods and components kept in inventory (components not used for production and PCs not shipped) will be charged a daily storage cost S, which is a percentage of the base price of components. The storage cost will be chosen randomly in the range [Smin , Smax ] (see Table 7 on page 19) at the start of the game and revealed to all the agents. This cost will remain fixed throughout the game and will be applied to the inventory on hand at the end of every day. Storage cost is specified per year (220 days).
+Each day, the agent receives a message from its factory giving the quantities of the various components and PCs in inventory. Finished goods and components kept in inventory (components not used for production and PCs not shipped) will be charged a daily storage cost S, which is a percentage of the base price of components. The storage cost will be chosen randomly in the range [Smin , Smax ] (see Table 7 on page 19) at the start of the game and revealed to all the agents. This cost will remain fixed throughout the game and will be applied to the inventory on hand at the end of every day. Storage cost is specified per year (220 days).
 
 ### 3.4 The bank
 
-Each agent has an account in the central bank, and starts the game with no money in the account. Money is added to the account when a customer pays for a product shipment. Money is deducted from the account when agents receive components from suppliers, or when agents default on de- liveries and thereby incur penalties. Agents are allowed to go “into the red” or carry a negative balance during the course of the game.
+Each agent has an account in the central bank, and starts the game with no money in the account. Money is added to the account when a customer pays for a product shipment. Money is deducted from the account when agents receive components from suppliers, or when agents default on deliveries and thereby incur penalties. Agents are allowed to go “into the red” or carry a negative balance during the course of the game.
 
 When the agent’s balance is negative, the agent is charged interest on a daily basis. The balance is updated daily as
 
-**Equation (1) — extracted notation**
+\[
+b_{d+1}=\left(1+\frac{\alpha}{E}\right)b_d+credits_d-debits_d
+\tag{1}
+\]
 
-```text
-bd+1 = (1 + α/E)bd + creditsd − debitsd
-```
-
-Where bd is the balance for day d, α is the annual loan interest rate, and E is the length of the game in (simulated) days. A typical annual loan interest rate is α = 10%.
+where \(b_d\) is the balance for day \(d\), \(\alpha\) is the annual loan interest rate, and \(E\) is the length of the game in (simulated) days. A typical annual loan interest rate is \(\alpha=10\%\).
 
 When the agent’s balance is positive, the agent is paid a daily interest. This is done by updating the daily balance as
 
-**Equation (2) — extracted notation**
+\[
+b_{d+1}=\left(1+\frac{\alpha'}{E}\right)b_d+credits_d-debits_d
+\tag{2}
+\]
 
-```text
-bd+1 = (1 + α′/E)bd + creditsd − debitsd
-```
-
-Typical annual savings interest is α′ = 5%.
+Typical annual savings interest is \(\alpha'=5\%\).
 
 Values for α and α′ are provided to the agent at the beginning of the game (see Table 7 on page 19 for standard tournament values). Every day, the bank notifies each agent of its current bank balance.
 
@@ -221,7 +219,7 @@ Offers are received the day following the submission of RFQs, and the agent must
 Offers made by suppliers are valid only during the day they arrive. If the agent wishes to accept an offer, it must confirm by issuing an order to the supplier.
 
 [^1]: The report uses \(i_r\) to denote the production lead time for an RFQ \(r\) that has a delivery due date of \(i_r+1\).
-[^2]: “High enough” is typically somewhere in the range \([0.9,1.2]P_c^{base}\); how high depends on the supplier’s current daily capacity. See Section 4.6.Offers made by suppliers are valid only during the day they arrive. If the agent wishes to accept an offer, it must confirm by issuing an order to the supplier.
+[^2]: “High enough” is typically somewhere in the range \([0.9,1.2]P_c^{base}\); how high depends on the supplier’s current daily capacity. See Section 4.6.
 
 ### 4.3 Daily production
 
@@ -303,7 +301,7 @@ Available capacity is always non-negative (see Equation 16), because shipment da
 
 ### 4.5 Agent reputation
 
-Suppliers give preference in pricing and allocation to agents who are “better” customers (see Sec- tion 4.7). To accomplish this, each supplier keeps track of its interaction with each agent a by maintaining an “order ratio” ζa for each agent a. This ratio is 1 at the beginning of the game, and it is used to compute a reputation , which the supplier uses to discount the expected value of offers made to that agent.
+Suppliers give preference in pricing and allocation to agents who are “better” customers (see Section 4.7). To accomplish this, each supplier keeps track of its interaction with each agent a by maintaining an “order ratio” \(\zeta_a\) for each agent \(a\). This ratio is 1 at the beginning of the game, and it is used to compute a reputation, which the supplier uses to discount the expected value of offers made to that agent.
 
 The order ratio for agent \(a\) is
 
@@ -331,13 +329,11 @@ rep_a=\frac{\min(apr,\zeta_a)}{apr}
 
 This mechanism is used to discourage agents from repeatedly requesting large quantities of a particular component, while having no intention to purchase. The objective of such a strategy could be, for example, to block other genuinely interested agents from procuring supplies, or to raise the prices of supplies for other agents. An agent that employs such a blocking strategy repeatedly would have a low repa, and hence each offer made against its RFQs is assumed to produce a lower contribution to the supplier’s profit than indicated by the offer price.
 
-Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of quantityPurchased 0 = quantityOffered0 = 2000 (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent a given an increment of 100 units each day to both quantityPurchased a and quantityOffereda. This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
+Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of \(quantityPurchased_0=quantityOffered_0=2000\) (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent \(a\) is given an increment of 100 units each day to both quantityPurchased a and quantityOffereda. This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
 
 ### 4.6 Supplier pricing
 
-Pricing is based on the ratio of demand to supply. Higher ratios result in higher prices. When price is computed for an agent with reputation = y, demand is the total of the quantities of offers to be made against the current day’s RFQs from agents with reputation ≥ y, plus existing unsat- isfied commitments. Supply, for the purpose of price computation, is the current day’s production capacity Cacd projected into the future. It is not the expected capacity C
-
-ex . This causes prices to rise and fall with variations in production capacity.
+Pricing is based on the ratio of demand to supply. Higher ratios result in higher prices. When price is computed for an agent with reputation \(y\), demand is the total of the quantities of offers to be made against the current day’s RFQs from agents with reputation \(\geq y\), plus existing unsatisfied commitments. Supply, for the purpose of price computation, is the current day’s production capacity \(C_d^{ac}\) projected into the future. It is not the expected capacity \(C_{d,i}^{ex}\). This causes prices to rise and fall with variations in production capacity.
 
 On any day \(d\), the offer price of some component \(c\) that is due on day \(d+i+1\) (which must be produced by day \(d+i\)) is given by
 
@@ -394,7 +390,7 @@ C_{d,i}^{post}
 =
 \min_{k\in\{d+i+1,\ldots,E\}}
 \Bigg(
-0,,
+0,
 &(k-d-i)C_d^{ac}
 -
 \sum_{j=i+1}^{k-d}C_{d,j}^{rfq}\\
@@ -437,7 +433,7 @@ Each supplier generates offers against agent RFQs in a way that approximately ma
 \tag{15}
 \]
 
-where q′r ≤ qr is the quantity offered for RFQ r, and ir is the production lead time for RFQ r. The values of q′r are limited both by the capacity constraint
+where \(q'_r\leq q_r\) is the quantity offered for RFQ \(r\), and \(i_r\) is the production lead time for RFQ \(r\). The values of \(q'_r\) are limited both by the capacity constraint
 
 \[
 \forall k\in\{d+1,\ldots,E\},\quad
@@ -455,13 +451,9 @@ Given the objective function, the pricing function, and the constraints, the sup
 \tag{17}
 \]
 
-There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume d = 16, Pbase ,c = 100, C
+There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume \(d=16\), \(P_c^{base}=100\), \(C^{nom}=2000\), \(C_{d,0}^{ac}=2100\), \(I=100\), and \(T_{short}=5\). For RFQs issued on day 16, offers will be sent and orders returned on day 17, and the earliest possible delivery date is day 18. In the table, the column labeled Ccmd,i represents commitments with due dates on day d+ i+ 1.
 
-nom = 2000, Cacd,0 = 2100, I = 100, and Tshort = 5. For RFQs issued on day 16, offers will be sent and orders returned on day 17, and the earliest possible delivery date is day 18. In the table, the column labeled Ccmd,i represents commitments with due dates on day d+ i+ 1.
-
-**Table 2 shows a set of RFQs the supplier receives for this product. Note that RFQ #9 is a
-request for zero quantity. This is a price-probe. The supplier will make an offer, giving the price
-for the requested due date for an order of zero quantity.**
+Table 2 shows a set of RFQs the supplier receives for this product. RFQ #9 is a request for zero quantity. This is a price probe: the supplier will make an offer giving the price for the requested due date for an order of zero quantity.
 
 To produce offers, the supplier must perform three operations, in order, as outlined in the following sections.
 
@@ -520,8 +512,6 @@ To set values for \(P_r\) and \(q'_r\), we must maximize the quantity
 
 subject to the following constraints:
 
-- Offer quantity cannot exceed request quantity.
-
 **Offer quantity cannot exceed request quantity.**
 
 \[
@@ -550,7 +540,7 @@ C_{d,j}^{rfq}
 \tag{21}
 \]
 
-Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
+Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
 
 In our example, the RFQs in Table 2 are divided into reputation sets with reputation values of 1.0, 0.9, 0.7, and 0.6, giving us the four sets {1, 5}, {2, 4, 6, 8}, {3}, and {7}. In the first set, RFQs #1 and #5 get prices of 80.3 and 71.7 respectively. In the second set, RFQ #2 does not meet the reserve price constraint, #4 and #6 get prices of 80.6 and 94.7 respectively, and #8 gets a price of 90 at a reduced quantity q′8 = 120. In the third set, RFQ #3 gets a price of 121.3, and in the last set RFQ #7 gets a price of 90 at a reduced quantity q′7 = 520. Table 3 shows the situation after adding RFQs {1, 3, 4, 5, 6, 7, 8} to the schedule. The column Cavl
 
@@ -618,15 +608,7 @@ The exponent \(m\) controls the relative allocation according to reputation. Equ
 
 ### 4.7.3 Allocate capacity for earliest-complete offers
 
-The final step in allocation is to generate earliest-complete offers for the RFQs in Rconflict . This is done by sorting the RFQs by reputation, highest reputation first. For each RFQ in the sorted
-
-3The excess demand in Table 4, represented by the value of Cavld,i , is smaller than the “excess” represented by C avl′
-
-d,i
-
-in Table 3 because the former is based on Cwd,i (Equation 5), while the latter is based on C ac d,i (Equation 3).
-
-set, remaining available capacity is allocated to complete the requested quantity, and an earliest- complete offer is generated. In the case of ties in reputation score, the tied requests are allocated equal quantities for each day for which there is non-zero available capacity, as long as unsatisfied requests remain. This will typically give earlier dates to smaller requests.
+The final step in allocation is to generate earliest-complete offers for the RFQs in \(R_{conflict}\). This is done by sorting the RFQs by reputation, highest reputation first. For each RFQ in the sorted set, remaining available capacity is allocated to complete the requested quantity, and an earliest-complete offer is generated. In the case of ties in reputation score, the tied requests are allocated equal quantities for each day for which there is non-zero available capacity, as long as unsatisfied requests remain. This will typically give earlier dates to smaller requests.
 
 In our example, RFQ #1 received a complete offer due for shipment on day 20 because of its high reputation, even though it was part of the conflict set. RFQs #6 and #8 are tied with a reputation of 0.9, and both can be delivered on day 21. As it turns out, there is also enough capacity remaining on day 21 to deliver the remainder of RFQ #3. So three earliest-complete offers are made for full delivery of RFQs #3, #6, and #8 on day 21. An earliest-complete offer is not made for RFQ #7, since its partial offer was a result of the reserve-price constraint and not a capacity constraint. The unit price for an earliest-complete offer is the same as the unit price for the corresponding partial offer. A zero-quantity offer will also be made for RFQ #2 with a price of 80.6, which is the price computed for a zero-quantity order to be shipped on day 22 when the requests with a reputation of 0.9 were processed.
 
@@ -634,7 +616,7 @@ In our example, RFQ #1 received a complete offer due for shipment on day 20 beca
 
 Agents confirm supplier offers by issuing orders, as outlined above in Section 4.2. Suppliers, wishing perhaps to protect themselves from defaults, will bill agents immediately for a portion down of the cost of each order placed. The remainder of the value of the order will be billed when the order is shipped. If a supplier’s capacity is below nominal and it hits the end of the game with late, unshipped orders, it will ship what it can on the last day and bill the respective agents. The down payment ratio is typically 10%.
 
-Suppliers ship complete orders to agents on, or as soon as possible after, the due date specified in the associated offer, but not before all orders with earlier due dates have been shipped to their respective agents. The remainder of the offer price is transfered out of the agent’s bank account on the day of the shipment. The shipment will show up in the agent’s inventory of parts on the same day as the shipment.
+Suppliers ship complete orders to agents on, or as soon as possible after, the due date specified in the associated offer, but not before all orders with earlier due dates have been shipped to their respective agents. The remainder of the offer price is transferred out of the agent’s bank account on the day of the shipment. The shipment will show up in the agent’s inventory of parts on the same day as the shipment.
 
 ## 5 Customers
 
@@ -642,14 +624,12 @@ Customers request PCs of different types to be delivered by a certain DueDate. E
 
 ### 5.1 Customer demand
 
-Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), each of which specifies a product type, quantity q, due date, reserve price ρ, and penalty amount x. For each customer RFQ, the product type and is randomly selected from the available types (see Bill of Materials in Table 5), q is chosen uniformly in the interval [qmin , qmax ], and the due date is the current date plus a uniformly chosen order lead time in the interval [duemin , duemax ]. Each customer RFQ also specifies the maximum price per unit that a customer is willing to pay. This reserve price ρ is randomly chosen in the interval [ρmin , ρmax ], as shown in Table 7. Customers will not consider any bids with prices greater than ρ. For each customer RFQ, a penalty for late delivery is chosen uniformly in the interval [Ψmin ,Ψmax ].
+Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), each of which specifies a product type, quantity q, due date, reserve price ρ, and penalty amount x. For each customer RFQ, the product type is randomly selected from the available types (see Bill of Materials in Table 5), q is chosen uniformly in the interval [qmin , qmax ], and the due date is the current date plus a uniformly chosen order lead time in the interval [duemin , duemax ]. Each customer RFQ also specifies the maximum price per unit that a customer is willing to pay. This reserve price ρ is randomly chosen in the interval [ρmin , ρmax ], as shown in Table 7. Customers will not consider any bids with prices greater than ρ. For each customer RFQ, a penalty for late delivery is chosen uniformly in the interval [Ψmin ,Ψmax ].
 
 Customer requests are classified into three market segments: High range, Mid range, and Low range. For each of these segments, at the start of each day d, customers exhibit their demand by issuing N customer RFQs, according to the following distribution:
 
-The number of customer RFQs issued in each market segment on day \(d\) is Poisson distributed:
-
 \[
-N\sim\operatorname{Poisson}(Q_d)
+N=\operatorname{Poisson}(Q_d)
 \tag{25}
 \]
 
@@ -672,11 +652,11 @@ Q_{d+1}
 \tag{27}
 \]
 
-Q0, the start value of Q, is chosen uniformly in the interval [Qmin , Qmax ] (see Table 7), and τ0, the start value of the τ , is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if τdQd < Qmin or τdQd > Qmax then τd+1 = 1.0 . This reduces the bimodal tendency of the random walk.
+Q0, the start value of Q, is chosen uniformly in the interval [Qmin , Qmax ] (see Table 7), and τ0, the start value of the τ , is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if \(\tau_dQ_d<Q_{min}\) or \(\tau_dQ_d>Q_{max}\), then \(\tau_{d+1}=1.0\). This reduces the bimodal tendency of the random walk.
 
 ### 5.2 Customer bid processing
 
-All agents receive each of the cuatomer RFQs that are generated each day. If the agent wishes to respond to a particular RFQ, it returns a bid to the customer containing a price, a quantity, and a due date.
+All agents receive each of the customer RFQs that are generated each day. If the agent wishes to respond to a particular RFQ, it returns a bid to the customer containing a price, a quantity, and a due date.
 
 The customer only considers bids that satisfy all three of the following requirements:
 
@@ -690,9 +670,9 @@ All other agent bids are rejected, silently. For each RFQ, the customer collects
 
 ### 5.3 Fulfilling customer orders
 
-Orders are fulfilled when agents ship products to customers (see Section 3.2). Because products shipped on day d arrive on day d+ 1, shipment must be made on the day preceeding the due date to avoid penalty. Payment is made to the agent’s bank account either on the due date, or the day following the shipment date, whichever is later.
+Orders are fulfilled when agents ship products to customers (see Section 3.2). Because products shipped on day d arrive on day d+ 1, shipment must be made on the day preceding the due date to avoid penalty. Payment is made to the agent’s bank account either on the due date, or the day following the shipment date, whichever is later.
 
-Penalties are charged daily when an agent defaults on a promised delivery date, and are au- tomatically withdrawn from the agent’s bank account. Penalties are accrued over a period of five days, and after the fifth day the order is cancelled and no further penalties are charged. After the last day of the game all pending orders are charged the remaining penalty (up to five days) since they can never be delivered.
+Penalties are charged daily when an agent defaults on a promised delivery date, and are automatically withdrawn from the agent’s bank account. Penalties are accrued over a period of five days, and after the fifth day the order is cancelled and no further penalties are charged. After the last day of the game all pending orders are charged the remaining penalty (up to five days) since they can never be delivered.
 
 Agents are informed daily of late-delivery penalties and cancellations that result from failure to ship orders to customers as promised.
 
@@ -764,10 +744,7 @@ At the beginning of each game, each agent receives four initialization messages 
 
 4. The identities of the agents who have joined the game.
 
-**Table 7 gives the game parameters settings for standard competition games.
-Values for most of these parameters are sent to the agent at the start of every game. For details**
-
-see the software documentation.
+Table 7 gives the game parameter settings for standard competition games. Values for most of these parameters are sent to the agent at the start of every game. For details, see the software documentation.
 
 ### 7.2 Periodic reports of market state
 
@@ -808,11 +785,11 @@ Four component type supply reports (one report for CPU, memory, hard disk, and m
 
 - Aggregate quantities ordered from all suppliers in the given period.
 
-• Mean price per SKU for all components ordered during the period (this data is specified by SKU, so the price is available for individual CPU, motherboard, memory, and disk models).
+- Mean price per SKU for all components ordered during the period (this data is specified by SKU, so the price is available for individual CPU, motherboard, memory, and disk models).
 
-For each supplier, the market report gives the mean production capacity Cac for the period. Cus- tomer demand data includes request volume, order volume, and the average order price for each PC type during the reporting period.
+For each supplier, the market report gives the mean production capacity Cac for the period. Customer demand data includes request volume, order volume, and the average order price for each PC type during the reporting period.
 
-The market reports allow agents to learn something about the state of the suppliers and cus- tomers and, also strategies employed by other competing agents. For instance an agent can detect the lack of availability of a particular PC type in the market from the customer demand reports and choose to target the niche. Similarly supply reports may give insight into supply procuring practices of other agents.
+The market reports allow agents to learn something about the state of the suppliers and customers and, also strategies employed by other competing agents. For instance an agent can detect the lack of availability of a particular PC type in the market from the customer demand reports and choose to target the niche. Similarly supply reports may give insight into supply procuring practices of other agents.
 
 ### 7.3 External Metrics and Game Logs
 
@@ -830,11 +807,11 @@ In order to allow games to be followed in real time, and also analysed in depth 
 
 - Production-line capacity for each supplier.
 
-• Daily server latency, which is the time delay between the beginning of the day and the time the last message (the SimulationStatus message) is sent to agents.
+- Daily server latency, which is the time delay between the beginning of the day and the time the last message (the SimulationStatus message) is sent to agents.
 
-• Random number seeds for all random processes in the server. These seeds can be used to reproduce games for experimental purposes.
+- Random number seeds for all random processes in the server. These seeds can be used to reproduce games for experimental purposes.
 
-Note that this information is not provided to the agents directly, and agents should not attempt to access it though external means (i.e. through the game viewer or the game logs). The use of such external information, either manually or automatically, is regarded as external ‘tuning’ of the agent. As such, according to the existing competition rules, it is forbidden within any specific round of the competition. Tuning between rounds is acceptable.
+Note that this information is not provided to the agents directly, and agents should not attempt to access it through external means (i.e. through the game viewer or the game logs). The use of such external information, either manually or automatically, is regarded as external ‘tuning’ of the agent. As such, according to the existing competition rules, it is forbidden within any specific round of the competition. Tuning between rounds is acceptable.
 
 ## References
 
