@@ -94,7 +94,7 @@ Initial source inspection points to these areas:
 
 | Current source | Current responsibility | Planned treatment |
 |---|---|---|
-| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Due-day priority is applied to final-day partial shipments, with acceptance ordinal as the same-day tie-break. Verify actual-capacity initialization/RNG and clarify the source's unspecified down-payment refund treatment |
+| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Due-day priority is applied to final-day partial shipments, with acceptance ordinal as the same-day tie-break. Equation (3) daily transition is integrated; initial-capacity distribution, random-draw distribution and integer rounding remain local assumptions. Clarify the source's unspecified down-payment refund treatment |
 | `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Equations (10)–(14) and (18)–(21) are now integrated; replace sequential on-date allocation with source-derived Eq. (23)/(24) conflict-set handling and verify Complete candidate construction |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
@@ -220,3 +220,10 @@ Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.
 - CI run #121 on the initial integration commit failed at rustfmt only; no tests ran.
 - CI run #123 passed formatting, Python SDK tests, and baseline generation, then failed workspace tests: 74 passed and 3 failed. Two optimizer expectations were updated to reflect half-even rounding; the final-settlement test was updated for earlier-due priority.
 - CI run #126 failed at formatting because of one synthetic Eq. (24) test line; that line was formatted in a later commit. A fresh run for the latest commit is still required. Do not report the new implementation as CI-passing until that run completes.
+
+
+### Equation (3) actual-capacity clarification (2026-12-05)
+
+- The daily scalar transition in `arithmetic::supplier_capacity` matches Equation (3) with `C^nom=550`; arithmetic tests cover the exact rational mapping for representative draws.
+- The source does not define the distribution of `random(-0.05,+0.05)` or how fractional capacity is converted to integer components. Runtime interprets the raw u64 as a uniform draw over that interval and truncates the resulting rational toward zero before applying `max(1, ...)`.
+- Table 7 says initial capacity is typically `C^nom ±35%`; it does not specify a distribution. Runtime uses an inclusive uniform integer draw `357..=743`. This and the daily draw stream names are local deterministic choices, not source-proven random semantics.
