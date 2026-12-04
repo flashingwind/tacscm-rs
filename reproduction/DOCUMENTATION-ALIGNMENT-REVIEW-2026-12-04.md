@@ -295,3 +295,10 @@ The code currently applies the strictest positive reserve among all RFQs at the 
 - This is a deterministic greedy local search, not an exhaustive global optimization. Combinations requiring simultaneous exclusions across multiple lead times may be missed. Eq. (23)/(24) production allocation remains unresolved.
 - Prefix-sum precomputation and a trimmed pricing horizon were added to avoid scanning the full 220-day horizon when no RFQs/commitments exist that far ahead.
 - CI #131 (`47404842035`) failed only rustfmt; the reported formatting changes were corrected. CI #132 (`47405033101`) was still running workspace tests when this note was added. The latest code commit `470e74a8613e8470ff3e9594865f5e23adf8810b` requires its own CI run result before passing can be claimed.
+
+
+### Equation (3) actual-capacity source boundary (2026-12-05)
+
+- Reopened the exact Section 4.3 transcription. `arithmetic::supplier_capacity` implements the daily mean-reverting transition with `C^nom=550`; existing arithmetic tests exercise the rational mapping.
+- The report does not specify the distribution of `random(-0.05,+0.05)` or fractional-to-integer capacity rounding. Runtime uses a uniform raw-u64 mapping and truncates the rational toward zero before applying the lower bound. These are local deterministic assumptions.
+- Table 7 specifies initial capacity as typically `C^nom ±35%` but does not define its distribution. Runtime samples inclusive integer values `357..=743`; this distribution and named RNG streams are local assumptions, not source-proven behavior.
