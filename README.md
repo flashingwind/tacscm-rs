@@ -1,12 +1,17 @@
 # TAC SCM-08の再現
 
-このリポジトリはCMU-ISR-08-117（2008年5月）に記載された、2008年版Trading Agent Competitionのサプライチェーン管理ゲーム（TAC SCM）の2008年版の再現を目的として、同ゲームの既存実装`rekrevs/tacscm-challenge` v1.1をもとに変更を加えたものです。
+このリポジトリはCMU-ISR-08-117（2008年5月）に記載された、2008年版Trading Agent Competition - Supply Chain Management（TAC SCM）の2008年版の再現を目的として、同ゲームの既存実装`rekrevs/tacscm-challenge` v1.1 (2007年版ベース)をもとに変更を加えたものです。
 
-ルール切替、サプライヤーの提示価格経路、重み付きサプライヤー割当、按分によるサプライヤー精算、2026年の財務・保管計算は削除しました。
+現在書いている小説にTAC SCM-08を改変したゲームを登場させるにあたって、オリジナル版の仕様を調べ、確定するることを目的としています。
 
-このリポジトリは公式TAC SCMサーバーではなく再実装です。エンジンは再構築中であり、プロファイル名やビルド成功は完全な仕様適合を意味しません。
+そのため、ルール切替、サプライヤーの提示価格経路、重み付きサプライヤー割当、按分によるサプライヤー精算は削除、財務・保管計算は改変しました。
 
-## セッション引き継ぎ
+このリポジトリは公式TAC SCMサーバー・クライアントではなく再実装の改造版です。
+
+このエンジンは再構築中であり、どの仕様にも適合していません。
+2008年版MinneTACサーバーや、AgentWareワイヤープロトコルとの互換性を示すものではありません。
+
+## セッション引き継ぎ(私のAI AGENT向け)
 
 - [2026-12-04](SESSION-HANDOFF-2026-12-04.md)
 
@@ -21,7 +26,7 @@
 
 - [rekrevs/tacscm-challenge — 元リポジトリ](https://github.com/rekrevs/tacscm-challenge)
 - [使用したv1.1のソースコード — commit 3362f983](https://github.com/rekrevs/tacscm-challenge/commit/3362f983429fbe579be5a5a2b88a7bca9cc8a289)
-- このリポジトリは上記ソースコードを出発点として、CMU-ISR-08-117のTAC SCM-08仕様に合わせて変更・再実装しています。元リポジトリ自体が08仕様への適合を意味するものではありません。
+- 元リポジトリには2007年版仕様を改変した仕様と書いてある。
 
 ### この再実装
 
@@ -41,17 +46,6 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
 GitHub Actionsは `server/` 以下の変更に対して、フォーマット、ワークスペーステスト、Clippyを実行します。
-
-## 実行時プロファイル
-
-- プロファイルID: `tac-scm-08`
-- プロファイル改訂: 1
-- ゲーム期間: 220日
-- 製造業者: 6
-- 工場容量: 1日あたり2,000サイクル
-- 部品: 10
-- 製品: 16
-- サプライヤー: 8
 
 標準パラメーターと根拠の状況は [`rules/PROFILE.md`](rules/PROFILE.md) にあります。ルールの出典と転記方針は [`rules/RULES.md`](rules/RULES.md) にあります。
 
@@ -85,8 +79,6 @@ GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47
 - `python3 scripts/build-test-baselines`: 成功。
 - `cargo test --workspace --locked`: 成功（Rustのユニットテスト・統合テスト100件。6エージェント・220日間のライフサイクルテストとrunnerのschema-v3回帰テストを含む）。
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`: 成功。
-
-これらは現在の再構成に対する内部ビルド・テストの検証です。2008年版MinneTACサーバーとの完全な動作同等性や、元のAgentWareワイヤープロトコルとの互換性を示すものではありません。
 
 ## サプライヤー市場の追加検証状況
 
