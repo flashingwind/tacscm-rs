@@ -1111,10 +1111,7 @@ mod tests {
                 due_day: 11,
             },
         ];
-        assert_eq!(
-            allocate_conflict_set(&requests, 60).unwrap(),
-            vec![96, 144]
-        );
+        assert_eq!(allocate_conflict_set(&requests, 60).unwrap(), vec![96, 144]);
     }
 
     #[test]
