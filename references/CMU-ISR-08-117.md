@@ -151,9 +151,11 @@ Where bd is the balance for day d, α is the annual loan interest rate, and E is
 
 When the agent’s balance is positive, the agent is paid a daily interest. This is done by updating the daily balance as
 
-bd+1 = (1 + α′
+**Equation (2) — extracted notation**
 
-E )bd + creditsd − debitsd (2)
+```text
+bd+1 = (1 + α′/E)bd + creditsd − debitsd
+```
 
 Typical annual savings interest is α′ = 5%.
 
