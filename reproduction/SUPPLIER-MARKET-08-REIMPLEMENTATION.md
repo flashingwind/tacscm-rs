@@ -168,13 +168,13 @@ against the 2008 rules or server source before treating it as normative.
 - `SupplierRfqQuantityStages` explicitly models original request q_r, reserve-price-adjusted q'_r, and capacity-limited on-date partial quantity. The helper determines Complete eligibility only when capacity, not reserve price alone, caused a reduction.
 - `reputation_exposure` implements the Section 4.5 maximum of partial-offer quantity, accepted Complete quantity, and 20% of q'_r. The current runtime uses it at offer creation; accepted Complete orders continue to raise the recorded exposure to the accepted quantity.
 
-### Current runtime wiring (CI #101 passed; additional assertion CI #102 pending)
+### Current runtime wiring (CI #102 passed)
 
 - `clear_supplier_rfqs` now uses the quantity-stage model for currently price-eligible requests. Because the joint reserve-price optimizer is not implemented, accepted requests still use the temporary assumption q'_r=q_r; this is not the full Section 4.7.1 behavior.
 - The prior per-RFQ empty-shadow Complete checks have been replaced by a shared daily-capacity scheduler using `residual_daily_capacity` and `earliest_complete_days`. The shared scheduler processes reputation tiers and shares daily capacity among equal-reputation requests.
 - Complete alternatives now retain the unit price of their corresponding on-date offer, as required by Section 4.7.3, rather than recalculating a price for the later due date.
 - Code commit `424ce7ee130db4167d7b9870a2d66fb01b400f5c` passed CI #101 (`47268207744`): format, Python baseline generation, workspace tests (73 + 1 + 15 + 16 tests), and Clippy all succeeded. CI #98 and #100 were superseded/cancelled.
-- A subsequent test-only commit `86476f73f04c6232fe9aceb02d4835239213337a` asserts `complete.unit_price == on_date.unit_price`; CI #102 (`47278036085`) is in progress.
+- Test-only commit `86476f73f04c6232fe9aceb02d4835239213337a` asserts `complete.unit_price == on_date.unit_price`; CI #102 (`47278036085`) passed format, frozen baseline generation, all workspace tests, and Clippy.
 
 ### Still not implemented / not verified
 
