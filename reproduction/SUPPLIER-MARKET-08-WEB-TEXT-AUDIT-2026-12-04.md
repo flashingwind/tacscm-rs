@@ -112,3 +112,14 @@ The indexed Table 2/3 values are transcribed for audit and test-design purposes,
 - Equation (24) subtracts the conflict excess in proportion to q'_r(1/rep_r^m), normalized by the sum of those weights over R_conflict. Standard m=3.0.
 - Tables 1–4 and the equations are reflected in the source transcription and formula comparison. This is document-level visual verification only; no Rust code or golden tests were changed or run in this update.
 - Evidence consists of two user-uploaded screenshots, not an independently acquired PDF binary. Verification is limited to the visible portions of printed pages 11–14.
+
+
+## Final source-transcription verification (2026-12-04)
+
+The earlier notes above are historical snapshots and describe the evidence available at those earlier checkpoints. They are superseded for transcription status by the later full-PDF check:
+
+- The original CMU-ISR-08-117 PDF was attached to the conversation, rendered to images across all 26 PDF pages, and inspected page by page. The report body is printed pages 1–22; the PDF also contains four front-matter pages.
+- Equations (1)–(27) and Tables 1–7 in the Markdown transcription were visually checked against the corresponding original page images. The worked-example table layouts and intermediate values were included in the check.
+- The source PDF SHA-256 is `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`.
+- This verifies the Markdown transcription only. It does not establish that the Rust runtime implements the equations or worked example.
+- The transcription is now maintained in the private repository at [`original-specifications/tac-scm-08-source-transcription.md`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md). The former public-repository path is obsolete.
