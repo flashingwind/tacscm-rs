@@ -4,7 +4,7 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Official source PDF: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: TAC SCM-08-only runtime reset is in place; research profile switches and legacy challenge supplier pricing/weighted-allocation paths are removed. Isolated Eq. (24) conflict allocation and earliest-complete scheduler helpers now have fixtures, but the current supplier algorithm remains an approximation.
+- Status: the runtime now integrates Equations (10)–(14) price calculation and the tier-wise reserve-price quantity optimization (18)–(21). Eq. (23)/(24) conflict-set processing and exact Complete candidate construction remain unresolved; the supplier market is still a partial reconstruction.
 
 ## Why this subsystem is first
 
@@ -44,7 +44,7 @@ These arrays are horizon-wide and cumulative. `clear_supplier_rfqs` contains the
 
 Section 4.5 defines each agent's order ratio as purchased quantity divided by offered quantity. Initial offered and purchased endowments are equal (2,000 in the standard profile), and both quantities recover by 100 per day.
 
-The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and 20% of the reserve-price-adjusted quantity contribute. The former challenge code used 20% of the original requested quantity and applied the acceptable-ratio multiplier differently to the initial endowment and daily recovery. The Rust engine now uses the isolated 2008 normalized-reputation helper and connects the q'_r-based offer-exposure rule to the supplier RFQ path. The current price optimizer still assumes q'_r=q_r for accepted requests, so the 20% term will become fully exact only after joint reserve-price optimization is integrated.
+The reputation value is capped by the acceptable purchase ratio. The acceptable ratio differs for single-source CPUs and components with multiple suppliers. The offer exposure for an RFQ is not always the final quantity ordered: the specification defines how partial offers, earliest-complete offers and 20% of the reserve-price-adjusted quantity contribute. The former challenge code used 20% of the original requested quantity and applied the acceptable-ratio multiplier differently to the initial endowment and daily recovery. The Rust engine now uses the normalized-reputation helper and passes the actual q'_r from the Section 4.7.1 optimizer into the q'_r-based offer-exposure rule.
 
 **Account scope correction:** reputation is an agent-supplier relationship, not an independent account for every supplier/component line. The SICS 0.8.18 source audit identifies one ReputationManager per manufacturer within a supplier instance, shared by that supplier's component lines. The 2008 paper's wording is also supplier-level. The Rust engine has been refactored to a supplier-agent account shared across all lines for that supplier; the per-line reputation map and component_id in reputation records have been removed. A regression test checks shared counts and a single observation record across pintel's two CPU lines. The SICS code is 2006 evidence, so exact 2008 MinneTAC source confirmation remains open; the Rust shared-account refactor passed CI #89 on 2026-12-04.
 
@@ -95,18 +95,18 @@ Initial source inspection points to these areas:
 | Current source | Current responsibility | Planned treatment |
 |---|---|---|
 | `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Due-day priority is applied to final-day partial shipments, with acceptance ordinal as the same-day tie-break. Verify actual-capacity initialization/RNG and clarify the source's unspecified down-payment refund treatment |
-| `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Replace the current pricing/allocation path with 4.4–4.7 stages |
+| `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Equations (10)–(14) and (18)–(21) are now integrated; replace sequential on-date allocation with source-derived Eq. (23)/(24) conflict-set handling and verify Complete candidate construction |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
-| `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers; supplier-price approximation | Keep evidence-backed 2008 helpers; replace the pricing approximation with equations (10)–(14) |
+| `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers | Keep evidence-backed finance/storage/settlement helpers; supplier pricing now resides in `supplier_market_08.rs` |
 | `rules/PROFILE.md` | Fixed TAC SCM-08 standard parameters | Keep one fixed profile and verify each parameter against Table 7 |
 
-The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. The production-to-due-date offset correction and final-day due-date priority are implemented with regression tests; these changes do not close the pricing, reserve-price optimization, or conflict-set allocation gaps. Continue implementing the 2008 supplier market directly in the dedicated subsystem and keep unverified approximations explicitly identified.
+The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Production-to-due-date offset mapping, final-day due-date priority, Equation (10)–(14) pricing, and Equation (18)–(21) tier optimization are implemented with regression coverage. Eq. (23)/(24) conflict-set allocation and Complete candidate construction remain open.
 
 ## Test strategy
 
 1. **Scalar equation vectors:** actual-capacity transition, expected capacity, willing capacity, free capacity, available capacity, reputation, price and down-payment calculations.
-2. **Published worked example:** reconstruct Tables 1–4 in Section 4.7 and compare every intermediate value.
+2. **Source-derived fixtures:** test prose and equations independently. The project owner has decided that conflicting Table 1–4 values are transcription references only, not implementation truth or regression golden values; use synthetic vectors for equation behavior until source contradictions are resolved.
 3. **Boundary cases:** zero-quantity probe, zero reserve price (unconstrained), reserve-price reduction, exact tie, due-date priority, no capacity, final-day partial shipment.
 4. **Cross-request coupling:** verify that a new RFQ changes prices and allocations for the same reputation tier according to the documented joint optimization.
 5. **Reputation tiers:** verify lower-reputation RFQs do not alter prices already determined for higher-reputation tiers.
@@ -118,6 +118,7 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 
 - The original PDF transcription has been visually checked in full: Equations (1)–(27) and Tables 1–7. Figure images are not embedded; the original captions are retained.
 - Tie-breaking when the 2008 specification leaves implementation latitude.
+- The printed Equation (23) left-hand symbol q'_r conflicts with the Section 4.7.2 prose about partial-offer quantity q_r^partial. Do not infer a correction without further source evidence.
 - The precise mapping of random draws and process seeds to supplier capacity.
 - Exact rounding semantics at each formula boundary.
 - Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
@@ -197,3 +198,25 @@ Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.
 - The current GitHub connector did not return a workflow run or status check for the commits in this correction sequence. The tests have been added/updated but are not reported as CI-passing.
 - Remaining supplier-market gaps are unchanged: Equations (10)–(14), tier-wise optimization (18)–(21), production-path individual cap/conflict allocation (23)–(24), and exact conflict-set/Complete candidate construction.
 - Source boundary recorded: Section 4.2's minimum two-day RFQ eligibility conflicts literally with Table 2's day-17 RFQs when d=16. The implementation continues to follow the explicit Section 4.2 sentence; the worked-example labels are not silently reinterpreted.
+
+
+## Implementation checkpoint (2026-12-05; current source-based work)
+
+### Integrated
+
+- `supplier_market_08::candidate_price_available_capacity` and `offer_price` are now called from `game.rs::clear_supplier_rfqs`. Existing commitments are passed by exact due-lead-time bucket; pricing uses actual current capacity, current inventory treatment, and all q'_r from the current and higher reputation tiers.
+- `optimize_reserve_price_quantities` implements the Section 4.7.1 tier order. It derives cumulative-prefix caps from the prior-availability term and each future post-availability term in Equations (11)–(14), applies reserve-price constraints using the engine's half-even microcredit rounding, and maximizes current-tier quantity by filling earlier due dates first.
+- Synthetic tests cover joint prefix constraints across due dates, independence of reputation tiers, existing commitments, and the rho=0 unconstrained convention. The Eq. (24) helper test now uses synthetic values, not Table 4's inconsistent printed vector.
+- The 2026-12-05 owner-confirmed source policy is recorded in `SUPPLIER-MARKET-08-FORMULAS.md`: prose/equations take precedence over conflicting table values; those table values are not regression golden expectations. The source transcription is not modified.
+
+### Source limitation still blocking Eq. (23)/(24)
+
+- Equation (23) is printed with q'_r on the left, but Section 4.7.1 defines q'_r as reserve-adjusted quantity and Section 4.7.2 describes generating q_r^partial. Equation (24) again uses q'_r as the pre-conflict quantity. The report does not resolve whether Equation (23) intentionally re-bounds q'_r or has a notation error. The implementation does not silently change the symbol.
+- Conflict-set membership is described through negative available capacity, but the source's printed worked example does not reconcile numerically with the equations. The isolated Eq. (24) helper remains synthetic-tested and is not connected to production allocation.
+- The Complete scheduler remains connected, but its exact conflict-set candidate input and residual-capacity construction are not yet source-verified.
+
+### CI status at this checkpoint
+
+- CI run #121 on the initial integration commit failed at rustfmt only; no tests ran.
+- CI run #123 passed formatting, Python SDK tests, and baseline generation, then failed workspace tests: 74 passed and 3 failed. Two optimizer expectations were updated to reflect half-even rounding; the final-settlement test was updated for earlier-due priority.
+- CI run #126 failed at formatting because of one synthetic Eq. (24) test line; that line was formatted in a later commit. A fresh run for the latest commit is still required. Do not report the new implementation as CI-passing until that run completes.
