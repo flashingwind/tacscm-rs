@@ -57,3 +57,14 @@ CMU Libraries states that its technical-report collection includes more than 70,
 
 No author decision was made. This is an evidence/audit note only. It does not change the TAC SCM-08 scope, the independent `tacscm-rs` repository, or any decision-register entry.
 
+
+## Additional runtime mismatch found by direct code inspection
+
+The current `clear_supplier_rfqs` flow has two additional conformance gaps beyond the approximation of the price and allocator:
+
+- Each alternative/earliest-complete candidate is tested independently with an empty shadow allocation. There is no shared reservation across candidate alternatives, so two or more such offers can each be judged feasible against the same capacity.
+- The resulting `SupplierOfferKind::Complete` is created with the original `rfq.quantity`, not a retained reserve-price-adjusted `q'_r`. The runtime does not currently retain the joint price-stage quantity decision because it does not implement the tier solver.
+- The offer-exposure calculation uses `rfq.quantity / 5` (20% of the original RFQ) rather than 20% of the reserve-price-adjusted quantity `q'_r` described in the specification's reputation/offer-exposure rule.
+- The runtime therefore cannot distinguish an RFQ reduced solely by its reserve-price limit from one reduced by a supplier-capacity conflict. The specification explicitly excludes reserve-price-only reductions from the earliest-complete stage.
+
+These are code-inspection findings against the indexed-text algorithm, not claims that a verified original server has been executed. They should become regression cases when the PDF-backed formula transcription is complete.
