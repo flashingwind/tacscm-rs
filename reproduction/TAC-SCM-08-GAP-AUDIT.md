@@ -1,5 +1,8 @@
 # TAC SCM-08 compatibility gap audit
 
+> **Historical scope:** This audit records the initial compatibility review of the upstream `rekrevs/tacscm-challenge` v1.1 code before the TAC SCM-08 runtime reset. Statements describing the former 2026 profile or upstream behavior are historical findings, not descriptions of the current `flashingwind/tacscm-rs` branch. For the current runtime, see [ENGINE-RESET-TAC-SCM-08.md](ENGINE-RESET-TAC-SCM-08.md), [SUPPLIER-MARKET-08-REIMPLEMENTATION.md](SUPPLIER-MARKET-08-REIMPLEMENTATION.md), and [the current rules](../rules/RULES.md).
+
+
 - Audit date: 2026-12-03
 - Repository baseline: `flashingwind/tacscm-rs`
 - Upstream implementation baseline: `rekrevs/tacscm-challenge` v1.1
