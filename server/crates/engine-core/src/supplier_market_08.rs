@@ -536,6 +536,16 @@ pub fn select_winning_reserve_price_quantities(
                 break;
             }
 
+            let mut tier_rfq_by_lead = vec![0_u64; committed_by_lead.len()];
+            for (index, request) in requests.iter().enumerate() {
+                if request.reputation_ppm >= tier {
+                    let lead_index = request.lead_time - 1;
+                    tier_rfq_by_lead[lead_index] = tier_rfq_by_lead[lead_index]
+                        .checked_add(u64::from(current[index]))
+                        .ok_or(SupplierMarket08Error::Overflow)?;
+                }
+            }
+
             let mut candidate_groups = Vec::new();
             for lead_time in 1..=committed_by_lead.len() {
                 let minimum_reserve = selected
@@ -550,6 +560,23 @@ pub fn select_winning_reserve_price_quantities(
                 let Some(minimum_reserve) = minimum_reserve else {
                     continue;
                 };
+                let available = candidate_price_available_capacity(
+                    actual_capacity,
+                    inventory,
+                    &tier_rfq_by_lead,
+                    committed_by_lead,
+                    lead_time,
+                )?;
+                let current_price = offer_price(
+                    base_microcredits,
+                    discount_ppb,
+                    available,
+                    u32::try_from(lead_time).map_err(|_| SupplierMarket08Error::Overflow)?,
+                    actual_capacity,
+                )?;
+                if current_price < minimum_reserve {
+                    continue;
+                }
                 let group = selected
                     .iter()
                     .enumerate()
