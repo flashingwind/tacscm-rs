@@ -56,7 +56,7 @@ The reproduction target is TAC SCM-08. Parameters from the separate surimi-scm p
 
 Do not describe this project as a complete reproduction until the agreed completion criteria are met.
 
-## Current implementation snapshot — 2026-12-04
+## Earlier implementation snapshot — CI #89
 
 This section records the current state after TAC SCM-08 reconstruction changes. It does not rewrite the initial fork baseline above.
 
