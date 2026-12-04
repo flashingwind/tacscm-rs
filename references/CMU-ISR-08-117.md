@@ -782,8 +782,7 @@ CPUs and motherboards are available in two different product families, Pintel an
 
 Each PC type is identified by an integer identifier called a Stock Keeping Unit (SKU). The bill of materials specifies, for each PC type, the constituent components, the number of assembly cycles required, and the market segment it belongs to. The sixteen PC types are classified into three market segments: High range, Mid range, and Low range. As we have seen, customer demand is expressed independently in each segment.
 
-**Table 6 gives the component catalog for a typical game, with information about each component,
-their base prices, and the suppliers that produce them.**
+Table 6 gives the component catalog for a typical game, with information about each component, their base prices, and the suppliers that produce them.
 
 The base price of each component is used to compute the price at which the components are sold (described in Section 4.6) and the range of the customer reserve price (described in Section 5.1).
 
@@ -791,27 +790,18 @@ Both the BOM and the component catalog are sent to all agents at the start of th
 
 **Table 6: Component Catalog**
 
-Component Base price Supplier Description
-
-100 1000 Pintel Pintel CPU, 2.0 GHz
-
-101 1500 Pintel Pintel CPU, 5.0 GHz
-
-110 1000 IMD IMD CPU, 2.0 GHz
-
-111 1500 IMD IMD CPU, 5.0 GHz
-
-200 250 Basus, Macrostar Pintel motherboard
-
-210 250 Basus, Macrostar IMD motherboard
-
-300 100 MEC, Queenmax Memory, 1 GB
-
-301 200 MEC, Queenmax Memory, 2 GB
-
-400 300 Watergate, Mintor Hard disk, 300 GB
-
-401 400 Watergate, Mintor Hard disk, 500 GB
+| Component | Base price | Supplier | Description |
+|---:|---:|---|---|
+| 100 | 1000 | Pintel | Pintel CPU, 2.0 GHz |
+| 101 | 1500 | Pintel | Pintel CPU, 5.0 GHz |
+| 110 | 1000 | IMD | IMD CPU, 2.0 GHz |
+| 111 | 1500 | IMD | IMD CPU, 5.0 GHz |
+| 200 | 250 | Basus, Macrostar | Pintel motherboard |
+| 210 | 250 | Basus, Macrostar | IMD motherboard |
+| 300 | 100 | MEC, Queenmax | Memory, 1 GB |
+| 301 | 200 | MEC, Queenmax | Memory, 2 GB |
+| 400 | 300 | Watergate, Mintor | Hard disk, 300 GB |
+| 401 | 400 | Watergate, Mintor | Hard disk, 500 GB |
 
 ## 7 Game interaction
 
