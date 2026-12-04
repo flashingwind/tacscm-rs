@@ -386,8 +386,7 @@ pub fn optimize_reserve_price_quantities(
                 // the inventory shortfall are constant while capacity grows.
                 // Such intermediate prefixes cannot tighten the bound.
                 if prefix_index > lead_index
-                    && max_prefix_requests[prefix_index]
-                        == max_prefix_requests[prefix_index - 1]
+                    && max_prefix_requests[prefix_index] == max_prefix_requests[prefix_index - 1]
                     && committed_by_lead[prefix_index] == 0
                 {
                     continue;
