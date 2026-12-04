@@ -70,8 +70,8 @@ specification. Supplier market work is in progress:
   normalized reputation; free/available-capacity helpers exist but are not yet
   wired into the multi-request allocator;
 - supplier reputation state is now one supplier-agent account shared across
-  all component lines for that supplier; a regression test covers the shared
-  account (CI verification pending);
+  all component lines for that supplier; the shared-account regression test
+  passes in CI #89;
 - isolated candidate supplier pricing-availability and Equation (10) helpers
   have arithmetic tests, but are not integrated; the Equations (11)-(14)
   transcription remains provisional pending PDF glyph/summation verification;
@@ -92,3 +92,14 @@ See [the reset record](reproduction/ENGINE-RESET-TAC-SCM-08.md),
 ## License
 
 MIT. Preserve the upstream license and copyright notices.
+
+## Latest CI verification
+
+GitHub Actions run [#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783) passed on 2026-12-04 for commit `186d9105b477ba035906d4f5cc60eebf7f9cd602`.
+
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/build-test-baselines`: passed.
+- `cargo test --workspace --locked`: passed (100 Rust unit/integration tests; includes the 6-agent, 220-day lifecycle test and runner schema-v3 regression).
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+
+This verifies the current reconstruction's internal build/test checks; it does not establish full behavioral equivalence with the 2008 MinneTAC server or compatibility with the original AgentWare wire protocol.
