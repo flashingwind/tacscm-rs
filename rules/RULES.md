@@ -4,7 +4,7 @@ This document summarizes the game rules in the 2008 specification, *The Supply C
 
 The 2008 specification states that the game has no technical changes from the 2006 and 2007 competitions except corrections to several formulas in Section 4. The corrected 2008 supplier formulas are authoritative for this reproduction. Do not replace them with transcriptions from earlier editions.
 
-Primary source: [CMU-ISR-08-117 (May 2008)](https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition).
+Primary source: [CMU-ISR-08-117 (May 2008)](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf). A [Markdown transcription](../references/CMU-ISR-08-117.md) is available in this repository.
 
 Standard tournament constants are listed in [PROFILE.md](PROFILE.md). Supplier equations and the current equation-transcription caveats are documented in [../reproduction/SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md). The local runner's process timing and CBOR framing are implementation details, documented separately in [TIMING.md](TIMING.md) and [../sdk/PROTOCOL.md](../sdk/PROTOCOL.md); they are not asserted to be the original AgentWare protocol.
 
