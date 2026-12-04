@@ -109,3 +109,16 @@ The public Academia profile for co-author Norman Sadeh lists the exact 2008 repo
 - Author profile listing: https://independent.academia.edu/NormanSadeh (paper entry: The Supply Chain Management Game for the 2008 Trading Agent Competition).
 - Download href exposed by the profile page: https://www.academia.edu/attachments/120306373/download_file?s=profile
 - Retrieval status: the browser's click/open service returned an internal retrieval error for this attachment URL. No PDF bytes or checksum were obtained. Retain as an acquisition lead, not as evidence of a successful download.
+
+## Clarification from the fuller 2008 indexed passage on offer types and reputation exposure
+
+A later search extraction of the 2008 paper's Section 4.2 and Section 4.5 makes the intended distinctions explicit:
+
+- A partial offer relaxes quantity because the supplier can deliver only part of the requested quantity on the RFQ's due date. It is distinct from the reduced offer quantity `q'_r` caused by the reserve-price constraint.
+- An earliest-complete offer relaxes the due date and offers the entire reserve-adjusted quantity `q'_r`; it is generated only when the reserve price permits it and capacity cannot satisfy that quantity on the requested due date.
+- For reputation impact, `quantityOffered_r` is the maximum of (1) the quantity in the capacity partial offer, (2) the quantity actually ordered if the agent accepts the earliest-complete offer, and (3) 20% of the possibly reserve-adjusted `q'_r`.
+- An agent cannot successfully order both partial and earliest-complete alternatives for the same RFQ; only the earlier order is considered.
+
+This means a future runtime model needs at least the original request `q_r`, reserve-adjusted `q'_r`, capacity partial offer quantity (if any), and actual accepted order quantity (if the agent chooses earliest-complete). The new `SupplierRfqQuantityStages` type currently models only the first three and earliest-complete eligibility; it does not yet implement the reputation-exposure calculation or order acceptance semantics.
+
+Searchable source extraction: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition (indexed passage includes Sections 4.2, 4.5 and Tables 1–7). The full PDF is still not directly retrievable in this environment; exact symbols and equation layout remain subject to the existing visual-verification gate.
