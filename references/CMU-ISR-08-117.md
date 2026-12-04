@@ -78,11 +78,8 @@ The agents and the various decision processes they must implement are described 
 Each competitor in a game enters an agent that is responsible for the following tasks:
 
 1. Negotiate supply contracts
-
 2. Bid for customer orders
-
 3. Manage daily assembly activities
-
 4. Ship completed orders to customers
 
 These four tasks are performed autonomously by the agent each day. Human intervention is not allowed during the course of a game. Figure 2 illustrates key daily events involved in running an agent.
@@ -329,7 +326,7 @@ rep_a=\frac{\min(apr,\zeta_a)}{apr}
 
 This mechanism is used to discourage agents from repeatedly requesting large quantities of a particular component, while having no intention to purchase. The objective of such a strategy could be, for example, to block other genuinely interested agents from procuring supplies, or to raise the prices of supplies for other agents. An agent that employs such a blocking strategy repeatedly would have a low \(rep_a\), and hence each offer made against its RFQs is assumed to produce a lower contribution to the supplier’s profit than indicated by the offer price.
 
-Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of \(\mathrm{quantityPurchased}_0=\mathrm{quantityOffered}_0=2000\) (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent \(a\) is given an increment of 100 units each day to both quantityPurchased a and quantityOffereda. This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
+Suppliers have a somewhat forgiving nature, and so at the beginning of the game, agents start out with an initial reputation endowment, having a nominal value of \(\mathrm{quantityPurchased}_0=\mathrm{quantityOffered}_0=2000\) (but see Table 7 for tournament values). Also, in order to allow agents to recover from a bad reputation, each agent \(a\) is given an increment of 100 units each day to both \(\mathrm{quantityPurchased}_a\) and \(\mathrm{quantityOffered}_a\). This will allow an agent to recover from turning down a 10,000 unit offer in about 100 days or less.
 
 ### 4.6 Supplier pricing
 
@@ -442,7 +439,7 @@ where \(q'_r\leq q_r\) is the quantity offered for RFQ \(r\), and \(i_r\) is the
 \tag{16}
 \]
 
-and by the reserve-price constraint (see Equation 20). The supplier will make an offer with q′r = 0 if the offer price would be above the agent’s reserve price for the RFQ, and it will make an offer with q′r < qr if necessary to satisfy either the reserve-price constraint or the capacity constraint.
+and by the reserve-price constraint (see Equation 20). The supplier will make an offer with \(q'_r=0\) if the offer price would be above the agent’s reserve price for the RFQ, and it will make an offer with \(q'_r<q_r\) if necessary to satisfy either the reserve-price constraint or the capacity constraint.
 
 Given the objective function, the pricing function, and the constraints, the supplier composes a set of offers that maximizes its revenue. Since price is a monotonically increasing function of committed capacity \(C_{d,i}^{cm}\) on any given day \(d+i\), it is a reasonable approximation to maximize the quantity offered. All that is required is to maximize
 
@@ -451,7 +448,7 @@ Given the objective function, the pricing function, and the constraints, the sup
 \tag{17}
 \]
 
-There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume \(d=16\), \(P_c^{base}=100\), \(C^{nom}=2000\), \(C_{d,0}^{ac}=2100\), \(I=100\), and \(T_{short}=5\). For RFQs issued on day 16, offers will be sent and orders returned on day 17, and the earliest possible delivery date is day 18. In the table, the column labeled Ccmd,i represents commitments with due dates on day d+ i+ 1.
+There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume \(d=16\), \(P_c^{base}=100\), \(C^{nom}=2000\), \(C_{d,0}^{ac}=2100\), \(I=100\), and \(T_{short}=5\). For RFQs issued on day 16, offers will be sent and orders returned on day 17, and the earliest possible delivery date is day 18. In the table, the column labeled \(C^{cm}_{d,i}\) represents commitments with due dates on day \(d+i+1\).
 
 Table 2 shows a set of RFQs the supplier receives for this product. RFQ #9 is a request for zero quantity. This is a price probe: the supplier will make an offer giving the price for the requested due date for an order of zero quantity.
 
@@ -538,11 +535,7 @@ C_{d,j}^{rfq}
 
 Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
 
-In our example, the RFQs in Table 2 are divided into reputation sets with reputation values of 1.0, 0.9, 0.7, and 0.6, giving us the four sets {1, 5}, {2, 4, 6, 8}, {3}, and {7}. In the first set, RFQs #1 and #5 get prices of 80.3 and 71.7 respectively. In the second set, RFQ #2 does not meet the reserve price constraint, #4 and #6 get prices of 80.6 and 94.7 respectively, and #8 gets a price of 90 at a reduced quantity q′8 = 120. In the third set, RFQ #3 gets a price of 121.3, and in the last set RFQ #7 gets a price of 90 at a reduced quantity q′7 = 520. Table 3 shows the situation after adding RFQs {1, 3, 4, 5, 6, 7, 8} to the schedule. The column Cavl
-
-′′
-
-d,i shows the available capacity before scheduling the incoming RFQs. All of the reserve price constraints have been satisfied at this point.
+In our example, the RFQs in Table 2 are divided into reputation sets with values 1.0, 0.9, 0.7, and 0.6, giving the four sets \(\{1,5\}\), \(\{2,4,6,8\}\), \(\{3\}\), and \(\{7\}\). In the first set, RFQs #1 and #5 get prices of 80.3 and 71.7, respectively. In the second set, RFQ #2 does not meet the reserve-price constraint; #4 and #6 get prices of 80.6 and 94.7, respectively; and #8 gets a price of 90 at a reduced quantity \(q'_8=120\). In the third set, RFQ #3 gets a price of 121.3. In the last set, RFQ #7 gets a price of 90 at a reduced quantity \(q'_7=520\). Table 3 shows the situation after adding RFQs \(\{1,3,4,5,6,7,8\}\) to the schedule. The column \(C_{d,i}^{avl\prime\prime}\) shows the available capacity before scheduling the incoming RFQs. All reserve-price constraints have been satisfied at this point.
 
 **Table 3: Final price setting**
 
@@ -569,7 +562,7 @@ Once the reserve-price constraint is satisfied and quantities adjusted as necess
 
 In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
 
-In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\). Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
+In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\).[^3] Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
 
 \[
 \forall r\in R_{rep},\quad q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}
@@ -620,9 +613,9 @@ Customers request PCs of different types to be delivered by a certain DueDate. E
 
 ### 5.1 Customer demand
 
-Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), each of which specifies a product type, quantity q, due date, reserve price ρ, and penalty amount x. For each customer RFQ, the product type is randomly selected from the available types (see Bill of Materials in Table 5), q is chosen uniformly in the interval [qmin , qmax ], and the due date is the current date plus a uniformly chosen order lead time in the interval [duemin , duemax ]. Each customer RFQ also specifies the maximum price per unit that a customer is willing to pay. This reserve price ρ is randomly chosen in the interval [ρmin , ρmax ], as shown in Table 7. Customers will not consider any bids with prices greater than ρ. For each customer RFQ, a penalty for late delivery is chosen uniformly in the interval [Ψmin ,Ψmax ].
+Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), each of which specifies a product type, quantity \(q\), due date, reserve price \(\rho\), and penalty amount \(x\). For each customer RFQ, the product type is randomly selected from the available types (see Bill of Materials in Table 5), \(q\) is chosen uniformly in the interval \([q_{min},q_{max}]\), and the due date is the current date plus a uniformly chosen order lead time in the interval \([due_{min},due_{max}]\). Each customer RFQ also specifies the maximum price per unit that a customer is willing to pay. This reserve price \(\rho\) is randomly chosen in the interval \([\rho_{min},\rho_{max}]\), as shown in Table 7. Customers will not consider any bids with prices greater than \(\rho\). For each customer RFQ, a penalty for late delivery is chosen uniformly in the interval \([\Psi_{min},\Psi_{max}]\).
 
-Customer requests are classified into three market segments: High range, Mid range, and Low range. For each of these segments, at the start of each day d, customers exhibit their demand by issuing N customer RFQs, according to the following distribution:
+Customer requests are classified into three market segments: High range, Mid range, and Low range. For each of these segments, at the start of each day \(d\), customers exhibit their demand by issuing \(N\) customer RFQs, according to the following distribution:
 
 \[
 N=\operatorname{Poisson}(Q_d)
@@ -648,7 +641,7 @@ Q_{d+1}
 \tag{27}
 \]
 
-\(Q_0\), the start value of \(Q\), is chosen uniformly in the interval \([Q_{min},Q_{max}]\) (see Table 7), and \(\tau_0\), the start value of \(\tau\), is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if \(\tau_dQ_d<Q_{min}\) or \(\tau_dQ_d>Q_{max}\), then \(\tau_{d+1}=1.0\). This reduces the bimodal tendency of the random walk.
+\(Q_0\), the start value of \(Q\), is chosen uniformly in the interval \([Q_{min},Q_{max}]\) (see Table 7), and \(\tau_0\), the start value of \(\tau\), is 1.0. The trend \(\tau\) is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if \(\tau_dQ_d<Q_{min}\) or \(\tau_dQ_d>Q_{max}\), then \(\tau_{d+1}=1.0\). This reduces the bimodal tendency of the random walk.
 
 ### 5.2 Customer bid processing
 
@@ -656,17 +649,15 @@ All agents receive each of the customer RFQs that are generated each day. If the
 
 The customer only considers bids that satisfy all three of the following requirements:
 
-1. the bid promises the entire quantity specified in the RFQ,
+1. The bid promises the entire quantity specified in the RFQ.
+2. The bid promises to deliver on the due date specified in the RFQ.
+3. The bid price is below or equal to the reserve price specified by the customer in the RFQ.
 
-2. the bid promises to deliver on the due date specified in the RFQ, and
-
-3. the bid price is below or equal to the reserve price specified by the customer in the RFQ.
-
-All other agent bids are rejected, silently. For each RFQ, the customer collects all the bids that pass the consideration criteria, and selects the bid with the lowest price as the winning bid by issuing an order back to the agent. In case of a tie between two agent bids, the winner is chosen randomly between the tied bids. The winning agent will be notified at the start of the next day by receipt of an order. Also, all agents will be informed daily of the minimum and maximum order prices (Pmin , Pmax ) for each type of PC ordered the previous day.
+All other agent bids are rejected silently. For each RFQ, the customer collects all the bids that pass the consideration criteria, and selects the bid with the lowest price as the winning bid by issuing an order back to the agent. In case of a tie between two agent bids, the winner is chosen randomly between the tied bids. The winning agent will be notified at the start of the next day by receipt of an order. Also, all agents will be informed daily of the minimum and maximum order prices \((P_{min},P_{max})\) for each type of PC ordered the previous day.
 
 ### 5.3 Fulfilling customer orders
 
-Orders are fulfilled when agents ship products to customers (see Section 3.2). Because products shipped on day d arrive on day d+ 1, shipment must be made on the day preceding the due date to avoid penalty. Payment is made to the agent’s bank account either on the due date, or the day following the shipment date, whichever is later.
+Orders are fulfilled when agents ship products to customers (see Section 3.2). Because products shipped on day \(d\) arrive on day \(d+1\), shipment must be made on the day preceding the due date to avoid penalty. Payment is made to the agent’s bank account either on the due date, or the day following the shipment date, whichever is later.
 
 Penalties are charged daily when an agent defaults on a promised delivery date, and are automatically withdrawn from the agent’s bank account. Penalties are accrued over a period of five days, and after the fifth day the order is cancelled and no further penalties are charged. After the last day of the game all pending orders are charged the remaining penalty (up to five days) since they can never be delivered.
 
@@ -733,11 +724,8 @@ In addition to the interaction with the suppliers and customers, agents (and gam
 At the beginning of each game, each agent receives four initialization messages from the server, as follows:
 
 1. Specific values for variable game parameters (see Table 7 below), including the number of days \(E\) in the game, the length in seconds of each day, the supplier acceptable purchase ratio \(apr\), the bank interest rate for debt \(\alpha\) and for deposits \(\alpha'\), and the annual inventory holding cost \(S\).
-
 2. The Bill of Materials (see Table 5).
-
 3. The Component Catalog (see Table 6).
-
 4. The identities of the agents who have joined the game.
 
 Table 7 gives the game parameter settings for standard competition games. Values for most of these parameters are sent to the agent at the start of every game. For details, see the software documentation.
