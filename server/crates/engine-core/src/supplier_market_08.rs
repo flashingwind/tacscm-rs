@@ -425,6 +425,15 @@ pub fn optimize_reserve_price_quantities(
                     }
                 };
 
+                if price_within(max_prefix_request)? {
+                    raw_caps[prefix_index] =
+                        raw_caps[prefix_index].min(max_prefix_request);
+                    continue;
+                }
+                if !price_within(0)? {
+                    raw_caps[prefix_index] = 0;
+                    continue;
+                }
                 let mut low = 0_u64;
                 let mut high = max_prefix_request;
                 while low < high {
