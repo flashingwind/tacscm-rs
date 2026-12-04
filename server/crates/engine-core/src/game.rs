@@ -6660,7 +6660,7 @@ mod tests {
         assert_eq!(
             line.orders
                 .iter()
-                .find(|order| order.ordinal == 0)
+                .find(|order| order.ordinal == 1)
                 .unwrap()
                 .delivered,
             4
@@ -6668,7 +6668,7 @@ mod tests {
         assert_eq!(
             line.orders
                 .iter()
-                .find(|order| order.ordinal == 1)
+                .find(|order| order.ordinal == 0)
                 .unwrap()
                 .delivered,
             1
