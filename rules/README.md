@@ -15,7 +15,9 @@ These documents describe the 2008 Trading Agent Competition Supply Chain Managem
 
 John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008.
 
-Public copy: <https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition>
+Official PDF archive: <http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf>
+
+Markdown transcription: [CMU-ISR-08-117.md](../references/CMU-ISR-08-117.md)
 
 The 2008 specification states that the game has no technical changes from 2006/2007 except corrections to several formulas in Section 4. The corrected 2008 Section 4 formulas are authoritative. Do not substitute formulas transcribed from the 2005, 2006, or 2007 editions.
 
