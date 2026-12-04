@@ -6,23 +6,9 @@
 **Source PDF:** [Carnegie Mellon University report archive](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)  
 **Dropbox original:** `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`
 
-> **Conversion note:** This file is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; headings, captions, tables and lists have been structured for Markdown. Extracted equations are retained as text blocks rather than silently reconstructed as LaTeX. Figure captions are retained, but the original figure images are not embedded. OCR/text extraction may lose layout or distinguish poorly between similar mathematical glyphs; use the original PDF for visual verification. A separate supplier-equation transcription and code comparison is in [SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md).
+> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Extracted equations are retained in fenced text blocks rather than silently reconstructed as LaTeX. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for visual verification. A separate supplier-equation transcription and code comparison is in [SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md).
 
 ---
-
-# The Supply Chain Management Game for the 2008 Trading Agent Competition
-
-John Collinsa, Alex Rogersb, Raghu Arunachalam, Norman Sadehc,
-
-Joakim Eriksson, Niclas Finne, Sverker Jansond
-
-May 2008 CMU-ISR-08-117
-
-aComputer Science Department, University of Minnesota, USA bElectronics and Computer Science, University of Southampton, UK cInstitute for Software Research International, Carnegie Mellon University, USA dSwedish Institute of Computer Science, SE-164 29 Kista, Sweden
-
-School of Computer Science Carnegie Mellon University
-
-Pittsburgh, PA 15213
 
 Abstract
 
@@ -36,15 +22,17 @@ Keywords: Autonomous Agent, Electronic Commerce, Trading Agent
 
 ## Contents
 
+1. [Background and motivation](#1-background-and-motivation) 2. [Game overview](#2-game-overview) 3. [Agents](#3-agents) - [Production](#31-production) - [Shipping](#32-shipping) - [Inventory storage costs](#33-inventory-storage-costs) - [The bank](#34-the-bank) 4. [Suppliers](#4-suppliers) - [Supplier model](#41-supplier-model) - [Requesting supplies](#42-requesting-supplies) - [Daily production](#43-daily-production) - [Determining available capacity](#44-determining-available-capacity) - [Agent reputation](#45-agent-reputation) - [Supplier pricing](#46-supplier-pricing) - [Offer processing](#47-offer-processing) - [Payment](#48-payment) 5. [Customers](#5-customers) - [Customer demand](#51-customer-demand) - [Customer bid processing](#52-customer-bid-processing) - [Fulfilling customer orders](#53-fulfilling-customer-orders) 6. [Products and components](#6-products-and-components) 7. [Game interaction](#7-game-interaction) - [Game initialization](#71-game-initialization) - [Periodic reports of market state](#72-periodic-reports-of-market-state) - [External Metrics and Game Logs](#73-external-metrics-and-game-logs) A. [Changes from the 2007 TAC-SCM game](#a-changes-from-the-2007-tac-scm-game)
+
 ## 1 Background and motivation 1
 
-## 2 Game overview 1
+2 Game overview 1
 
-## 3 Agents 2
+3 Agents 2
 
 3.1 Production . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.2 Shipping . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.3 Inventory storage costs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 3.4 The bank . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
 
-## 4 Suppliers 5
+4 Suppliers 5
 
 4.1 Supplier model . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5 4.2 Requesting supplies . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6 4.3 Daily production . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7 4.4 Determining available capacity . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7 4.5 Agent reputation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8 4.6 Supplier pricing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 9 4.7 Offer processing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
 
@@ -52,17 +40,17 @@ Keywords: Autonomous Agent, Electronic Commerce, Trading Agent
 
 ### 4.8 Payment . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
 
-## 5 Customers 15
+5 Customers 15
 
 5.1 Customer demand . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15 5.2 Customer bid processing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16 5.3 Fulfilling customer orders . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
 
-## 6 Products and components 17
+6 Products and components 17
 
-## 7 Game interaction 18
+7 Game interaction 18
 
 7.1 Game initialization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18 7.2 Periodic reports of market state . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18 7.3 External Metrics and Game Logs . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
 
-## A Changes from the 2007 TAC-SCM game 22
+A Changes from the 2007 TAC-SCM game 22
 
 ## 1 Background and motivation
 
@@ -70,8 +58,7 @@ Supply chain management is concerned with planning and coordinating the activiti
 
 ## 2 Game overview
 
-*Figure 1: In a TAC SCM game, agents compete for customer orders, manufacture PCs, and procure
-components.*
+*Figure 1: In a TAC SCM game, agents compete for customer orders, manufacture PCs, and procure components.*
 
 A TAC SCM game (see Figure 1) consists of a number of “days” or rounds where six personal computer (PC) assembly agents (or “agents” for short) compete for customer orders and for pro- curement of a variety of components. Each day, customers issue requests for quotes and select from quotes submitted by the agents, based on delivery dates and prices. The agents are limited by the capacity of their assembly lines and have to procure components from a set of eight suppliers. Four types of components are required to build a PC: CPUs, Motherboards, Memory, and Disk drives. Each component type is available in multiple versions (e.g. different CPUs, different motherboards, etc.). Customer demand comes in the form of requests for quotes for different types of PCs, each requiring a different combination of components.
 
@@ -101,8 +88,7 @@ At the start of each day, each agent receives: From Customers:
 
 - Orders won by the agent in response to offers sent to the customers on the previous day.
 
-*Figure 2: Illustration of a few TAC days, where the agent negotiates with customers and suppliers,
-and produces and delivers PCs.*
+*Figure 2: Illustration of a few TAC days, where the agent negotiates with customers and suppliers, and produces and delivers PCs.*
 
 - Penalties and order cancellations in response to late deliveries.
 
@@ -152,7 +138,7 @@ Day d+ 2 PCs are shipped, and will arrive at the customer on the same day.
 
 Each day, the agent receives a message from its factory giving the quantities of the various com- ponents and PCs in inventory. Finished goods and components kept in inventory (components not used for production and PCs not shipped) will be charged a daily storage cost S, which is a percentage of the base price of components. The storage cost will be chosen randomly in the range [Smin , Smax ] (see Table 7 on page 19) at the start of the game and revealed to all the agents. This cost will remain fixed throughout the game and will be applied to the inventory on hand at the end of every day. Storage cost is specified per year (220 days).
 
-3.4 The bank
+### 3.4 The bank
 
 Each agent has an account in the central bank, and starts the game with no money in the account. Money is added to the account when a customer pays for a product shipment. Money is deducted from the account when agents receive components from suppliers, or when agents default on de- liveries and thereby incur penalties. Agents are allowed to go “into the red” or carry a negative balance during the course of the game.
 
@@ -496,10 +482,10 @@ Each supplier generates offers against agent RFQs in a way that approximately ma
 
 r∈Rc
 
-**Equation (15) — extracted notation**
+**Equation (15) — extracted text**
 
 ```text
-q′r Pd,ir
+q′r Pd,ir (15)
 ```
 
 where q′r ≤ qr is the quantity offered for RFQ r, and ir is the production lead time for RFQ r. The values of q′r are limited both by the capacity constraint
@@ -508,10 +494,12 @@ where q′r ≤ qr is the quantity offered for RFQ r, and ir is the production l
 
 j=1
 
-**Equation (16) — extracted notation**
+**Equation (16) — extracted text**
 
 ```text
-(Cexd,j − C cm d,j ) ≥ 0
+(Cexd,j − C
+cm
+d,j ) ≥ 0 (16)
 ```
 
 and by the reserve-price constraint (see Equation 20). The supplier will make an offer with q′r = 0 if the offer price would be above the agent’s reserve price for the RFQ, and it will make an offer with q′r < qr if necessary to satisfy either the reserve-price constraint or the capacity constraint.
@@ -522,17 +510,19 @@ Given the objective function, the pricing function, and the constraints, the sup
 
 r∈Rc
 
-**Equation (17) — extracted notation**
+**Equation (17) — extracted text**
 
 ```text
-q′r
+q′r (17)
 ```
 
 There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume d = 16, Pbase ,c = 100, C
 
 nom = 2000, Cacd,0 = 2100, I = 100, and Tshort = 5. For RFQs issued on day 16, offers will be sent and orders returned on day 17, and the earliest possible delivery date is day 18. In the table, the column labeled Ccmd,i represents commitments with due dates on day d+ i+ 1.
 
-Table 2 shows a set of RFQs the supplier receives for this product. Note that RFQ #9 is a request for zero quantity. This is a price-probe. The supplier will make an offer, giving the price for the requested due date for an order of zero quantity.
+**Table 2 shows a set of RFQs the supplier receives for this product. Note that RFQ #9 is a
+request for zero quantity. This is a price-probe. The supplier will make an offer, giving the price
+for the requested due date for an order of zero quantity.**
 
 To produce offers, the supplier must perform three operations, in order, as outlined in the following sections.
 
@@ -550,7 +540,7 @@ To produce offers, the supplier must perform three operations, in order, as outl
 
 | RFQ | Reputation | Quantity | Reserve price | Due day | |---:|---:|---:|---:|---:| | 1 | 1.0 | 1000 | 85 | 19 | | 2 | 0.9 | 900 | 70 | 21 | | 3 | 0.7 | 1500 | 0 | 17 | | 4 | 0.9 | 500 | 95 | 21 | | 5 | 1.0 | 200 | 90 | 23 | | 6 | 0.9 | 2000 | 95 | 18 | | 7 | 0.6 | 600 | 90 | 21 | | 8 | 0.9 | 1000 | 90 | 17 | | 9 | 1.0 | 0 | 0 | 20 |
 
-#### 4.7.1 Select winning RFQs
+### 4.7.1 Select winning RFQs
 
 The set of winning RFQs for a given product is the set that yields the highest expected revenue (and therefore the largest commitment of capacity) that can be satisfied within the reserve price constraint. We do this by sorting the incoming RFQs by decreasing reputation, and evaluating the reserve-price constraint among sets with equal reputation. At this stage we disregard capacity constraints, because we want to base prices on actual demand and not limit prices by the portion of demand the supplier can actually satisfy.
 
@@ -568,20 +558,22 @@ To set values for Pr and q ′ r, we must maximize the quantity
 
 r∈Rrep
 
-**Equation (18) — extracted notation**
+**Equation (18) — extracted text**
 
 ```text
-q′r
+q′r (18)
 ```
 
 subject to the following constraints:
 
 - Offer quantity cannot exceed request quantity.
 
-**Equation (19) — extracted notation**
+**Equation (19) — extracted text**
 
 ```text
-∀ r ∈ Rrep , qr ≥ q ′ r
+∀ r ∈ Rrep , qr ≥ q
+′
+r (19)
 ```
 
 • Offer price cannot exceed reserve price. Given the supplier price formula (Equation 10) we have
@@ -610,10 +602,10 @@ Crfqd,j = ∑
 
 r∈Rrep∗,d+j
 
-**Equation (21) — extracted notation**
+**Equation (21) — extracted text**
 
 ```text
-q′r
+q′r (21)
 ```
 
 • Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
@@ -626,16 +618,16 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 
 **Table 3: Final price setting**
 
-| Day | Prior availability | RFQs | Free capacity | Available capacity | Price(s) | Offered quantity/quantities | |---:|---:|---|---:|---:|---|---| | 16 | 300 | — | — | 200 | — | — | | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500 | | 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000 | | 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000 | | 20 | 5700 | 9 | 2100 | 1080 | 80.3 | 0 | | 21 | 7800 | 2, 4, 7 | 1080 | 2160 | 80.6, 80.6, 90.0 | 0, 500, 520 | | 22 | 8600 | — | 800 | 2960 | — | — | | 23 | 9700 | 5 | 900 | 3860 | 71.7 | 200 | | 24 | 11800 | — | 2100 | 5960 | — | — |
+| Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities | |---:|---:|---|---:|---:|---|---| | 16 | 300 | — | — | 200 | — | — | | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500 | | 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000 | | 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000 | | 20 | 5700 | 9 | 2100 | 1080 | 80.3 | 0 | | 21 | 7800 | 2, 4, 7 | 1080 | 2160 | 80.6, 80.6, 90.0 | 0, 500, 520 | | 22 | 8600 | — | 800 | 2960 | — | — | | 23 | 9700 | 5 | 900 | 3860 | 71.7 | 200 | | 24 | 11800 | — | 2100 | 5960 | — | — |
 
-#### 4.7.2 Allocate capacity for partial offers
+### 4.7.2 Allocate capacity for partial offers
 
 Once the reserve-price constraint is satisfied and quantities adjusted as necessary to satisfy it, it is possible that capacity constraints will still not be satisfied. We must now adjust offer quantities so that the available capacity (see Equation 7) is non-negative. This constraint is expressed as
 
-**Equation (22) — extracted notation**
+**Equation (22) — extracted text**
 
 ```text
-∀ g = [d+ 1 . . . E], Cavlg ≥ 0
+∀ g = [d+ 1 . . . E], Cavlg ≥ 0 (22)
 ```
 
 In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is
@@ -644,9 +636,9 @@ used for making offers, this can result in overcommitment even if computed price
 
 **Table 4: Allocation data**
 
-| Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial offer quantities | |---:|---:|---|---:|---:|---:|---| | 16 | 2100 | — | 1900 | 200 | 300 | — | | 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958 | | 18 | 2098 | 6 | 2000 | 98 | -1026 | 1660 | | 19 | 2097 | 1 | 3500 | -1403 | -1026 | 876 | | 20 | 2096 | 9 | 0 | 2096 | 1070 | 0 | | 21 | 2095 | 2, 4, 7 | 1020 | 1075 | 2145 | 0, 500, 520 | | 22 | 2084 | — | 1300 | 784 | 2929 | — | | 23 | 2062 | 5 | 1200 | 862 | 3791 | 200 | | 24 | 2030 | — | 0 | 2030 | 5821 | — |
+| Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial quantities | |---:|---:|---|---:|---:|---:|---| | 16 | 2100 | — | 1900 | 200 | 300 | — | | 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958 | | 18 | 2098 | 6 | 2000 | 98 | -1026 | 1660 | | 19 | 2097 | 1 | 3500 | -1403 | -1026 | 876 | | 20 | 2096 | 9 | 0 | 2096 | 1070 | 0 | | 21 | 2095 | 2, 4, 7 | 1020 | 1075 | 2145 | 0, 500, 520 | | 22 | 2084 | — | 1300 | 784 | 2929 | — | | 23 | 2062 | 5 | 1200 | 862 | 3791 | 200 | | 24 | 2030 | — | 0 | 2030 | 5821 | — |
 
-#### 4.7.3 Allocate capacity for earliest-complete offers
+### 4.7.3 Allocate capacity for earliest-complete offers
 
 The final step in allocation is to generate earliest-complete offers for the RFQs in Rconflict . This is done by sorting the RFQs by reputation, highest reputation first. For each RFQ in the sorted
 
@@ -676,24 +668,24 @@ Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), ea
 
 Customer requests are classified into three market segments: High range, Mid range, and Low range. For each of these segments, at the start of each day d, customers exhibit their demand by issuing N customer RFQs, according to the following distribution:
 
-**Equation (25) — extracted notation**
+**Equation (25) — extracted text**
 
 ```text
-N = poisson(Qd)
+N = poisson(Qd) (25)
 ```
 
 whereQd is the “target average” number of customer RFQs for day d issued in each market segment. Qd will be varied using a trend τ that is updated by a random walk:
 
-**Equation (26) — extracted notation**
+**Equation (26) — extracted text**
 
 ```text
-Qd+1 = min(Qmax ,max(Qmin , τdQd))
+Qd+1 = min(Qmax ,max(Qmin , τdQd)) (26)
 ```
 
-**Equation (27) — extracted notation**
+**Equation (27) — extracted text**
 
 ```text
-τd+1 = max(τmin ,min(τmax , τd + random(−0.01, 0.01))
+τd+1 = max(τmin ,min(τmax , τd + random(−0.01, 0.01)) (27)
 ```
 
 Q0, the start value of Q, is chosen uniformly in the interval [Qmin , Qmax ] (see Table 7), and τ0, the start value of the τ , is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if τdQd < Qmin or τdQd > Qmax then τd+1 = 1.0 . This reduces the bimodal tendency of the random walk.
@@ -732,7 +724,8 @@ CPUs and motherboards are available in two different product families, Pintel an
 
 Each PC type is identified by an integer identifier called a Stock Keeping Unit (SKU). The bill of materials specifies, for each PC type, the constituent components, the number of assembly cycles required, and the market segment it belongs to. The sixteen PC types are classified into three market segments: High range, Mid range, and Low range. As we have seen, customer demand is expressed independently in each segment.
 
-Table 6 gives the component catalog for a typical game, with information about each component, their base prices, and the suppliers that produce them.
+**Table 6 gives the component catalog for a typical game, with information about each component,
+their base prices, and the suppliers that produce them.**
 
 The base price of each component is used to compute the price at which the components are sold (described in Section 4.6) and the range of the customer reserve price (described in Section 5.1).
 
@@ -742,25 +735,25 @@ Both the BOM and the component catalog are sent to all agents at the start of th
 
 Component Base price Supplier Description
 
-## 100 1000 Pintel Pintel CPU, 2.0 GHz
+100 1000 Pintel Pintel CPU, 2.0 GHz
 
-## 101 1500 Pintel Pintel CPU, 5.0 GHz
+101 1500 Pintel Pintel CPU, 5.0 GHz
 
-## 110 1000 IMD IMD CPU, 2.0 GHz
+110 1000 IMD IMD CPU, 2.0 GHz
 
-## 111 1500 IMD IMD CPU, 5.0 GHz
+111 1500 IMD IMD CPU, 5.0 GHz
 
-## 200 250 Basus, Macrostar Pintel motherboard
+200 250 Basus, Macrostar Pintel motherboard
 
-## 210 250 Basus, Macrostar IMD motherboard
+210 250 Basus, Macrostar IMD motherboard
 
-## 300 100 MEC, Queenmax Memory, 1 GB
+300 100 MEC, Queenmax Memory, 1 GB
 
-## 301 200 MEC, Queenmax Memory, 2 GB
+301 200 MEC, Queenmax Memory, 2 GB
 
-## 400 300 Watergate, Mintor Hard disk, 300 GB
+400 300 Watergate, Mintor Hard disk, 300 GB
 
-## 401 400 Watergate, Mintor Hard disk, 500 GB
+401 400 Watergate, Mintor Hard disk, 500 GB
 
 ## 7 Game interaction
 
@@ -780,7 +773,8 @@ At the beginning of each game, each agent receives four initialization messages 
 
 4. The identities of the agents who have joined the game.
 
-Table 7 gives the game parameters settings for standard competition games. Values for most of these parameters are sent to the agent at the start of every game. For details
+**Table 7 gives the game parameters settings for standard competition games.
+Values for most of these parameters are sent to the agent at the start of every game. For details**
 
 see the software documentation.
 
@@ -790,7 +784,7 @@ In addition to information that can be gained from the supplier offers and custo
 
 **Table 7: Parameters used in the TAC SCM game**
 
-| Parameter | Symbol | Standard game setting | |---|---|---| | Length of game | E | 220 days | | Agent assembly cell capacity | — | 2000 cycles / day | | Nominal capacity of supplier assembly lines | C_nom | 550 components / day | | Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35% | | Supplier price discount factor | δ | 0.5 | | Down payment due on placement of supplier order | — | 10% | | Acceptable purchase ratio for single-source suppliers | apr_1 | 0.75 | | Acceptable purchase ratio for two-source suppliers | apr_2 | 0.45 | | Initial reputation endowment | — | 2000 | | Reputation recovery rate | — | 100 units/day | | Average number of customer RFQs in High and Low range markets | [Q_min, Q_max] | 25–100 per day | | Average number of customer RFQs in Mid range market | [Q_min, Q_max] | 30–120 per day | | Interval between Market Reports | — | 20 days | | RFQ volume trend for customers | [τ_min, τ_max] | [0.95, 1/0.95] | | Range of quantities for individual customer RFQs | [q_min, q_max] | [1, 20] | | Range of lead time (due date) for customer RFQs | — | 3 to 12 days from the day the RFQ is received | | Range of penalties for customer RFQs | [Ψ_min, Ψ_max] | 5% to 15% of the customer reserve price per day | | Customer Reserve Price | — | 75–125% of nominal price of the PC components | | Annual bank debt interest rate | [α_min, α_max] | 6.0–12.0% | | Annual bank deposit interest rate | [α′_min, α′_max] | 0.5α | | Annual storage cost rate | [S_min, S_max] | 25–50% of nominal price of components | | Short-term horizon for supplier commitments | T_short | 20 days | | Daily reduction in supplier available capacity for long-term commitments | z | 0.5% | | Allocation reduction exponent | m | 3.0 |
+| Parameter | Symbol | Standard game setting | |---|---|---| | Length of game | E | 220 days | | Agent assembly cell capacity | — | 2000 cycles / day | | Nominal capacity of supplier assembly lines | C_nom | 550 components / day | | Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35% | | Supplier price discount factor | δ | 0.5 | | Down payment due on placement of supplier order | — | 10% | | Acceptable purchase ratio for single-source suppliers | apr_1 | 0.75 | | Acceptable purchase ratio for two-source suppliers | apr_2 | 0.45 | | Initial reputation endowment | — | 2000 | | Reputation recovery rate | — | 100 units/day | | Average customer RFQs in High and Low range markets | [Q_min, Q_max] | 25–100 per day | | Average customer RFQs in Mid range market | [Q_min, Q_max] | 30–120 per day | | Interval between Market Reports | — | 20 days | | RFQ volume trend for customers | [τ_min, τ_max] | [0.95, 1/0.95] | | Range of quantities for individual customer RFQs | [q_min, q_max] | [1, 20] | | Range of lead time (due date) for customer RFQs | — | 3 to 12 days from the day the RFQ is received | | Range of penalties for customer RFQs | [Ψ_min, Ψ_max] | 5% to 15% of customer reserve price per day | | Customer Reserve Price | — | 75–125% of nominal PC component price | | Annual bank debt interest rate | [α_min, α_max] | 6.0–12.0% | | Annual bank deposit interest rate | [α′_min, α′_max] | 0.5α | | Annual storage cost rate | [S_min, S_max] | 25–50% of nominal component price | | Short-term horizon for supplier commitments | T_short | 20 days | | Daily reduction in supplier available capacity for long-term commitments | z | 0.5% | | Allocation reduction exponent | m | 3.0 |
 
 Four component type supply reports (one report for CPU, memory, hard disk, and motherboard respectively) are made available every 20 TAC days to all competing agents. The component type supply reports contain the following information for each component:
 
