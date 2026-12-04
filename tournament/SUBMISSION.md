@@ -61,15 +61,7 @@ context.
   image.
 - **No state across games.** Every game starts a fresh container from the
   frozen image; whatever it writes is discarded.
-- **The SDK stops your agent on an action it considers invalid.** A
-  `DayActionSet` that breaks one of the SDK's checks (id formats, duplicate
-  ids, line limits, more than five positive RFQs or more than one probe per
-  supplier-component pair, a repeated supplier RFQ id) raises
-  `ContractError` when it is built; uncaught, `runtime.serve` exits and
-  the seat plays default actions for the rest of the game. For the RFQ
-  counts this is harsher than the engine, which would only reject the extra
-  RFQs. Build actions within these limits, or catch the error in `act` and
-  return a smaller action.
+- **The SDK has an RFQ-count validation gap.** The TAC SCM-08 rule allows at most five RFQs per supplier and component product per agent per day; a zero-quantity price probe is an RFQ and counts toward those five. The current Python SDK constructor instead allows up to five positive RFQs plus one zero-quantity probe for a supplier/component pair. This is a validation gap, not an expanded game rule. Do not use that extra allowance: keep the total at five or fewer. Other SDK structural checks (id formats, duplicate ids, line limits and repeated supplier RFQ ids) raise `ContractError`; an uncaught error ends the agent process and the seat receives default actions for the rest of the game.
 
 ## 3. Limits per seat
 
@@ -125,7 +117,7 @@ about 2.5 s in a fresh container and a large in-house model stack about
 3 s, so 30 s leaves room for loading models of a few hundred MB. An agent
 that is still loading when day 0 opens keeps its input (it is buffered) and
 loses only the time; if it misses the day-0 deadline it defaults that day
-only. Day 0 has no customer RFQs. The image is pulled and the container
+only. TAC SCM-08 issues customer RFQs at the start of every day, including day 0. The image is pulled and the container
 started before the runner starts, outside the grace: an image with
 PyTorch (CPU) pulls in about 35 s on the tournament's machines, so
 images of a few GB are fine.
