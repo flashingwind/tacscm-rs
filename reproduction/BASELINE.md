@@ -61,7 +61,7 @@ Do not describe this project as a complete reproduction until the agreed complet
 This section records the current state after TAC SCM-08 reconstruction changes. It does not rewrite the initial fork baseline above.
 
 - Earlier verified commit: `186d9105b477ba035906d4f5cc60eebf7f9cd602` (CI #89).
-- Latest verified supplier-market code commit: `424ce7ee130db4167d7b9870a2d66fb01b400f5c` (CI #101, conclusion `success`).
+- Latest verified supplier-market code commit: `86476f73f04c6232fe9aceb02d4835239213337a` (CI #102, conclusion `success`).
 - `cargo fmt --all -- --check`: passed.
 - `python3 scripts/build-test-baselines`: passed.
 - `cargo test --workspace --locked`: passed; the job log reports 68 engine-core library tests, 1 plan-summary test, 15 game-runner library tests, and 16 runner integration tests (100 total, zero failures). The 16 integration tests include `mixed_frozen_python_baselines_complete_all_lifecycle_days` and `runner_messages_use_sdk_schema_v3_in_both_directions` is covered by the runner library tests.
@@ -89,7 +89,7 @@ The changes below are now verified by CI #101 at code commit `424ce7ee130db4167d
 - `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
 - The test log confirms both supplier-market runtime tests and the synthetic Eq. (24)/earliest-complete helper fixtures passed.
 
-The current branch has since advanced to `86476f73f04c6232fe9aceb02d4835239213337a`, which adds a regression assertion that an earliest-complete offer retains the same unit price as its corresponding on-date offer. CI #102 ([run 47278036085](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085)) is verifying that additional assertion. The passing #101 result does not cover this last assertion commit.
+The latest verified code commit `86476f73f04c6232fe9aceb02d4835239213337a` adds a regression assertion that an earliest-complete offer retains the same unit price as its corresponding on-date offer. CI #102 ([run 47278036085](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085)) passed format, frozen baseline generation, all workspace tests, and Clippy.
 - Added RFQ quantity-stage model (`q_r`, `q'_r`, capacity partial), Section 4.5 reputation-exposure calculation, and connected these to supplier offer generation.
 - Replaced per-RFQ independent Complete checks with a shared daily-capacity/reputation-tier scheduler; Complete offers carry the original on-date offer price.
 - These changes are partial conformance scaffolding. The runtime still assumes `q'_r=q_r` for price-eligible RFQs, uses historical approximate pricing, and uses sequential on-date allocation. Exact conflict-set detection and Eq. (24) partial allocation remain unintegrated.
