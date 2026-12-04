@@ -96,4 +96,4 @@ The profile identifier and revision are repository implementation metadata. They
 
 John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008, especially Table 7 and Sections 2–7.
 
-Public copy: <https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition>
+Official PDF archive: <http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf>
