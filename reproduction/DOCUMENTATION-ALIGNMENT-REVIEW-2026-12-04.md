@@ -280,3 +280,8 @@ The earlier 2026-12-05 checkpoint above is superseded for pricing status by the 
 - Run #123 (`47402927175`) passed rustfmt, Python SDK tests, and frozen-baseline generation, then failed workspace tests (74 passed, 3 failed). Two reserve-optimizer expected vectors were corrected for half-even rounding, and the existing terminal-settlement test was corrected for the earlier-due-order rule.
 - Run #126 (`47403303762`) failed rustfmt on one synthetic Eq. (24) assertion line; the line was formatted in a later commit.
 - Run #127 (`47403430639`) for code commit `c481a68257a55a647c5188415f3492b5bd54d163` was in progress at the time of this note. Its result must be fetched before claiming the implementation passes CI.
+
+
+### Additional limitation identified in the intermediate reserve optimizer
+
+The code currently applies the strictest positive reserve among all RFQs at the same reputation tier and lead time as a shared cap. This is not yet the full Section 4.7.1 winning-set selection. The source prose explicitly says RFQ #2 does not meet its reserve while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The current common-minimum-reserve rule cannot represent that distinction and may unnecessarily reduce or reject the higher-reserve RFQ. The optimizer is therefore an intermediate cumulative-prefix cap implementation, not a completed solution of the winning-RFQ subset problem. A regression test for this source-prose distinction and a source-consistent subset-selection algorithm remain required.
