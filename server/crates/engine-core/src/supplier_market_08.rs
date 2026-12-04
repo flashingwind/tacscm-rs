@@ -1221,13 +1221,13 @@ mod tests {
 
     #[test]
     fn reserve_price_and_capacity_reductions_keep_separate_quantity_stages() {
-        // Indexed 2008 worked example: RFQ #8 is reduced by the reserve-price
-        // stage and then again by the capacity conflict. The earliest-complete
-        // alternative must restore only the reserve-adjusted quantity, q'=120.
+        // The source prose states q'=120 for RFQ #8. Use a synthetic
+        // capacity-stage quantity here; the conflicting Table 4 value is not
+        // a regression expectation.
         let rfq_8 = SupplierRfqQuantityStages {
             requested: 1_000,
             reserve_adjusted: 120,
-            capacity_partial: Some(100),
+            capacity_partial: Some(80),
         };
         assert_eq!(rfq_8.earliest_complete_quantity().unwrap(), Some(120));
 
