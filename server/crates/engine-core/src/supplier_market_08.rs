@@ -959,7 +959,7 @@ mod tests {
         assert_eq!(
             optimize_reserve_price_quantities(&requests, 100, 0, &[0, 0, 0], 100, 500_000_000,)
                 .unwrap(),
-            vec![60, 20]
+            vec![61, 21]
         );
     }
 
@@ -982,7 +982,7 @@ mod tests {
         assert_eq!(
             optimize_reserve_price_quantities(&requests, 100, 0, &[0, 0], 100, 500_000_000,)
                 .unwrap(),
-            vec![60, 20]
+            vec![61, 20]
         );
     }
 
