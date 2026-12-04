@@ -327,15 +327,44 @@ The Section 4.7.2 Equation (23) text also does not numerically reconcile with Ta
 
 
 
-**Visual verification:** the original 26-page PDF was rendered and inspected page by page. Equations (1)–(27) and Tables 1–7 were checked against their corresponding original page images. Tables 1–4, including column order and intermediate values, match the source; the published worked-example rows above are source-backed golden-test expectations. This verifies the transcription against the PDF, not runtime conformance.
+## Source interpretation policy confirmed by the project owner
+
+When the report's prose/equations and worked-example table values conflict, follow the prose and displayed equations. Preserve the conflicting table values as source transcription, but do not use them as implementation truth or regression golden values. Record unresolved notation or indexing contradictions instead of silently reconciling them. This policy was explicitly confirmed by the project owner on 2026-12-05. No separate decision ledger exists in this repository; this audit and the session handoff carry the record.
+
+## Rust-version supplement policy confirmed by the project owner
+
+The project owner further confirmed on 2026-12-05 that the current Rust version of this repository, `flashingwind/tacscm-rs`, is the supplement source for unresolved contradictions. This is **not** permission to replace clear TAC SCM-08 rules or to label Rust-specific behavior as an official 2008 rule.
+
+Apply the following order:
+
+1. Follow an unambiguous rule in CMU-ISR-08-117.
+2. If the 2008 report remains internally contradictory after applying the confirmed prose/equation-over-table priority, inspect the current Rust implementation, its design documentation, and its regression tests.
+3. Adopt a Rust behavior as a project-level supplement only when those sources define the same behavior consistently. Record it as `rust-supplement`, cite the code path and tests, and keep it visibly separate from the official 2008 rule.
+4. If the runtime is explicitly an approximation, the helper is not wired into production, or the implementation/docs/tests disagree, do not promote it to a supplement. Keep the issue `unresolved` until the behavior is made coherent and tested.
+5. Do not use 2005–2007 rules as the default supplement source. They are not substitutes for the current Rust implementation under this owner decision.
+
+### Initial disposition of known supplier-market contradictions
+
+| Issue | Current Rust evidence | Disposition |
+|---|---|---|
+| Worked-example Tables 1–4 conflict with prose/equations | Runtime follows the explicit RFQ eligibility and equation-based indexing; table values are not runtime goldens | Resolved by the already-confirmed source priority, not by importing another year's rule |
+| Equation (23) uses (q'_r), while the surrounding text distinguishes reserve-adjusted (q'_r) from partial quantity (q_r^{partial}) | Runtime currently performs sequential cumulative-budget allocation in `game.rs::clear_supplier_rfqs`; it does not implement the printed Eq. (23) as a separate per-RFQ cap. The Eq. (24) helper is isolated from production | `unresolved`; current runtime behavior is not a verified interpretation of Eq. (23) |
+| Conflict-set membership and Eq. (24) allocation | `supplier_market_08::allocate_conflict_set` has a synthetic equation-based test, but production allocation remains sequential and does not call the helper | `unresolved`; an isolated helper is insufficient evidence to define the runtime rule |
+| Complete-offer candidate set and residual capacity | Runtime uses `SupplierRfqQuantityStages`, `residual_daily_capacity`, and `earliest_complete_days`; it currently considers all capacity-partial RFQs and subtracts all on-date allocations. The audit records that this may differ from the source's conflict/non-conflict reservation description | `unresolved`; do not adopt this approximation as the supplement until the intended behavior is made consistent and regression-tested |
+| Actual-capacity random draw and initial-capacity distribution | Runtime has deterministic uniform-draw/truncation choices and arithmetic tests, but the 2008 source does not specify these distributions or rounding rules | Not a contradiction; outside this narrow supplement decision. Keep labeled as local implementation assumptions |
+| Final down-payment refund for undelivered quantity | Runtime retains the original down payment and has a helper test; the 2008 report is silent on refund treatment | Not a contradiction; outside this narrow supplement decision. Do not call it a confirmed 2008 rule |
+
+The supplement decision does not retroactively make every existing Rust behavior normative. Each candidate must be assessed against its production call path, design notes, and tests. In particular, the current Eq. (23)/(24) and Complete-offer approximations remain unresolved.
+
+**Visual verification:** the original 26-page PDF was rendered and inspected page by page. Equations (1)–(27) and Tables 1–7 were checked against their corresponding original page images. Tables 1–4, including column order and intermediate values, match the source transcription. Their values remain reference data only where they conflict with the report's prose/equations; they are not implementation goldens. This verifies the transcription against the PDF, not runtime conformance.
 
 ## 5. Immediate implementation sequence
 
-1. Use the visually verified equations (12)–(14), (23)–(24) and Tables 1–4 as source-backed golden fixtures; verify every intermediate value in Rust.
+1. Use synthetic equation-derived fixtures for independently testable formulas. Keep contradictory worked-example values as transcription/reference data, not regression goldens. Where a source contradiction remains, assess the current Rust behavior under the owner-confirmed supplement policy before changing production code.
 2. Continue using the dedicated `tac-scm-08` supplier-market module and fixed profile; do not reintroduce legacy challenge or research profile paths.
 3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
 4. Implement reputation-tier price optimization and reserve-price quantity reduction.
-5. Implement conflict-set partial allocation and earliest-complete scheduling exactly as the published example.
+5. Resolve Eq. (23)/(24), conflict-set membership, and Complete-offer candidate/residual-capacity semantics. If the current Rust design is selected as a project supplement, document it as such and add regression coverage; do not claim it is an official 2008 rule.
 6. Add golden tests for every intermediate value in Tables 1–4.
 7. Implement the 2008 supplier delivery and payment/terminal rules.
 8. Run the Rust workspace test suite and Clippy in GitHub Actions before claiming implementation conformance.
