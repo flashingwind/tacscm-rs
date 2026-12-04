@@ -6,7 +6,7 @@ The 2008 specification states that the game has no technical changes from the 20
 
 Primary source: [CMU-ISR-08-117 (May 2008)](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf). A [Markdown transcription](../references/CMU-ISR-08-117.md) is available in this repository.
 
-Standard tournament constants are listed in [PROFILE.md](PROFILE.md). Supplier equations and the current equation-transcription caveats are documented in [../reproduction/SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md). The local runner's process timing and CBOR framing are implementation details, documented separately in [TIMING.md](TIMING.md) and [../sdk/PROTOCOL.md](../sdk/PROTOCOL.md); they are not asserted to be the original AgentWare protocol.
+Standard tournament constants are listed in [PROFILE.md](PROFILE.md). Supplier equations, the page-image-verified transcription of Equations (12)–(14), and remaining source checks are documented in [../reproduction/SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md). The local runner's process timing and CBOR framing are implementation details, documented separately in [TIMING.md](TIMING.md) and [../sdk/PROTOCOL.md](../sdk/PROTOCOL.md); they are not asserted to be the original AgentWare protocol.
 
 ## 1. Game overview
 
@@ -206,4 +206,4 @@ This document describes the rules in CMU-ISR-08-117. It does not claim that the 
 
 The original specification refers to the AgentWare software documentation for the exact server-agent message interface. The local CBOR/stdio/TCP runner protocol in this repository is a development adapter and is not represented as the original TAC SCM-08 wire protocol.
 
-Where the source does not define an implementation detail, record it as unconfirmed. Do not import a value or behavior from the former 2026 challenge profile. For supplier pricing, use the corrected 2008 equations in Section 4 and preserve unresolved equation transcription details as explicit caveats rather than silently choosing a formula.
+Where the source does not define an implementation detail, record it as unconfirmed. Do not import a value or behavior from the former 2026 challenge profile. For supplier pricing, use the corrected 2008 equations in Section 4. Equations (12)–(14) have been checked against the page-10 image; the superscript/index in Equation (23) and the unverified worked-example table layouts remain explicit open checks.
