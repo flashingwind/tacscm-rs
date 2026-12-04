@@ -311,4 +311,4 @@
 - 本引き継ぎ：原典PDFのSHA-256、PDFページ数と印刷ページ数の違い、照合範囲を記録。
 - GitHub `main` へ直接更新。Dropbox内ローカル作業コピーと同期したとは確認していない。
 - Rustコードは変更していない。Rustテスト・Clippy・yomiyasu_check.pyは未実行。
-- 作業後のGitHub `main` HEAD：`b8440f61cb803bb7db8237d89f79607426298037`。原典Markdown、数式監査、引き継ぎをGitHub APIから再取得して更新内容を確認した。
+- この引き継ぎ追記を確定する直前のGitHub `main` HEAD：`b8440f61cb803bb7db8237d89f79607426298037`。その後、この引き継ぎ自体を `main` に更新し、原典Markdown・数式監査・引き継ぎの各更新をGitHub APIで再取得して確認した。
