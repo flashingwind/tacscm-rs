@@ -54,7 +54,7 @@ This is materially different from treating reputation as a static score or simpl
 
 Section 4.6 computes prices from demand-to-supply pressure and reputation. For each reputation tier, demand includes current RFQs from agents at least as reputable as that tier plus existing unsatisfied commitments. Supply uses projected **actual** capacity for pricing, not expected capacity. The formula separates prior availability and the negative effect of commitments due later in the horizon.
 
-The 2008 source formulas are authoritative. Equations (12)–(14) have been checked against the user-provided image of PDF page 10; their verified transcription is in `SUPPLIER-MARKET-08-FORMULAS.md`. Equations (23)–(24) and Tables 1–4 have now been visually checked against user-provided PDF page images (pages 11–14). Equation (23) uses cumulative free capacity \(C^{fr}_{d,j}\), not actual capacity; the table columns and worked-example intermediate values are recorded in `SUPPLIER-MARKET-08-FORMULAS.md`.
+The 2008 source formulas are authoritative. The original 26-page PDF has been rendered and inspected page by page. Equations (1)–(27) and Tables 1–7 have been visually checked against the original page images. Equation (23) uses cumulative free capacity \\(C^{fr}_{d,j}\\), not actual capacity; the table columns and worked-example intermediate values are recorded in `SUPPLIER-MARKET-08-FORMULAS.md`. This confirms the transcription, not runtime conformance.
 
 ### E. Offer processing: three stages
 
