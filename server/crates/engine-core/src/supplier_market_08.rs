@@ -426,8 +426,7 @@ pub fn optimize_reserve_price_quantities(
                 };
 
                 if price_within(max_prefix_request)? {
-                    raw_caps[prefix_index] =
-                        raw_caps[prefix_index].min(max_prefix_request);
+                    raw_caps[prefix_index] = raw_caps[prefix_index].min(max_prefix_request);
                     continue;
                 }
                 if !price_within(0)? {
