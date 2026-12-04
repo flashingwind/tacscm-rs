@@ -381,3 +381,25 @@
 - yomiyasuの文書検査は実行権限の許可を得られず未実行。RustテストとClippyはコード変更がないため未実行。
 - プッシュは行っていない。Dropbox同期状態は確認していない。
 - TAC SCM-08のゲーム仕様に関する作者決定は追加しておらず、決定記録は変更していない。
+
+
+## 2026-12-04 追記：不要なサブモジュール登録の撤回
+
+### 作者の指示と変更
+
+- 作者から、`references/surimi-scm` の設置は依頼していないため削除し、参照リンクを `flashingwind/surimi-scm` に差し替えるよう指示があった。
+- `references/surimi-scm` のGitサブモジュールgitlinkとルートの `.gitmodules` を削除した。
+- `README.md` と `AGENTS.md` から、サブモジュールの配置・初期化手順を除去した。原典転記は非公開リポジトリの [`original-specifications/tac-scm-08-source-transcription.md`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) を直接参照する。
+- `rules/README.md`、`rules/RULES.md`、`reproduction/SUPPLIER-MARKET-08-FORMULAS.md`、`reproduction/BASELINE.md`、`reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md` のリンクは、既に同じ非公開リポジトリの原典転記を直接指していたため変更していない。
+- 以前の「サブモジュール化」記録は過去の操作履歴として保持し、現在の構成とは区別する。現行ブランチではサブモジュールを使わない。
+
+### GitHub反映と検証
+
+- 対象：`flashingwind/tacscm-rs`、ブランチ `main`。
+- 作業開始時のGitHub HEAD：`54f2b65ee44af549f5211638d04e737878f9a1a1`。
+- `AGENTS.md`、`README.md` を更新し、`.gitmodules` と `references/surimi-scm` gitlink を削除した。
+- gitlink削除後のこの引き継ぎ更新直前のHEAD：`c4d9c109a808c21118a7f6048737f718ccb97bd8`。
+- GitHubの再帰的ツリーを確認し、`references/surimi-scm` と `.gitmodules` が現行ツリーに存在しないことを確認した。
+- 原典転記への直接リンクは非公開リポジトリを指す。非公開リポジトリ自体やその内容は変更していない。
+- Dropbox内ローカル作業コピーの同期状態は確認できていない。GitHubの `main` への変更のみを確認した。
+- Rustコードは変更していない。Rustテスト、Clippy、文書lintは未実行。
