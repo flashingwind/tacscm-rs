@@ -1,0 +1,3 @@
+[submodule "references/surimi-scm"]
+	path = references/surimi-scm
+	url = https://github.com/flashingwind/surimi-scm.git
