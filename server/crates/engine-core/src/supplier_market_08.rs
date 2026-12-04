@@ -516,6 +516,16 @@ pub fn select_winning_reserve_price_quantities(
                     sum.checked_add(u64::from(current[index]))
                         .ok_or(SupplierMarket08Error::Overflow)
                 })?;
+            let maximum_current_total = selected
+                .iter()
+                .filter(|request| request.reputation_ppm == tier)
+                .try_fold(0_u64, |sum, request| {
+                    sum.checked_add(u64::from(request.quantity))
+                        .ok_or(SupplierMarket08Error::Overflow)
+                })?;
+            if current_total >= maximum_current_total {
+                break;
+            }
 
             let mut candidate_groups = Vec::new();
             for lead_time in 1..=committed_by_lead.len() {
@@ -543,12 +553,12 @@ pub fn select_winning_reserve_price_quantities(
                     })
                     .collect::<Vec<_>>();
                 if !group.is_empty() {
-                    candidate_groups.push(group);
+                    candidate_groups.push((lead_time, group));
                 }
             }
 
-            let mut best: Option<(u64, Vec<ReservePriceRequest>)> = None;
-            for group in candidate_groups {
+            let mut best: Option<(u64, usize, Vec<ReservePriceRequest>)> = None;
+            for (lead_time, group) in candidate_groups {
                 let mut trial = selected.clone();
                 for index in group {
                     trial[index].quantity = 0;
@@ -570,16 +580,18 @@ pub fn select_winning_reserve_price_quantities(
                         sum.checked_add(u64::from(trial_adjusted[index]))
                             .ok_or(SupplierMarket08Error::Overflow)
                     })?;
-                if trial_total > current_total
-                    && best
-                        .as_ref()
-                        .is_none_or(|(best_total, _)| trial_total > *best_total)
-                {
-                    best = Some((trial_total, trial));
+                let improves_best = best.as_ref().is_none_or(
+                    |(best_total, best_lead_time, _)| {
+                        trial_total > *best_total
+                            || (trial_total == *best_total && lead_time > *best_lead_time)
+                    },
+                );
+                if trial_total > current_total && improves_best {
+                    best = Some((trial_total, lead_time, trial));
                 }
             }
 
-            let Some((_, best_selection)) = best else {
+            let Some((_, _, best_selection)) = best else {
                 break;
             };
             selected = best_selection;
