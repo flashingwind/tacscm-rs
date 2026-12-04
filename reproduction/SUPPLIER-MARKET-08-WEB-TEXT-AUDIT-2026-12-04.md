@@ -87,3 +87,17 @@ The indexed text explicitly states:
 The indexed text contains OCR-rendered forms of Equations (12)–(14), but the nesting of `min`, summation indices, and the superscripted commitment term is flattened in the text extraction. In particular, it is not safe to infer whether the candidate Rust helper's inventory-shortfall term is applied once or per production-day summand from this flattened extraction. Do not change the provisional arithmetic helper based on the OCR rendering alone.
 
 The same extraction confirms standard values in Table 7: E=220 days; supplier nominal capacity 550 components/day; initial actual capacity C_nom ±35%; discount factor delta=0.5; down payment 10%; acceptable purchase ratios 0.75 (single-source) and 0.45 (two-source); initial reputation endowment 2,000; daily recovery 100; short horizon 20 days; willingness reduction z=0.5% per day; conflict allocation exponent m=3.0.
+
+## Worked-example distinction: request quantity, reserve-adjusted quantity, capacity partial quantity
+
+The fuller indexed extraction exposes an important three-stage distinction that must be represented explicitly in the future runtime:
+
+- `q_r`: quantity requested in the original RFQ.
+- `q'_r`: quantity remaining after the joint reserve-price optimization in Section 4.7.1.
+- `q_r^partial`: on-date partial-offer quantity after the capacity/conflict-set stage in Section 4.7.2.
+
+The published example demonstrates why these are not interchangeable. At day d=16, the indexed Table 2 contains RFQs #1–#9; after reserve-price optimization, the 2008 text reports #8 at q'=120 (requested 1,000) and #7 at q'=520 (requested 600). The later conflict-set partial allocation includes RFQ #8 at 100, alongside RFQs #3, #6 and #1 at 958, 1,660 and 876. Thus RFQ #8 has a capacity-reduced partial offer of 100 and an earliest-complete offer for the reserve-adjusted amount 120. RFQ #7 has q'=520 due to its reserve-price constraint and gets no earliest-complete offer because there is no further capacity-shortage reduction.
+
+The current Rust path collapses q_r, q'_r, and q_r^partial into `rfq.quantity` and the allocator's `quantity`. This causes the Complete offer to use q_r (the original 1,000/600) instead of the relevant q'_r (120/520), and makes it impossible to reproduce the RFQ #7 exclusion rule exactly. It also uses q_r/5 in reputation exposure, while the specification's 20% term uses q'_r/5.
+
+The indexed Table 2/3 values are transcribed for audit and test-design purposes, not yet promoted as visually verified golden fixtures. The source page was still not directly retrievable and no source PDF page screenshot was available.
