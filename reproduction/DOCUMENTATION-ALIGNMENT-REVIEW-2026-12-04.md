@@ -260,3 +260,23 @@ The document-alignment review above remains a documentation-scope result only. A
 - Final-day down-payment refund treatment is not explicit in Section 4.8. The current no-refund behavior is retained as local implementation behavior, supported only by the separate SICS 0.8.18 cross-check; it is not described as a proven 2008 rule.
 
 Regression tests were added/updated in `supplier_market_08.rs` and `game.rs`. GitHub Actions returned no workflow run and no status checks for the correction commits through the available connector query. The code has not been reported as CI-passing; formatting, workspace tests, and Clippy remain to be confirmed by an actual run.
+
+
+## 2026-12-05 supplier pricing integration and source-policy update
+
+The earlier 2026-12-05 checkpoint above is superseded for pricing status by the following implementation update:
+
+- `supplier_market_08::optimize_reserve_price_quantities` was added and connected to `game.rs::clear_supplier_rfqs`. It processes reputation tiers from high to low, derives cumulative-prefix quantity caps from Equations (11)–(14), enforces each tier's reserve-price constraints, and maximizes quantities with earlier due dates preferred.
+- `clear_supplier_rfqs` now calculates quote prices with `candidate_price_available_capacity` and `offer_price`, using actual current capacity, existing inventory treatment, existing commitments grouped by production lead time, and the q'_r vector from the current and higher reputation tiers. The former `historical_supplier_price` approximation is no longer called from this path.
+- Actual q'_r values now flow into `SupplierRfqQuantityStages` and reputation exposure. The helper has synthetic tests for multi-date prefix constraints, reputation-tier independence, existing commitments, and zero-reserve unconstrained behavior.
+- The Eq. (24) isolated helper test was changed from the printed Table 4 vector to a synthetic equation-based case. Printed table values remain transcribed but are no longer treated as runtime truth or regression golden values.
+- Owner-confirmed source interpretation policy: where prose/equations conflict with worked-example tables, prefer the prose and displayed equations; preserve conflicting table values as source transcription only; do not use them as implementation truth or regression golden values. Record unresolved notation/index contradictions rather than silently reconciling them. No separate decision ledger exists in this repository, so the policy is recorded in the formula audit and session handoff.
+- Equation (23) remains unresolved: its printed left side is q'_r, already defined in Section 4.7.1 as reserve-adjusted quantity, while Section 4.7.2 prose describes generating q_r^partial and Equation (24) again uses q'_r as the pre-conflict quantity. The source does not state whether Eq. (23) intentionally re-bounds q'_r or contains a notation error. No symbol substitution was made.
+- Conflict-set detection and production integration of Eq. (23)/(24) remain open; current on-date capacity allocation is still sequential. Complete candidate membership and residual-capacity construction also remain unverified.
+
+### CI results and current status
+
+- Run #121 (`47402710302`) on the first pricing integration commit failed rustfmt; no tests ran.
+- Run #123 (`47402927175`) passed rustfmt, Python SDK tests, and frozen-baseline generation, then failed workspace tests (74 passed, 3 failed). Two reserve-optimizer expected vectors were corrected for half-even rounding, and the existing terminal-settlement test was corrected for the earlier-due-order rule.
+- Run #126 (`47403303762`) failed rustfmt on one synthetic Eq. (24) assertion line; the line was formatted in a later commit.
+- Run #127 (`47403430639`) for code commit `c481a68257a55a647c5188415f3492b5bd54d163` was in progress at the time of this note. Its result must be fetched before claiming the implementation passes CI.
