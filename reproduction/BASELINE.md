@@ -43,7 +43,7 @@ The reproduction target is TAC SCM-08. Parameters from the separate surimi-scm p
 | MIT license retained | Verified | `LICENSE` exists in fork tree |
 | Full source tree inventory | Retrieved via GitHub API | Recursive Git tree |
 | Local checkout | Not yet performed | No local clone in this execution |
-| Build and test baseline | Not yet performed | Must not be reported as passing |
+| Initial fork build/test baseline | Not run at the unchanged upstream fork point | Historical initial-state note; current implementation snapshot below records CI verification |
 | TAC SCM-08 conformance | Not yet established | Requires primary-source and behavior audit |
 
 ## Next work
@@ -55,3 +55,25 @@ The reproduction target is TAC SCM-08. Parameters from the separate surimi-scm p
 5. Make changes only with a cited requirement and a regression test.
 
 Do not describe this project as a complete reproduction until the agreed completion criteria are met.
+
+## Current implementation snapshot — 2026-12-04
+
+This section records the current state after TAC SCM-08 reconstruction changes. It does not rewrite the initial fork baseline above.
+
+- Current verified commit: `186d9105b477ba035906d4f5cc60eebf7f9cd602`.
+- GitHub Actions: [run #89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783), conclusion `success`.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/build-test-baselines`: passed.
+- `cargo test --workspace --locked`: passed; the job log reports 68 engine-core library tests, 1 plan-summary test, 15 game-runner library tests, and 16 runner integration tests (100 total, zero failures). The 16 integration tests include `mixed_frozen_python_baselines_complete_all_lifecycle_days` and `runner_messages_use_sdk_schema_v3_in_both_directions` is covered by the runner library tests.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+- CI used the stable Rust toolchain 1.100.1 on Ubuntu 26.04.1.
+- The Rust runner now sends and accepts `tac-scm-message/3` with schema version `[3,0,0]`, matching the Python SDK. Regression test: `runner_messages_use_sdk_schema_v3_in_both_directions`.
+- The Clippy-only follow-up adds function-local allowances to existing `finalize` and `result_record_value` functions; no runtime behavior was changed by those allowances.
+
+### What this verification does not prove
+
+- No local Dropbox checkout or working-tree status was available in the execution environment; Dropbox sync remains unverified.
+- The passing GitHub Actions run is a remote CI execution, not a local build performed in the author's Dropbox working copy.
+- Passing tests do not establish complete TAC SCM-08 conformance. Exact supplier pricing and RFQ allocation are still incomplete; see `SUPPLIER-MARKET-08-REIMPLEMENTATION.md` and `SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`.
+- The CBOR/stdio and optional TCP transports remain local adapters, not verified compatibility with the original Java AgentWare protocol.
+- The original CMU-ISR-08-117 PDF has not yet been obtained and visually checked; OCR-indexed equation transcriptions remain provisional where symbol layout matters.
