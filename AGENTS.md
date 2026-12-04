@@ -6,10 +6,9 @@
 
 ## 0. 原典と仕様判断の優先順位
 
-- このプロジェクトでTAC SCM-08のゲーム規則・数値・数式を確定するときの原典は、
-- 2008年版　原典: リポジトリ [`flashingwind/surimi-scm`](https://github.com/flashingwind/surimi-scm)の`original-specifications/tac-scm-08-source-transcription.md`。初回取得時は `git submodule update --init references/surimi-scm` を実行する。
-  - 仕様調査・実装・監査では同ファイルを参照。
-  - 入手不能な原典の原典：John Collins et al., *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008（CMU公式アーカイブの[原典PDF](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)）がある
+- このプロジェクトでTAC SCM-08のゲーム規則・数値・数式を確定するときの原典は、John Collins et al., *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008（CMU公式アーカイブの[原典PDF](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)）である。
+- 2008年版原典のMarkdown転記は、非公開リポジトリ [`flashingwind/surimi-scm`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) の `original-specifications/tac-scm-08-source-transcription.md` に保管する。仕様調査・実装・監査では同ファイルを直接参照する。
+- 転記はこのリポジトリに複製・サブモジュール化せず、GitHub上の非公開リポジトリを直接参照する。
 - 2006年版・2007年版、旧実装、Web上の解説、既存コード、過去の監査文書は補助資料であり、2008年版原典の代わりにしない。特に2008年版で訂正されたSection 4の数式は、旧版の式で置き換えない。
 - 仕様を説明・変更するときは、可能な限り原典の節番号・式番号・表番号とMarkdown転記の該当箇所を示す。原典に書かれた規則、転記上の判断、実装上の解釈、未確認事項を区別し、原典にない実装詳細を原典の規則として扱わない。
 
