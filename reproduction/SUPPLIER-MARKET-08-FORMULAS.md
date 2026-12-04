@@ -140,6 +140,27 @@ Equations (12)–(14) were visually checked against page 10 of the PDF. In (12) 
 
 ### Offer processing — equations (15)–(24)
 
+**Equation (23), visually checked against PDF page 14:**
+
+\[
+\forall r\in R_{rep},\quad q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}
+\tag{23}
+\]
+
+The superscript is \(fr\) (free capacity), not \(ac\) (actual capacity). This is the individual physical-feasibility cap applied before conflict-set reduction: each RFQ's reserve-adjusted quantity is capped by cumulative free capacity through its own lead-time index \(i_r\). This is distinct from Equation (24), which redistributes the shared conflict excess among the RFQs in \(R_{conflict}\).
+
+**Equation (24), visually checked against PDF page 14:**
+
+\[
+\forall r\in R_{conflict},\quad
+q_r^{partial}=q'_r-C^{conflict}
+\frac{q'_r(1/rep_r^m)}
+{\sum_{r'\in R_{conflict}}q'_{r'}(1/rep_{r'}^m)}
+\tag{24}
+\]
+
+The request quantity \(q'_r\) is part of the weight; the exponent is applied to reputation in the denominator. Standard \(m=3.0\). The published example yields partial quantities 100, 958, 1,660 and 876 for RFQs 8, 3, 6 and 1 respectively.
+
 The objective is to maximize (sum_r q'_r P_{d,i_r}), approximated by maximizing (sum_r q'_r), subject to capacity and reserve-price constraints.
 
 1. Group RFQs by equal reputation; process reputation groups from highest to lowest. Solve the reserve-price constraints jointly within each group because each RFQ changes prices for other RFQs in the group. Respect (q'_r\le q_r) and (P_{d,i_r}\le\rho_r). Resolve remaining ties in favor of earlier due dates.
@@ -229,11 +250,11 @@ Published price-setting results include:
 
 After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess demand 1,026. Published partial quantities for that conflict set are 100, 958, 1,660 and 876 respectively. Earliest-complete offers are then generated for RFQ 1 (day 20) and RFQs 3, 6 and 8 (day 21); no earliest-complete offer is generated for RFQ 7 because its reduction was caused by the reserve-price constraint.
 
-**Caution:** the OCR text for the table layouts is flattened and the intermediate columns are not reliable enough to be hard-coded without checking the PDF page image. The final price and allocation values above should be checked visually against the PDF before becoming executable golden tests.
+**Visual verification:** the user-provided screenshots of PDF pages 11–14 were used to check Tables 1–4, including their column order and intermediate values. The transcribed rows above match those images. These values can now be used as source-backed golden-test expectations; the Rust implementation still needs to be tested against them.
 
 ## 5. Immediate implementation sequence
 
-1. Obtain page images for pages 7–14 (PDF pages containing Sections 4.3–4.8 and Tables 1–4); verify equation subscripts, summation bounds and table columns.
+1. Use the visually verified equations (12)–(14), (23)–(24) and Tables 1–4 as source-backed golden fixtures; verify every intermediate value in Rust.
 2. Continue using the dedicated `tac-scm-08` supplier-market module and fixed profile; do not reintroduce legacy challenge or research profile paths.
 3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
 4. Implement reputation-tier price optimization and reserve-price quantity reduction.
