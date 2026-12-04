@@ -1,16 +1,24 @@
 # The Supply Chain Management Game for the 2008 Trading Agent Competition
 
-**Authors:** John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, Sverker Janson  
+**Authors:** John Collinsᵃ, Alex Rogersᵇ, Raghu Arunachalam, Norman Sadehᶜ, Joakim Eriksson, Niclas Finne, Sverker Jansonᵈ
+
+- ᵃ Computer Science Department, University of Minnesota, USA
+- ᵇ Electronics and Computer Science, University of Southampton, UK
+- ᶜ Institute for Software Research International, Carnegie Mellon University, USA
+- ᵈ Swedish Institute of Computer Science, SE-164 29 Kista, Sweden
+
+School of Computer Science, Carnegie Mellon University, Pittsburgh, PA 15213.
+
 **Date:** May 2008  
 **Report:** CMU-ISR-08-117  
 **Source PDF:** [Carnegie Mellon University report archive](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)  
 **Dropbox original:** `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`
 
-> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Extracted equations are retained in fenced text blocks rather than silently reconstructed as LaTeX. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for visual verification. A separate supplier-equation transcription and code comparison is in [SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md).
+> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Some equations are retained in fenced text blocks; other equation layouts remain in the extracted text. They have not been reconstructed wholesale as LaTeX. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for visual verification. A separate supplier-equation transcription and code comparison is in [SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md).
 
 ---
 
-Abstract
+## Abstract
 
 This is the specification for the Trading Agent Competition – Supply Chain Management Game for 2008 (TAC SCM-08). Agents are simulations of small manufacturers, who must compete with each other for both supplies and customers, and manage inventories and production facilities.
 
@@ -893,7 +901,7 @@ In order to allow games to be followed in real time, and also analysed in depth 
 
 Note that this information is not provided to the agents directly, and agents should not attempt to access it though external means (i.e. through the game viewer or the game logs). The use of such external information, either manually or automatically, is regarded as external ‘tuning’ of the agent. As such, according to the existing competition rules, it is forbidden within any specific round of the competition. Tuning between rounds is acceptable.
 
-References
+## References
 
 [1] R. Arunachalam, N. Sadeh, J. Eriksson, N. Finne, and S. Janson. Design of the supply chain trading competition. In IJCAI-03 Workshop on Trading Agent Design and Analysis, Acapulco, Mexico, August 2003.
 
