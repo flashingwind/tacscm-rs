@@ -1244,6 +1244,8 @@ impl GameEngine {
         for component in &COMPONENTS {
             for supplier in component.suppliers {
                 let stream = format!("supplier/{supplier}/{}/initial-capacity", component.id);
+                // Section 4.3 gives a typical +/-35% range, not a sampling
+                // distribution; use an inclusive uniform integer draw here.
                 let (capacity, _) = streams.uniform_u64(&stream, 357, 743)?;
                 supplier_lines.push(SupplierLine {
                     supplier_id: (*supplier).into(),
