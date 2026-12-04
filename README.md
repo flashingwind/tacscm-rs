@@ -13,6 +13,7 @@
 
 ## セッション引き継ぎ(私のAI AGENT向け)
 
+- [AGENTS.md](AGENTS.md)
 - [2026-12-04](SESSION-HANDOFF-2026-12-04.md)
 
 ## リポジトリと出典
