@@ -1413,6 +1413,7 @@ fn receipt_ordinal(day: u32, slot: usize, local: u32) -> u64 {
     u64::from(day) * 6 * 17 + slot as u64 * 17 + u64::from(local)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn finalize(
     plan: &FrozenGamePlan,
     result: GameResult,
@@ -1640,6 +1641,7 @@ fn validate_result_record_value(value: &Value) -> Result<(), RunnerError> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn result_record_value(
     plan: &FrozenGamePlan,
     result: &GameResult,
