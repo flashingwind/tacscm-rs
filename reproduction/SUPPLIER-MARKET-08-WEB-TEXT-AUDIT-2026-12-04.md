@@ -165,3 +165,8 @@ Two search results surfaced CiteseerX PDFs with nearly identical titles and supp
 - The matching 2008 document remains the Academia entry `https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition`, which identifies May 2008 and CMU-ISR-08-117. Its indexed text gives q'_8=120, q'_7=520, conflict excess 1,026, and partial quantities for RFQs #8/#3/#6/#1 of 100/958/1,660/876. The indexed 2008 Eq. (24) allocation weight is q'_r / reputation_r^m with m=3.0.
 
 Do not infer 2008 formulas from the 2005/2006 PDFs, even where notation and section organization are similar. The 2008 PDF itself still has not been obtained as bytes or visually inspected; indexed text supports the algorithm outline and worked example but does not close the page-image verification gate for Eq. (12)–(14).
+## Additional explicit earliest-complete pricing rule
+
+The indexed 2008 Section 4.7.3 passage states that an earliest-complete offer uses the same unit price as its corresponding on-date partial offer. The current Rust `clear_supplier_rfqs` still recalculates `historical_supplier_price` for each later candidate due day and stores that later-day price in the Complete offer. This is a further conformance gap: once the quantity/capacity scheduler is corrected, Complete offer creation must carry forward the original RFQ offer price rather than reprice at the alternative date.
+
+Source: 2008 CMU-ISR-08-117 Academia indexed text, Section 4.7.3; the PDF itself remains unavailable for visual verification.
