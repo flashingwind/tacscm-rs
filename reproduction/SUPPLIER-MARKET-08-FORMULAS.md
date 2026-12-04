@@ -285,7 +285,7 @@ The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ
 
 
 
-**Winning-set limitation:** Section 4.7.1 first defines the winning RFQ set as the set yielding the highest expected revenue subject to reserve prices. Its example says RFQ #2 does not meet its reserve price while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The runtime now wraps the common minimum-reserve prefix solver in a greedy exclusion search: it tests removing each lowest-reserve group and keeps an exclusion only when the tier's total q' increases. A synthetic test verifies the qualitative RFQ #2/#4 behavior without using the conflicting table quantities. This is a deterministic local search, not an exhaustive global optimizer; joint exclusions across multiple lead times may be missed, so exact maximization remains unproven.
+**Winning-set limitation:** Section 4.7.1 first defines the winning RFQ set as the set yielding the highest expected revenue subject to reserve prices. Its example says RFQ #2 does not meet its reserve price while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The runtime now wraps the common minimum-reserve prefix solver in a greedy same-lead exclusion search: it tests removing the lowest-reserve group only where at least two reserve classes exist at that tier/lead time, and keeps an exclusion only when the tier's total q' increases. A synthetic test verifies the qualitative RFQ #2/#4 behavior without using the conflicting table quantities. Cross-lead subset selection is not searched; this is not an exhaustive global optimizer, so exact maximization remains unproven.
 
 ## 4. Published worked example: source values and consistency limits
 
