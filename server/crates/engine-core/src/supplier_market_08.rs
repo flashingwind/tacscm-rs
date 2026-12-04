@@ -470,6 +470,131 @@ pub fn optimize_reserve_price_quantities(
     Ok(adjusted)
 }
 
+
+/**
+ * Greedy winning-set selection around the tier prefix optimizer.
+ *
+ * The source prose defines a winning subset: a low-reserve RFQ may be
+ * excluded while a higher-reserve RFQ at the same tier and due date wins.
+ * The prefix solver above assumes all RFQs in a tier/lead-time share the
+ * strictest reserve. This wrapper tests excluding each lowest-reserve group
+ * and keeps an exclusion only when it increases the tier's total adjusted
+ * quantity. It is a deterministic local search, not an exhaustive proof of
+ * the global optimum; the paper itself describes the objective as an
+ * approximation to expected revenue.
+ */
+pub fn select_winning_reserve_price_quantities(
+    requests: &[ReservePriceRequest],
+    actual_capacity: u32,
+    inventory: u64,
+    committed_by_lead: &[u64],
+    base_microcredits: i64,
+    discount_ppb: u32,
+) -> Result<Vec<u32>, SupplierMarket08Error> {
+    let mut selected = requests.to_vec();
+    let mut tiers = requests
+        .iter()
+        .map(|request| request.reputation_ppm)
+        .collect::<Vec<_>>();
+    tiers.sort_unstable_by(|left, right| right.cmp(left));
+    tiers.dedup();
+
+    for tier in tiers {
+        loop {
+            let current = optimize_reserve_price_quantities(
+                &selected,
+                actual_capacity,
+                inventory,
+                committed_by_lead,
+                base_microcredits,
+                discount_ppb,
+            )?;
+            let current_total = requests
+                .iter()
+                .enumerate()
+                .filter(|(_, request)| request.reputation_ppm == tier)
+                .try_fold(0_u64, |sum, (index, _)| {
+                    sum.checked_add(u64::from(current[index]))
+                        .ok_or(SupplierMarket08Error::Overflow)
+                })?;
+
+            let mut candidate_groups = Vec::new();
+            for lead_time in 1..=committed_by_lead.len() {
+                let minimum_reserve = selected
+                    .iter()
+                    .filter(|request| {
+                        request.reputation_ppm == tier
+                            && request.lead_time == lead_time
+                            && request.quantity > 0
+                    })
+                    .filter_map(|request| request.max_unit_price.filter(|price| *price > 0))
+                    .min();
+                let Some(minimum_reserve) = minimum_reserve else {
+                    continue;
+                };
+                let group = selected
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, request)| {
+                        (request.reputation_ppm == tier
+                            && request.lead_time == lead_time
+                            && request.quantity > 0
+                            && request.max_unit_price == Some(minimum_reserve))
+                            .then_some(index)
+                    })
+                    .collect::<Vec<_>>();
+                if !group.is_empty() {
+                    candidate_groups.push(group);
+                }
+            }
+
+            let mut best: Option<(u64, Vec<ReservePriceRequest>)> = None;
+            for group in candidate_groups {
+                let mut trial = selected.clone();
+                for index in group {
+                    trial[index].quantity = 0;
+                    trial[index].max_unit_price = None;
+                }
+                let trial_adjusted = optimize_reserve_price_quantities(
+                    &trial,
+                    actual_capacity,
+                    inventory,
+                    committed_by_lead,
+                    base_microcredits,
+                    discount_ppb,
+                )?;
+                let trial_total = requests
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, request)| request.reputation_ppm == tier)
+                    .try_fold(0_u64, |sum, (index, _)| {
+                        sum.checked_add(u64::from(trial_adjusted[index]))
+                            .ok_or(SupplierMarket08Error::Overflow)
+                    })?;
+                if trial_total > current_total
+                    && best.as_ref().is_none_or(|(best_total, _)| trial_total > *best_total)
+                {
+                    best = Some((trial_total, trial));
+                }
+            }
+
+            let Some((_, best_selection)) = best else {
+                break;
+            };
+            selected = best_selection;
+        }
+    }
+
+    optimize_reserve_price_quantities(
+        &selected,
+        actual_capacity,
+        inventory,
+        committed_by_lead,
+        base_microcredits,
+        discount_ppb,
+    )
+}
+
 /// Equation (7), expressed for a zero-based lead-time index.
 ///
 /// free_capacity[0] is the capacity bucket for the first future production
@@ -864,7 +989,8 @@ mod tests {
         available_capacity, candidate_price_available_capacity,
         cumulative_willing_supply_by_due_offset, earliest_complete_days, expected_capacity,
         free_capacity, offer_price, optimize_reserve_price_quantities, reputation_ppm,
-        residual_daily_capacity, willing_capacity, willingness_factor_ppm,
+        residual_daily_capacity, select_winning_reserve_price_quantities, willing_capacity,
+        willingness_factor_ppm,
     };
 
     #[test]
@@ -988,6 +1114,36 @@ mod tests {
             optimize_reserve_price_quantities(&requests, 100, 0, &[0, 0], 100, 500_000_000,)
                 .unwrap(),
             vec![61, 20]
+        );
+    }
+
+    #[test]
+    fn winning_set_selection_excludes_low_reserve_rfq_when_it_reduces_total_quantity() {
+        let requests = [
+            ReservePriceRequest {
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                lead_time: 1,
+                max_unit_price: Some(70),
+            },
+            ReservePriceRequest {
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                lead_time: 1,
+                max_unit_price: Some(95),
+            },
+        ];
+        assert_eq!(
+            select_winning_reserve_price_quantities(
+                &requests,
+                100,
+                0,
+                &[0, 0],
+                100,
+                500_000_000,
+            )
+            .unwrap(),
+            vec![0, 90]
         );
     }
 
