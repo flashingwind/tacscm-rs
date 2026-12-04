@@ -140,6 +140,61 @@ Equations (12)–(14) were visually checked against page 10 of the PDF. In (12) 
 
 ### Offer processing — equations (15)–(24)
 
+The supplier's first-stage objective is to maximize expected revenue:
+
+\[
+\max\sum_{r\in R_c}q'_rP_{d,i_r}
+\tag{15}
+\]
+
+Here \(q'_r\leq q_r\) is the offered quantity for RFQ \(r\), and \(i_r\) is its production lead-time index. The overall problem is constrained by cumulative expected capacity:
+
+\[
+\forall k\in\{d+1,\ldots,E\},\quad
+\sum_{j=1}^{k-d}\left(C_{d,j}^{ex}-C_{d,j}^{cm}\right)\geq0
+\tag{16}
+\]
+
+Because price is a monotonically increasing function of committed capacity on a given day, the specification uses maximizing total offered quantity as a practical approximation:
+
+\[
+\max\sum_{r\in R_c}q'_r
+\tag{17}
+\]
+
+For each equal-reputation tier \(R_{rep}\), the supplier jointly maximizes:
+
+\[
+\max\sum_{r\in R_{rep}}q'_r
+\tag{18}
+\]
+
+subject to the request-quantity bound
+
+\[
+\forall r\in R_{rep},\quad q'_r\leq q_r
+\tag{19}
+\]
+
+and the reserve-price constraint
+
+\[
+\forall r\in R_{rep},\quad
+\rho_r\geq
+P_c^{base}\left(1-\delta\frac{C_{d,i_r}^{avl\prime}}{i_rC_d^{ac}}\right)
+\tag{20}
+\]
+
+For a reputation threshold \(rep\), the RFQ quantity used in the price projection is the sum of adjusted quantities due on that day from agents whose reputation is at least the threshold:
+
+\[
+C_{d,j}^{rfq}
+=\sum_{r\in R^*_{rep,d+j}}q'_r
+\tag{21}
+\]
+
+**Stage-order distinction:** although Equation (16) states the cumulative capacity constraint for the overall offer problem, Section 4.7.1 explicitly disregards capacity constraints while selecting winning RFQs and setting prices. That stage enforces the reserve-price constraint; capacity is applied in the subsequent partial-offer and earliest-complete stages (Sections 4.7.2–4.7.3).
+
 **Equation (22), visually checked against PDF page 13:**
 
 \[
