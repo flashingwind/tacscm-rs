@@ -156,3 +156,31 @@
 - `sdk/README.md` と `tournament/SUBMISSION.md`：08仕様はsupplier/componentごとに1日最大5 RFQで、zero-quantity probeも数える。一方、現在のPython SDK constructorはpositive 5件とprobe 1件を別枠で許すため、実装上のvalidation gapとして記録し、利用側は合計5件以下にするよう明記。コード変更は今回の文書依頼の範囲外。
 - これらの変更後、対象文書をGitHub APIから再取得し、2026 draft3のruntime profile指定、Day 0 RFQなしの誤記が残っていないことを確認した。`tournament/FORMAT.md` はlocal tournamentと公式08仕様を区別している。
 - 主要コミット：FORMAT `ab43e893ceee6c58fe8649f28f3d722ef13ac69c` / intro clarification `a29b2b1d2aeff2e178b13b13a2384973de1c1cef`、SUBMISSION `087f900d95ba968eccf985fcea2aa1092717b0d0`、agents README `3c1e280c061e7f4660d2ced4b9b97f7a6383ec95`、SDK README `afa1e498454b4858bf9928a128a66404ce72d8b5`。
+
+
+## 2026-12-04 追記：CMU-ISR-08-117 PDFのMarkdown転記
+
+### 作業内容
+- 依頼に基づき、Dropbox内の原典PDF `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`（file ID: `id:9Tc0HXbt9yQAAAAAACPZ4A`）を読み取り、`references/CMU-ISR-08-117.md` を作成した。
+- 対象は John Collins et al., *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008。Dropboxのテキスト抽出結果は54,118文字、22ページ相当。
+- 章・節見出し、目次、図表キャプション、リストをMarkdown化し、Table 1–7を整理した。本文の語句は要約・翻訳せず、段落の改行を読みやすく整えた。
+- 数式はPDFテキスト抽出時のレイアウト情報が失われるため、確認できたものを抽出文字列のコードブロックとして保持した。LaTeXへの全面変換や字形の確定は行っていない。図の画像は埋め込まず、キャプションを残した。
+- 原典PDFはDropbox内に残している。Markdownは参照用転記であり、視覚確認済みの正本ではない。
+
+### 出典リンク
+- 作者指示に従い、Academia.eduのリンクを参照先に使わない。
+- CMUの公式アーカイブURL `http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf` をREADME、rules文書、数式監査文書に記載した。Web閲覧ツールからの直接アクセスはできず、Dropbox内の原典PDFを転記元として使用した。
+
+### 変更ファイル
+- `references/CMU-ISR-08-117.md`：PDF本文のMarkdown転記を新規作成。
+- `README.md`：出典リンクをCMU公式アーカイブへ変更し、Markdown転記を追加。
+- `rules/RULES.md`、`rules/README.md`：出典リンクと転記への参照を追加。
+- `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`：出典リンクを変更し、全文転記への参照を追加。
+- この引き継ぎ：作業内容と検証範囲を記録。
+
+### 検証と未実施事項
+- Markdownの見出し、表、式ブロックの構造を確認した。表は7件。
+- PDFのページ画像を取得できていないため、数式の分数・添字・総和範囲、表の複雑な列配置、図の内容は視覚照合していない。疑義のある数式はLaTeXに推測変換せず、抽出テキストとして残した。
+- 文書変更のみのためRustテスト・Clippyは実行していない。
+- GitHubへ直接変更した。Dropbox内ローカル作業コピーおよび同期状態は確認できていない。
+- 今回は原典の転記であり、ゲーム規則の採用・変更に関する作者決定は追加していない。決定台帳も新設していない。
