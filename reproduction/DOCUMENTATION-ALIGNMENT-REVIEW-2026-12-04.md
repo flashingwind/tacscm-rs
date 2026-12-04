@@ -171,3 +171,15 @@ No Rust implementation review or runtime-conformance conclusion is part of this 
 - `surimi-scm/main`: `dc8987cb8dacc20b4f64dd2793d0fb8404fce726`.
 - Re-fetched the updated source index, source-bearing supplier-market audit and player API proposal. Both TAC SCM-08 research documents now point to the CMU archive; the old Academia URL is absent from those current files.
 - Re-fetched this review and the session handoff after updates. Both record the review scope and final PASS disposition.
+
+
+## 2026-12-05 additional source-boundary check
+
+The prior PASS covered the normative TAC SCM-08 rules/profile and the documents classified as local adapters or local tournament policy. A further pass inspected the wording of those local documents specifically for statements that accidentally asserted full conformance to the primary source.
+
+- `tournament/FORMAT.md`: removed the sentence claiming that “the simulated game itself follows CMU-ISR-08-117”. That claim was too strong: the repository's own current implementation status records unimplemented or unverified supplier pricing, joint reserve-price optimization, conflict-set allocation, and other runtime gaps. The paragraph now says that the local tournament runs the fixed `tac-scm-08` target profile, while the engine remains a partial reconstruction whose full conformance has not been established.
+- The remaining statements checked in `tournament/FORMAT.md` and `tournament/SUBMISSION.md` that concern root derivation, seat rotation, local scoring aggregation, container limits, socket policy, startup grace, and replay policy are local evaluation rules, not claims about CMU-ISR-08-117. The game facts they explicitly attribute to the 2008 source (six seats, 220 TAC days, 15-second TAC day, customer RFQs from day 0, and the five-RFQ supplier limit including zero-quantity probes) were consistent with the source material.
+- `rules/TIMING.md`, `runner/README.md`, `server/README.md`, and `sdk/PROTOCOL.md` were checked for the same boundary: they consistently identify process timing, failure policy, CBOR framing, schema, and transport as local adapter behavior, not original tournament rules. No new source mismatch was found in those statements.
+- `agents/README.md` and `agents/MODELS.md` explicitly identify the house agents/models as legacy former-2026-profile material, not historical TAC SCM agents or TAC SCM-08-trained models. They are not presented as descriptions of the 2008 source.
+
+This follow-up is additive; it does not repeat the already accepted equation, table, profile-parameter, and normative-rule checks. It narrows the prior PASS wording: the local tournament documentation is consistent after the correction above, but the Rust runtime remains non-conformant or unverified in the gaps listed earlier. No author decision or approval is inferred.
