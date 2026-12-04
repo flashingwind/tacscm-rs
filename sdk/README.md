@@ -66,7 +66,7 @@ Things worth knowing:
 - Each day's decision has a 15 s deadline (`rules/TIMING.md`); the SDK
   submits one final action per day.
 - Frames from the runner may be large late in a game; the SDK reads up to
-  32 MiB per frame and writes at most 2 MiB (the rules' bound on an action).
+  32 MiB per frame and writes at most 2 MiB (the local runner's action-frame limit; CMU-ISR-08-117 does not specify this byte limit).
 
 ## Changes from earlier SDK versions
 
