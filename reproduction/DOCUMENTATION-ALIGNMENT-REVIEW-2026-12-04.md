@@ -302,3 +302,12 @@ The code currently applies the strictest positive reserve among all RFQs at the 
 - Reopened the exact Section 4.3 transcription. `arithmetic::supplier_capacity` implements the daily mean-reverting transition with `C^nom=550`; existing arithmetic tests exercise the rational mapping.
 - The report does not specify the distribution of `random(-0.05,+0.05)` or fractional-to-integer capacity rounding. Runtime uses a uniform raw-u64 mapping and truncates the rational toward zero before applying the lower bound. These are local deterministic assumptions.
 - Table 7 specifies initial capacity as typically `C^nom ±35%` but does not define its distribution. Runtime samples inclusive integer values `357..=743`; this distribution and named RNG streams are local assumptions, not source-proven behavior.
+
+
+## 2026-12-05 latest verification checkpoint
+
+- Latest code commit: `396597d403027b585865996c3af0483e1b4e0fe9` (same-lead winning-set search restricted to dates with at least two reserve classes). Latest documentation HEAD at this note: `c0e37247622f410dc1c857582b2a39f9f64d9fc4`.
+- CI run #141 (`47407011416`) checks code commit `396597d403027b585865996c3af0483e1b4e0fe9`. Formatting, Python SDK tests and frozen-baseline generation have passed. Rust workspace tests remain in progress; Clippy has not started. Do not claim full CI success yet.
+- The winning-set local search is now explicitly scoped to competing reserve classes at the same reputation tier and due lead time. It tests excluding the lowest-reserve group only if at least two distinct reserve classes exist; cross-lead subset selection is not searched. This is an approximation, not a proof of global optimality.
+- Source policy remains: prefer prose/displayed equations over conflicting Table 1–4 values; do not use those table values as golden regression expectations. Eq. (23)'s q'_r notation and Eq. (23)/(24) conflict-set integration remain unresolved.
+- Equation (3) daily capacity transition is implemented; initial distribution, uniform draw interpretation and integer truncation remain local assumptions as documented in the formula audit.
