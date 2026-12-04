@@ -60,8 +60,8 @@ Do not describe this project as a complete reproduction until the agreed complet
 
 This section records the current state after TAC SCM-08 reconstruction changes. It does not rewrite the initial fork baseline above.
 
-- Current verified commit: `186d9105b477ba035906d4f5cc60eebf7f9cd602`.
-- GitHub Actions: [run #89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783), conclusion `success`.
+- Earlier verified commit: `186d9105b477ba035906d4f5cc60eebf7f9cd602` (CI #89).
+- Latest verified supplier-market code commit: `424ce7ee130db4167d7b9870a2d66fb01b400f5c` (CI #101, conclusion `success`).
 - `cargo fmt --all -- --check`: passed.
 - `python3 scripts/build-test-baselines`: passed.
 - `cargo test --workspace --locked`: passed; the job log reports 68 engine-core library tests, 1 plan-summary test, 15 game-runner library tests, and 16 runner integration tests (100 total, zero failures). The 16 integration tests include `mixed_frozen_python_baselines_complete_all_lifecycle_days` and `runner_messages_use_sdk_schema_v3_in_both_directions` is covered by the runner library tests.
@@ -78,12 +78,18 @@ This section records the current state after TAC SCM-08 reconstruction changes. 
 - The CBOR/stdio and optional TCP transports remain local adapters, not verified compatibility with the original Java AgentWare protocol.
 - The original CMU-ISR-08-117 PDF has not yet been obtained and visually checked; OCR-indexed equation transcriptions remain provisional where symbol layout matters.
 
-## Post-#89 supplier-market changes (not yet verified)
+## Post-#89 supplier-market changes
 
-The snapshot above remains the last fully verified commit. The following commits were added after it and are not included in the #89 test result:
+The changes below are now verified by CI #101 at code commit `424ce7ee130db4167d7b9870a2d66fb01b400f5c`:
 
-- Current code head: `424ce7ee130db4167d7b9870a2d66fb01b400f5c`.
-- CI #101: [run 47268207744](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744). At the time of this note, formatting and frozen Python baseline generation passed; workspace tests were in progress and Clippy was pending.
+- CI #101: [run 47268207744](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744), conclusion `success`.
+- `cargo fmt --all -- --check`: passed.
+- `python3 scripts/build-test-baselines`: passed.
+- `cargo test --workspace --locked`: passed (73 engine-core tests, 1 plan-summary test, 15 game-runner library tests, 16 runner integration tests; zero failures).
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+- The test log confirms both supplier-market runtime tests and the synthetic Eq. (24)/earliest-complete helper fixtures passed.
+
+The current branch has since advanced to `86476f73f04c6232fe9aceb02d4835239213337a`, which adds a regression assertion that an earliest-complete offer retains the same unit price as its corresponding on-date offer. CI #102 ([run 47278036085](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085)) is verifying that additional assertion. The passing #101 result does not cover this last assertion commit.
 - Added RFQ quantity-stage model (`q_r`, `q'_r`, capacity partial), Section 4.5 reputation-exposure calculation, and connected these to supplier offer generation.
 - Replaced per-RFQ independent Complete checks with a shared daily-capacity/reputation-tier scheduler; Complete offers carry the original on-date offer price.
 - These changes are partial conformance scaffolding. The runtime still assumes `q'_r=q_r` for price-eligible RFQs, uses historical approximate pricing, and uses sequential on-date allocation. Exact conflict-set detection and Eq. (24) partial allocation remain unintegrated.
