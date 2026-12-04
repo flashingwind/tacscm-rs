@@ -96,7 +96,7 @@ hold; otherwise it answers with an `ActionReceipt` carrying a
   `schema_version`, `game_id`, `message_id`, `sender_role`, `sender_id`,
   `recipient`, `game_day`, `phase`, `sender_sequence`, `payload_digest`,
   `payload`, and optionally `causation_id`, `final_submission`);
-- `schema_id` `tac-scm-message/2`, `schema_version` `[2,0,0]`, the game's
+- `schema_id` `tac-scm-message/3`, `schema_version` `[3,0,0]`, the game's
   id, `sender_role` `manufacturer`, `sender_id` the agent's own id,
   `recipient` `runner`, `phase` `action-window`;
 - `payload_digest` = SHA-256 of the canonical payload;
