@@ -172,7 +172,7 @@ The indexed 2008 Section 4.7.3 passage states that an earliest-complete offer us
 Source: 2008 CMU-ISR-08-117 Academia indexed text, Section 4.7.3; the PDF itself remains unavailable for visual verification.
 > **Snapshot note:** The sections above titled “initial audit snapshot”, “pre-integration snapshot”, and “historical runtime checkpoint” preserve findings from earlier code states. They are not descriptions of the current branch where explicitly superseded below.
 
-## Shared earliest-complete runtime scheduler checkpoint (CI #101 passed; current assertion CI #102 pending)
+## Shared earliest-complete runtime scheduler checkpoint (CI #102 passed)
 
 **Reservation caveat:** the helper contract says callers reserve existing orders and non-conflict partial offers before calling the shared scheduler. The current runtime instead passes `shadow`, which contains all on-date allocations, while its candidates are all capacity-partial RFQs rather than a source-derived conflict set. It is not yet established whether subtracting those candidate partial offers is correct; this is an explicit open conformance question, not a verified interpretation of Section 4.7.3.
 
@@ -181,5 +181,5 @@ Source: 2008 CMU-ISR-08-117 Academia indexed text, Section 4.7.3; the PDF itself
 - Complete offers now use the same unit price as their corresponding on-date offer, per Section 4.7.3. The old runtime recalculated a later-date historical price; that behavior has been removed.
 - Residual daily capacity is derived from suffix minima of cumulative budgets after subtracting all on-date allocations. Helper unit test verifies `[6,0,3,5]` residual buckets for a small cumulative-budget example.
 - Commits: `4a2ac91dca3861e571419a5f6827600b05bbf0ca`, `62db5251b0ea0a300dcdf3ca00164120e2c8b8c3`, `424ce7ee130db4167d7b9870a2d66fb01b400f5c`. CI #101 (`47268207744`) completed successfully: formatting, baseline generation, all workspace tests (73 + 1 + 15 + 16), and Clippy passed.
-- Follow-up test commit `86476f73f04c6232fe9aceb02d4835239213337a` adds an explicit assertion that the Complete offer's unit price equals its OnDate counterpart. CI #102 (`47278036085`) is running.
+- Follow-up test commit `86476f73f04c6232fe9aceb02d4835239213337a` adds an explicit assertion that the Complete offer's unit price equals its OnDate counterpart. CI #102 (`47278036085`) passed format, baseline generation, all workspace tests, and Clippy.
 - Remaining: exact conflict-set detection and Equation (24) partial allocation are still not wired into runtime; on-date allocation remains sequential. Reserve-price q'_r optimization is still not integrated, so eligible requests currently use q'_r=q_r. The shared Complete scheduler is a partial conformance improvement, not a full supplier-market implementation.
