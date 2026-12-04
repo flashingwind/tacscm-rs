@@ -117,19 +117,19 @@ C_{d,i}^{avl\prime}=C_{d,i}^{prior}+C_{d,i}^{post}
 [
 C_{d,i}^{prior}
 =i C_d^{ac}
--\\sum_{j=1}^{i}C_{d,j}^{rfq}
-+\\min\\left(0,I-\\sum_{j=1}^{i}C_{d,j}^{cm}\\right)
+-\sum_{j=1}^{i}C_{d,j}^{rfq}
++\min\left(0,I-\sum_{j=1}^{i}C_{d,j}^{cm}\right)
 ]
 
 [
 C_{d,i}^{post}
-=\\min_{k\\in\\{d+i+1,\\ldots,E\\}}
-\\left(
+=\min_{k\in\{d+i+1,\ldots,E\}}
+\left(
 0,
 (k-d-i)C_d^{ac}
--\\sum_{j=i+1}^{k-d}C_{d,j}^{rfq}
-+\\min\\left(0,I_{d,i}^{post}-\\sum_{j=i+1}^{k-d}C_{d,j}^{cm}\\right)
-\\right)
+-\sum_{j=i+1}^{k-d}C_{d,j}^{rfq}
++\min\left(0,I_{d,i}^{post}-\sum_{j=i+1}^{k-d}C_{d,j}^{cm}\right)
+\right)
 ]
 
 [
