@@ -39,16 +39,21 @@
 - `server/crates/engine-core/src/supplier_market_08.rs` contains isolated helpers for the Eq. (10) price expression, candidate Eq. (11)–(14) availability, Eq. (24) conflict allocation, and earliest-complete scheduling. The Eq. (11)–(14) candidate remains explicitly provisional; neither allocation helper is connected to `clear_supplier_rfqs`.
 - The conflict allocator reproduces the worked example's four partial quantities. Its largest-remainder tie fallback (earlier due date, then input order) is not stated by the indexed specification and must remain marked provisional.
 
-## Remaining evidence gate
+## Earlier screenshot-only evidence checkpoint (historical; superseded)
 
-- The user-provided image of PDF page 10 has verified the layout, terms, and summation bounds of Equations (12)–(14). Those equations are transcribed in `SUPPLIER-MARKET-08-FORMULAS.md` and `references/CMU-ISR-08-117.md`.
-- User-provided screenshots of PDF pages 11–14 now verify Equation (23), Equation (24), and Tables 1–4, including the intermediate columns and row ordering. Equation (23) is q'_r <= sum(j=1..i_r) C^fr_{d,j}: the superscript is fr (free capacity), not ac (actual capacity). Equation (24) and the table values are transcribed in SUPPLIER-MARKET-08-FORMULAS.md.
-- The source-backed intermediate values are now visually verified and suitable for golden fixtures. They have not yet been implemented as Rust regression tests.
-- The complete PDF binary, checksum, and pages other than the supplied screenshot have not been independently acquired in this environment. Do not wire `candidate_price_available_capacity` or `offer_price` into production `clear_supplier_rfqs` solely on the strength of the Equation (12)–(14) check; the rest of the pricing and allocation procedure still needs verification and tests.
+At this checkpoint, the available evidence consisted of user-provided screenshots:
 
-## Acquisition lead
+- The page 10 image verified the layout, terms, and summation bounds of Equations (12)–(14).
+- Screenshots of pages 11–14 verified Equation (23), Equation (24), and Tables 1–4, including intermediate columns and row ordering. Equation (23) uses cumulative free capacity (C^{fr}_{d,j}), not actual capacity (C^{ac}_{d,j}).
+- The source-backed intermediate values had not yet been implemented as Rust regression tests.
 
-CMU Libraries states that its technical-report collection includes more than 70,000 reports, that technical reports are searchable in the CMU library catalog by title with Material Type filtered to TECH-RPT, and that many are held offsite and requestable. This is a viable institutional retrieval route for CMU-ISR-08-117; availability of this specific item has not been confirmed.
+**Superseding verification:** the complete original PDF was subsequently attached, rendered and inspected across all 26 pages. Equations (1)–(27) and Tables 1–7 were visually checked against the original page images. The PDF SHA-256 is `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`; the official CMU report archive is the authority. The current Markdown transcription is maintained in the private `flashingwind/surimi-scm` repository at `original-specifications/tac-scm-08-source-transcription.md`. See the final verification section below.
+
+This closes the source-transcription evidence gate, not the implementation gate. Do not wire `candidate_price_available_capacity` or `offer_price` into production `clear_supplier_rfqs` until the runtime algorithm and the worked-example intermediate values have regression tests.
+
+## Acquisition lead (historical; superseded)
+
+At the time of the initial audit, availability of CMU-ISR-08-117 through the CMU library catalog had not been confirmed. This was only a retrieval lead; it is not the current source status. The official CMU report PDF has since been inspected as described above.
 
 - CMU technical report search guidance: https://guides.library.cmu.edu/infosys/reports
 - CMU library catalog: https://www.library.cmu.edu/find
