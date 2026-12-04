@@ -580,12 +580,10 @@ pub fn select_winning_reserve_price_quantities(
                         sum.checked_add(u64::from(trial_adjusted[index]))
                             .ok_or(SupplierMarket08Error::Overflow)
                     })?;
-                let improves_best = best.as_ref().is_none_or(
-                    |(best_total, best_lead_time, _)| {
-                        trial_total > *best_total
-                            || (trial_total == *best_total && lead_time > *best_lead_time)
-                    },
-                );
+                let improves_best = best.as_ref().is_none_or(|(best_total, best_lead_time, _)| {
+                    trial_total > *best_total
+                        || (trial_total == *best_total && lead_time > *best_lead_time)
+                });
                 if trial_total > current_total && improves_best {
                     best = Some((trial_total, lead_time, trial));
                 }
