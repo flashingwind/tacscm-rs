@@ -90,3 +90,11 @@
 
 - GitHubへの変更は確認済み。
 - Dropbox内ローカル作業コピーへの反映・Dropbox同期は未確認。
+
+
+### 追補：監査文書の履歴表現整理
+
+- `reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md` の初期監査スナップショットに、後続のruntime統合で修正済みの内容が「現在の実装」と読める記述が残っていたため、該当見出しを「初期監査時点」「統合前」「過去のruntime checkpoint」と明示し、現行との差を記述した。
+- 更新コミット: `2be5c9f2a71a37de61574724c9a6e2307e4d9283`。
+- 主要コミット: source test `86476f73f04c6232fe9aceb02d4835239213337a`、README `e962f77b2ff2bccd3ce948b214fa10c79c818797`、PROFILE `465ec7332ce3a1ba65da4a7c1d83af0ccf2bc770`、BASELINE `ca31201ea7cc92f16e0c62131fc16e17164b71a7`、reimplementation plan `4201b5195b6bbb1acb1c64e852af1cc17727b502`、audit checkpoint `bac0f4376326cbbff56dfdb8dcb5a103d9712fdf`、handoff `6d35fc62910f334bc08e1458011067e445c9f7cf`。
+- 追補時点のmain HEADは上記監査訂正コミット。後続のhandoff更新コミットはこの追補を記録する。
