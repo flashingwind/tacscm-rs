@@ -401,79 +401,60 @@ d,i = C prior d,i + C
 
 post d,i (11)
 
-where Cpriord,i is the availability prior to day d+ i
+where \(C_{d,i}^{prior}\) is the availability prior to day \(d+i\).
 
-Cpriord,i = i C ac d −
+**Equation (12) — prior availability**
 
-∑
+\[
+C_{d,i}^{prior}
+=
+iC_d^{ac}
+-
+\sum_{j=1}^{i} C_{d,j}^{rfq}
++
+\min\left(
+0,
+I-\sum_{j=1}^{i}C_{d,j}^{cm}
+\right)
+\]
 
-j=1
+and \(C_{d,i}^{post}\) is the negative of the capacity required on or before day \(d+i\) to meet commitments that are due on later days. Note that it is always the case that \(C_{d,i}^{post}\leq 0\).
 
-Crfqd,j +min
+**Equation (13) — post availability**
 
-
+\[
+\begin{aligned}
+C_{d,i}^{post}
+=
+\min_{k\in\{d+i+1,\ldots,E\}}
+\Bigg(
+0,,
+&(k-d-i)C_d^{ac}
+-
+\sum_{j=i+1}^{k-d}C_{d,j}^{rfq}\\
+&+
+\min\left(
+0,,
+I_{d,i}^{post}
+-
+\sum_{j=i+1}^{k-d}C_{d,j}^{cm}
+\right)
+\Bigg)
+\end{aligned}
+\]
 
-0, I −
+where \(I_{d,i}^{post}\) is the inventory remaining after computing \(C_{d,i}^{prior}\), which is available to apply to commitments with due dates past day \(d+i+1\).
 
-∑
+**Equation (14) — remaining inventory**
 
-j=1
-
-Ccmd,j
-
-
-
- (12)
-
-and Cpostd,i is the negative of the capacity required on or before day d+ i to meet commitments
-
-that are due on later days. Note that it is always the case that Cpostd,i ≤ 0.
-
-Cpostd,i = min k∈(d+i+1)...E
-
-
-
-0, (k − d− i)Cacd − k−d ∑
-
-j=i+1
-
-Crfqd,j +min
-
-
-
-0, Ipostd,i − k−d ∑
-
-j=i+1
-
-Ccmd,j
-
-
-
-
-
-
-
- (13)
-
-where Ipostd,i is the inventory remaining after computing C prior d,i , which is available to apply to
-
-commitments with due dates past day d+ i+ 1.
-
-Ipostd,i = max
-
-
-
-0, I −
-
-∑
-
-j=1
-
-Ccmd,j
-
-
-
- (14)
+\[
+I_{d,i}^{post}
+=
+\max\left(
+0,,
+I-\sum_{j=1}^{i}C_{d,j}^{cm}
+\right)
+\]
 
 In these formulas, Crfqd,j is the total offer quantity due to be shipped on day d+j+1 represented by the set of agent RFQs under consideration (for some value y, this is the set of RFQs from agents with reputation ≥ y).
 
