@@ -110,12 +110,13 @@ The full upstream change list remains authoritative for what this reconstruction
 
 ## TAC SCM-08 primary specification located
 
-A public copy of the primary specification was located during this audit:
+The initial discovery checkpoint for the primary specification used a hosted public copy:
 
-- Raghu Arunachalam, Alex Rogers, Norman Sadeh, Joakim Eriksson, Niclas Finne and Sverker Janson, **The Supply Chain Management Game for the 2008 Trading Agent Competition**, CMU-ISR-08-117, May 2008.
-- Public document page: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
-- The document identifies itself as the TAC SCM-08 specification and states that 2008 had no changes from 2006/2007 except corrections to a few formulas in Section 4.
-- This is a hosted public copy; the original institutional report metadata and the document's revision/date are visible on the page. The PDF itself should be archived with a checksum before it is treated as the project's immutable reference artifact.
+- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne and Sverker Janson, **The Supply Chain Management Game for the 2008 Trading Agent Competition**, CMU-ISR-08-117, May 2008.
+- Discovery-only mirror: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- The mirror identifies the document as the TAC SCM-08 specification and states that 2008 had no changes from 2006/2007 except corrections to a few formulas in Section 4. It is not the project's authority.
+
+**Superseding source verification (2026-12-04):** the original PDF from the official CMU report archive was rendered and inspected across all 26 PDF pages. Equations (1)–(27) and Tables 1–7 were visually checked against the original page images. Its SHA-256 is `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`. The official CMU PDF is the authority; the private Markdown transcription is the working text. See [SUPPLIER-MARKET-08-FORMULAS.md](SUPPLIER-MARKET-08-FORMULAS.md), [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md](SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md), and [BASELINE.md](BASELINE.md) for transcription verification details.
 
 ### Directly confirmed 2008 rules relevant to this codebase
 
