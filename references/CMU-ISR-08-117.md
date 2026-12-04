@@ -649,7 +649,7 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 
 | Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities|
 |---:|---:|---|---:|---:|---|---|
-| 16 | 300 | — | — | 200 | — | —|
+| 16 | 300 | — | 200 | 300 | — | —|
 | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500|
 | 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000|
 | 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000|
