@@ -140,6 +140,13 @@ Equations (12)–(14) were visually checked against page 10 of the PDF. In (12) 
 
 ### Offer processing — equations (15)–(24)
 
+**Equation (22), visually checked against PDF page 13:**
+
+\[
+\forall g\in\{d+1,\ldots,E\},\quad C_g^{avl}\geq0
+\tag{22}
+\]
+
 **Equation (23), visually checked against PDF page 14:**
 
 \[
