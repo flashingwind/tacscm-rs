@@ -382,6 +382,16 @@ pub fn optimize_reserve_price_quantities(
             let prior_inventory_shortfall = (i128::from(inventory) - committed_prior_i128).min(0);
 
             for prefix_index in lead_index..horizon {
+                // Between RFQ/commitment events, cumulative RFQ quantity and
+                // the inventory shortfall are constant while capacity grows.
+                // Such intermediate prefixes cannot tighten the bound.
+                if prefix_index > lead_index
+                    && max_prefix_requests[prefix_index]
+                        == max_prefix_requests[prefix_index - 1]
+                    && committed_by_lead[prefix_index] == 0
+                {
+                    continue;
+                }
                 let capacity_days = i128::try_from(prefix_index + 1)
                     .map_err(|_| SupplierMarket08Error::Overflow)?;
                 let mut availability_base = i128::from(actual_capacity)
