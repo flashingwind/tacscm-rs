@@ -20,6 +20,7 @@ pub enum SupplierMarket08Error {
     InvalidHorizon,
     InvalidPriceParameters,
     InvalidReputation,
+    InvalidQuantityStages,
     Overflow,
 }
 
@@ -248,6 +249,42 @@ pub fn available_capacity(
         .checked_add(minimum_suffix)
         .ok_or(SupplierMarket08Error::Overflow)?;
     i64::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)
+}
+
+
+/// The three distinct quantities in the supplier RFQ offer pipeline:
+/// original request (q_r), reserve-price-adjusted request (q'_r), and,
+/// when capacity conflict creates a partial offer, the on-date partial
+/// quantity (q_r^partial). This model is independent of the provisional
+/// Equations (11)-(14) pricing transcription.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SupplierRfqQuantityStages {
+    pub requested: u32,
+    pub reserve_adjusted: u32,
+    /// Set only when the RFQ receives a capacity-limited on-date partial offer.
+    pub capacity_partial: Option<u32>,
+}
+
+impl SupplierRfqQuantityStages {
+    /// Validate stage ordering and return the quantity for an earliest-complete
+    /// alternative. Such an alternative is eligible only when capacity, rather
+    /// than the reserve-price constraint alone, reduced the on-date offer.
+    pub fn earliest_complete_quantity(
+        self,
+    ) -> Result<Option<u32>, SupplierMarket08Error> {
+        if self.reserve_adjusted > self.requested
+            || self
+                .capacity_partial
+                .is_some_and(|quantity| quantity > self.reserve_adjusted)
+        {
+            return Err(SupplierMarket08Error::InvalidQuantityStages);
+        }
+
+        Ok(match self.capacity_partial {
+            Some(partial) if partial < self.reserve_adjusted => Some(self.reserve_adjusted),
+            _ => None,
+        })
+    }
 }
 
 /// A request in one TAC SCM-08 conflict set, after reserve-price filtering
@@ -504,9 +541,10 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        PartialOfferRequest, allocate_conflict_set, available_capacity,
-        candidate_price_available_capacity, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, reputation_ppm, willing_capacity, willingness_factor_ppm,
+        PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set,
+        available_capacity, candidate_price_available_capacity, earliest_complete_days,
+        expected_capacity, free_capacity, offer_price, reputation_ppm, willing_capacity,
+        willingness_factor_ppm,
     };
 
     #[test]
@@ -575,6 +613,64 @@ mod tests {
         assert_eq!(
             offer_price(base, discount, -100, 1, 200).unwrap(),
             125_000_000
+        );
+    }
+
+    #[test]
+    fn reserve_price_and_capacity_reductions_keep_separate_quantity_stages() {
+        // Indexed 2008 worked example: RFQ #8 is reduced by the reserve-price
+        // stage and then again by the capacity conflict. The earliest-complete
+        // alternative must restore only the reserve-adjusted quantity, q'=120.
+        let rfq_8 = SupplierRfqQuantityStages {
+            requested: 1_000,
+            reserve_adjusted: 120,
+            capacity_partial: Some(100),
+        };
+        assert_eq!(rfq_8.earliest_complete_quantity().unwrap(), Some(120));
+
+        // RFQ #7 is reduced to q'=520 by its reserve price alone. No
+        // capacity-limited partial means it is not eligible for earliest-complete.
+        let rfq_7 = SupplierRfqQuantityStages {
+            requested: 600,
+            reserve_adjusted: 520,
+            capacity_partial: None,
+        };
+        assert_eq!(rfq_7.earliest_complete_quantity().unwrap(), None);
+
+        // A capacity stage that leaves q' intact does not create an alternative.
+        let no_capacity_reduction = SupplierRfqQuantityStages {
+            requested: 600,
+            reserve_adjusted: 520,
+            capacity_partial: Some(520),
+        };
+        assert_eq!(
+            no_capacity_reduction
+                .earliest_complete_quantity()
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn quantity_stage_model_rejects_impossible_stage_ordering() {
+        let reserve_exceeds_request = SupplierRfqQuantityStages {
+            requested: 100,
+            reserve_adjusted: 101,
+            capacity_partial: None,
+        };
+        assert_eq!(
+            reserve_exceeds_request.earliest_complete_quantity(),
+            Err(super::SupplierMarket08Error::InvalidQuantityStages)
+        );
+
+        let partial_exceeds_reserve_adjusted = SupplierRfqQuantityStages {
+            requested: 100,
+            reserve_adjusted: 80,
+            capacity_partial: Some(81),
+        };
+        assert_eq!(
+            partial_exceeds_reserve_adjusted.earliest_complete_quantity(),
+            Err(super::SupplierMarket08Error::InvalidQuantityStages)
         );
     }
 
