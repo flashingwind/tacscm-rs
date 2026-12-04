@@ -22,10 +22,6 @@ Keywords: Autonomous Agent, Electronic Commerce, Trading Agent
 
 ## Contents
 
-1. [Background and motivation](#1-background-and-motivation) 2. [Game overview](#2-game-overview) 3. [Agents](#3-agents) - [Production](#31-production) - [Shipping](#32-shipping) - [Inventory storage costs](#33-inventory-storage-costs) - [The bank](#34-the-bank) 4. [Suppliers](#4-suppliers) - [Supplier model](#41-supplier-model) - [Requesting supplies](#42-requesting-supplies) - [Daily production](#43-daily-production) - [Determining available capacity](#44-determining-available-capacity) - [Agent reputation](#45-agent-reputation) - [Supplier pricing](#46-supplier-pricing) - [Offer processing](#47-offer-processing) - [Payment](#48-payment) 5. [Customers](#5-customers) - [Customer demand](#51-customer-demand) - [Customer bid processing](#52-customer-bid-processing) - [Fulfilling customer orders](#53-fulfilling-customer-orders) 6. [Products and components](#6-products-and-components) 7. [Game interaction](#7-game-interaction) - [Game initialization](#71-game-initialization) - [Periodic reports of market state](#72-periodic-reports-of-market-state) - [External Metrics and Game Logs](#73-external-metrics-and-game-logs) A. [Changes from the 2007 TAC-SCM game](#a-changes-from-the-2007-tac-scm-game)
-
-## Contents
-
 1. [Background and motivation](#1-background-and-motivation)
 2. [Game overview](#2-game-overview)
 3. [Agents](#3-agents)
@@ -145,9 +141,11 @@ Each agent has an account in the central bank, and starts the game with no money
 
 When the agent’s balance is negative, the agent is charged interest on a daily basis. The balance is updated daily as
 
-bd+1 = (1 + α
+**Equation (1) — extracted notation**
 
-E )bd + creditsd − debitsd (1)
+```text
+bd+1 = (1 + α/E)bd + creditsd − debitsd
+```
 
 Where bd is the balance for day d, α is the annual loan interest rate, and E is the length of the game in (simulated) days. A typical annual loan interest rate is α = 10%.
 
@@ -536,7 +534,8 @@ To produce offers, the supplier must perform three operations, in order, as outl
 **Table 1: Existing commitments**
 
 | Day | Willing capacity | Committed capacity | Available capacity|
-|---:|---:|---:|---:| | 16 | 2100 | 1900 | 300|
+|---:|---:|---:|---:|
+| 16 | 2100 | 1900 | 300|
 | 17 | 2099 | 500 | 1899|
 | 18 | 2098 | — | 3594|
 | 19 | 2097 | 2500 | 3594|
@@ -549,7 +548,8 @@ To produce offers, the supplier must perform three operations, in order, as outl
 **Table 2: Agent RFQs**
 
 | RFQ | Reputation | Quantity | Reserve price | Due day|
-|---:|---:|---:|---:|---:| | 1 | 1.0 | 1000 | 85 | 19|
+|---:|---:|---:|---:|---:|
+| 1 | 1.0 | 1000 | 85 | 19|
 | 2 | 0.9 | 900 | 70 | 21|
 | 3 | 0.7 | 1500 | 0 | 17|
 | 4 | 0.9 | 500 | 95 | 21|
@@ -638,7 +638,8 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 **Table 3: Final price setting**
 
 | Day | Prior availability | RFQs | Free capacity | Available capacity | Prices | Offered quantities|
-|---:|---:|---|---:|---:|---|---| | 16 | 300 | — | — | 200 | — | —|
+|---:|---:|---|---:|---:|---|---|
+| 16 | 300 | — | — | 200 | — | —|
 | 17 | 1900 | 8, 3 | -20 | -1020 | 90.0, 121.3 | 120, 1500|
 | 18 | 3600 | 6 | 100 | -1020 | 94.7 | 2000|
 | 19 | 3600 | 1 | -1400 | -1020 | 80.3 | 1000|
@@ -665,7 +666,8 @@ used for making offers, this can result in overcommitment even if computed price
 **Table 4: Allocation data**
 
 | Day | Willing capacity | RFQs | Committed capacity | Free capacity | Available capacity | Partial quantities|
-|---:|---:|---|---:|---:|---:|---| | 16 | 2100 | — | 1900 | 200 | 300 | —|
+|---:|---:|---|---:|---:|---:|---|
+| 16 | 2100 | — | 1900 | 200 | 300 | —|
 | 17 | 2099 | 8, 3 | 2120 | -21 | -1026 | 100, 958|
 | 18 | 2098 | 6 | 2000 | 98 | -1026 | 1660|
 | 19 | 2097 | 1 | 3500 | -1403 | -1026 | 876|
@@ -758,7 +760,8 @@ CPUs and motherboards are available in two different product families, Pintel an
 **Table 5: Bill of Materials**
 
 | SKU | Components | Cycles | Market segment|
-|---:|---|---:|---| | 1 | 100, 200, 300, 400 | 4 | Low range|
+|---:|---|---:|---|
+| 1 | 100, 200, 300, 400 | 4 | Low range|
 | 2 | 100, 200, 300, 401 | 5 | Low range|
 | 3 | 100, 200, 301, 400 | 5 | Mid range|
 | 4 | 100, 200, 301, 401 | 6 | Mid range|
@@ -838,7 +841,8 @@ In addition to information that can be gained from the supplier offers and custo
 **Table 7: Parameters used in the TAC SCM game**
 
 | Parameter | Symbol | Standard game setting|
-|---|---|---| | Length of game | E | 220 days|
+|---|---|---|
+| Length of game | E | 220 days|
 | Agent assembly cell capacity | — | 2000 cycles / day|
 | Nominal capacity of supplier assembly lines | C_nom | 550 components / day|
 | Start capacity of supplier assembly lines | C_ac,-1 | C_nom ± 35%|
