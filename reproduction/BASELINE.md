@@ -77,3 +77,13 @@ This section records the current state after TAC SCM-08 reconstruction changes. 
 - Passing tests do not establish complete TAC SCM-08 conformance. Exact supplier pricing and RFQ allocation are still incomplete; see `SUPPLIER-MARKET-08-REIMPLEMENTATION.md` and `SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`.
 - The CBOR/stdio and optional TCP transports remain local adapters, not verified compatibility with the original Java AgentWare protocol.
 - The original CMU-ISR-08-117 PDF has not yet been obtained and visually checked; OCR-indexed equation transcriptions remain provisional where symbol layout matters.
+
+## Post-#89 supplier-market changes (not yet verified)
+
+The snapshot above remains the last fully verified commit. The following commits were added after it and are not included in the #89 test result:
+
+- Current code head: `424ce7ee130db4167d7b9870a2d66fb01b400f5c`.
+- CI #101: [run 47268207744](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744). At the time of this note, formatting and frozen Python baseline generation passed; workspace tests were in progress and Clippy was pending.
+- Added RFQ quantity-stage model (`q_r`, `q'_r`, capacity partial), Section 4.5 reputation-exposure calculation, and connected these to supplier offer generation.
+- Replaced per-RFQ independent Complete checks with a shared daily-capacity/reputation-tier scheduler; Complete offers carry the original on-date offer price.
+- These changes are partial conformance scaffolding. The runtime still assumes `q'_r=q_r` for price-eligible RFQs, uses historical approximate pricing, and uses sequential on-date allocation. Exact conflict-set detection and Eq. (24) partial allocation remain unintegrated.
