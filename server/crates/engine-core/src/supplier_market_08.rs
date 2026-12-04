@@ -492,12 +492,13 @@ pub fn optimize_reserve_price_quantities(
  *
  * The source prose defines a winning subset: a low-reserve RFQ may be
  * excluded while a higher-reserve RFQ at the same tier and due date wins.
- * The prefix solver above assumes all RFQs in a tier/lead-time share the
- * strictest reserve. This wrapper tests excluding each lowest-reserve group
- * and keeps an exclusion only when it increases the tier's total adjusted
- * quantity. It is a deterministic local search, not an exhaustive proof of
- * the global optimum; the paper itself describes the objective as an
- * approximation to expected revenue.
+ * The prefix solver above assumes all selected RFQs in a tier/lead-time
+ * share the strictest reserve. This wrapper tests excluding the lowest-
+ * reserve group only where that lead time has at least two distinct reserve
+ * classes, and keeps an exclusion only when it increases the tier's total
+ * adjusted quantity. It is a deterministic same-lead local search, not an
+ * exhaustive proof of the global optimum; cross-lead subset combinations
+ * remain outside this approximation.
  */
 pub fn select_winning_reserve_price_quantities(
     requests: &[ReservePriceRequest],
@@ -568,6 +569,20 @@ pub fn select_winning_reserve_price_quantities(
                 let Some(minimum_reserve) = minimum_reserve else {
                     continue;
                 };
+                let mut reserve_levels = selected
+                    .iter()
+                    .filter(|request| {
+                        request.reputation_ppm == tier
+                            && request.lead_time == lead_time
+                            && request.quantity > 0
+                    })
+                    .map(|request| request.max_unit_price.filter(|price| *price > 0))
+                    .collect::<Vec<_>>();
+                reserve_levels.sort_unstable();
+                reserve_levels.dedup();
+                if reserve_levels.len() < 2 {
+                    continue;
+                }
                 let available = candidate_price_available_capacity(
                     actual_capacity,
                     inventory,
