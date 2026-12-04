@@ -655,3 +655,10 @@
 - Winning-set search is limited to competing reserve classes at the same reputation tier and due lead time; it is a deterministic greedy local search, not an exhaustive cross-lead optimizer.
 - Table 1–4 values remain source transcription only, not golden regression expectations. Equation (23) notation and Eq. (23)/(24) conflict-set integration remain unresolved. Complete candidate construction remains unverified.
 - Equation (3) daily transition is implemented; initial capacity distribution, uniform draw interpretation, and truncation remain local deterministic assumptions, not source-defined behavior.
+
+
+### Latest repository pointer after source-boundary comments (2026-12-05)
+
+- Latest `main` HEAD: `6760124f567085d724f757dac9129f83f20f5be6`.
+- Code commit `396597d403027b585865996c3af0483e1b4e0fe9` is covered by CI #141 (`47407011416`): format, Python SDK tests, and frozen baseline generation passed; workspace tests were still in progress and Clippy pending at the latest check.
+- Comment-only code commits `b6aeff44b16b58e05bcc4baa01b782055f56d8e8` and `6760124f567085d724f757dac9129f83f20f5be6` clarify that daily capacity draw/truncation and initial uniform sampling are local assumptions. CI #143 (`47407568645`) was queued for HEAD `6760124f567085d724f757dac9129f83f20f5be6`; fetch its result before claiming full verification.
