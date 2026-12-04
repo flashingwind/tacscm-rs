@@ -146,3 +146,13 @@
 - yomiyasu skill本文と技術文書向け参照は読んだが、`yomiyasu_check.py run/verify` は未実行。検査済みとは扱わない。
 - Dropboxローカルworking treeはこの環境で利用できず、local git statusとDropbox同期は未確認。
 - 新しい作者決定はなく、決定台帳は変更していない。
+
+
+### 追補：ルール外のローカル大会・SDK資料も08仕様との境界を明示
+
+- `tournament/FORMAT.md`：旧2026 profileを使う記述を `tac-scm-08` に変更。独自のroot生成・seat rotation・field・scoringは公式大会規則ではなくローカル評価方式であると明記。2026 profile時代のhouse-agent roster amendmentは履歴として保持し、08での性能根拠には使えないと注記。
+- `tournament/SUBMISSION.md`：公式TAC SCM-08の提出手順ではなくローカル評価環境の運用制約と明記。旧「Day 0に顧客RFQはない」を訂正し、08仕様どおりday 0にもRFQが発行されるとした。
+- `agents/README.md`：既存house agentsは旧2026 challenge向けに書かれ学習されたlegacy benchmarkであり、08向けに学習されたagentではないと明記。
+- `sdk/README.md` と `tournament/SUBMISSION.md`：08仕様はsupplier/componentごとに1日最大5 RFQで、zero-quantity probeも数える。一方、現在のPython SDK constructorはpositive 5件とprobe 1件を別枠で許すため、実装上のvalidation gapとして記録し、利用側は合計5件以下にするよう明記。コード変更は今回の文書依頼の範囲外。
+- これらの変更後、対象文書をGitHub APIから再取得し、2026 draft3のruntime profile指定、Day 0 RFQなしの誤記が残っていないことを確認した。`tournament/FORMAT.md` はlocal tournamentと公式08仕様を区別している。
+- 主要コミット：FORMAT `ab43e893ceee6c58fe8649f28f3d722ef13ac69c` / intro clarification `a29b2b1d2aeff2e178b13b13a2384973de1c1cef`、SUBMISSION `087f900d95ba968eccf985fcea2aa1092717b0d0`、agents README `3c1e280c061e7f4660d2ced4b9b97f7a6383ec95`、SDK README `afa1e498454b4858bf9928a128a66404ce72d8b5`。
