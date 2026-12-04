@@ -4385,7 +4385,7 @@ impl GameEngine {
                         .map_or(0, |index| index + 1),
                 );
             committed_by_lead.truncate(pricing_horizon);
-            let reserve_adjusted = supplier_market_08::optimize_reserve_price_quantities(
+            let reserve_adjusted = supplier_market_08::select_winning_reserve_price_quantities(
                 &pricing_requests,
                 self.supplier_lines[line_index].actual_capacity,
                 u64::from(self.supplier_lines[line_index].inventory),
