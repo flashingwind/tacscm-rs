@@ -38,3 +38,55 @@
 ## 完了状況
 
 コミットとプッシュは行っていない。リモートの最新状態とDropboxの同期状態は未確認。
+
+
+## 追加作業記録：サプライヤー市場スケジューラーのCI確認と回帰テスト
+
+### リポジトリ状態
+
+- GitHubリポジトリ: `flashingwind/tacscm-rs`、ブランチ `main`。
+- 作業開始時のGitHub HEAD: `4a9f157a559454dce07a9620ed9e5c6ae6dfd2fe`（AGENTS追加・README日本語化）。
+- この追記時点のコードHEAD: `86476f73f04c6232fe9aceb02d4835239213337a`。
+- GitHub APIでブランチHEAD・ファイルblob SHAを確認して直接編集した。Dropbox内ローカル作業ツリーと同期状態はこの環境から確認できていない。ローカルのclean状態・同期完了を主張しない。
+
+### 指示・資料の確認
+
+- リポジトリの最新 `AGENTS.md`、`README.md`、`SESSION-HANDOFF-2026-12-04.md`、`rules/PROFILE.md`、`rules/RULES.md`、supplier market実装・監査資料を確認。
+- 対象リポジトリには独立した作者決定台帳が存在しない。今回、新しい作者決定は発生していないため、決定台帳は新設せず、作者決定の追加も行っていない。
+
+### CI #101の確認
+
+- Workflow run: [#101](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744)、head `424ce7ee130db4167d7b9870a2d66fb01b400f5c`、結論 `success`。
+- format、Python frozen baseline生成、workspace tests、Clippyがすべて成功。
+- ログのテスト数：engine-core 73件、plan-summary 1件、game-runner library 15件、runner integration 16件。すべて失敗0。
+- supplier marketのComplete日付・既存コミット回帰テスト、Eq. (24) helper fixture、earliest-complete helper fixtureも成功。
+- これはGitHub Actions上の検証であり、2008年版サーバーとの完全同等性を示さない。
+
+### コード変更
+
+- `server/crates/engine-core/src/game.rs` の `supplier_market_partial_and_complete_offers_are_independent_alternatives` に、CompleteとOnDateの単価一致を確認する `assert_eq!(complete.unit_price, on_date.unit_price);` を追加。
+- コミット: `86476f73f04c6232fe9aceb02d4835239213337a`（Test earliest-complete offer retains posted price）。
+- CI #102: [run 47278036085](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085) はこの追記時点で実行中。成功を先取りして報告しない。
+
+### 文書更新
+
+- `README.md`：CI #101成功とCI #102検証中を反映。共有Completeスケジューラーの統合状態と未解決の容量予約問題を明記。
+- `rules/PROFILE.md`：Eq. (24) helperとComplete schedulerの統合状況を区別し、実行時の候補集合・容量予約の差を明記。
+- `reproduction/BASELINE.md`：#101で検証済みのコードコミットと#102対象コミットを分離。
+- `reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`：CI結果と容量予約の未解決点を更新。
+- `reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`：#101成功、単価一致アサーション、容量予約 caveatを追記。
+- この引き継ぎ：上記作業と検証範囲を追記。
+
+### 未解決・次の作業
+
+1. CI #102の結論とjob logsを確認する。失敗時はログに基づき修正する。
+2. Complete schedulerの入力が原典の「競合集合」と一致するよう、Section 4.7.2/4.7.3のconflict-set形成と部分割当の流れを復元する。現在は容量部分提示RFQ全体を候補にしており、厳密な競合集合検出は未実装。
+3. 現runtimeはComplete容量を作る際に全OnDate割当を `shadow` から差し引く。一方、helper docstringは既存注文と非競合partial offerを予約する契約。この差が正しいか、2008年の処理順序・競合集合と照合する。根拠が揃うまでコードを推測で変更しない。
+4. Eq. (24)の競合集合割当をruntimeへ接続する。既存helperのタイブレークは暫定fallbackであり、原典で確認された規則ではない。
+5. Section 4.7.1のtier-wise reserve-price optimizerを復元する。q'_r=q_rの暫定仮定を解消する。
+6. 2008年PDFは未取得・未視覚確認。式(11)〜(14)の字形・総和範囲を確認できる一次資料が必要。
+
+### 同期状態
+
+- GitHubへの変更は確認済み。
+- Dropbox内ローカル作業コピーへの反映・Dropbox同期は未確認。
