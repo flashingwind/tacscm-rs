@@ -4406,53 +4406,58 @@ impl GameEngine {
                 shadow[usize::try_from(request.due_day).unwrap()] += u64::from(quantity);
                 allocations.insert(request.id.clone(), quantity);
             }
+            let mut complete_candidates = Vec::new();
+            let mut complete_candidate_metadata = Vec::new();
+            for (agent, request, engine_rfq) in &requests {
+                if !eligible_ids.contains(engine_rfq) {
+                    continue;
+                }
+                let allocated = allocations.get(engine_rfq).copied().unwrap_or(0);
+                let stages = supplier_market_08::SupplierRfqQuantityStages {
+                    requested: request.quantity,
+                    // The joint reserve-price optimizer is not integrated
+                    // yet. For currently price-eligible RFQs, q'_r remains
+                    // the full request; rejected prices produce no
+                    // earliest-complete alternative.
+                    reserve_adjusted: request.quantity,
+                    capacity_partial: (allocated < request.quantity).then_some(allocated),
+                };
+                let Some(complete_quantity) = stages.earliest_complete_quantity()? else {
+                    continue;
+                };
+                complete_candidates.push(supplier_market_08::PartialOfferRequest {
+                    quantity: complete_quantity,
+                    reputation_ppm: self.reputation_ppm(line_index, agent),
+                    due_day: request.due_day,
+                });
+                complete_candidate_metadata.push((
+                    engine_rfq.clone(),
+                    complete_quantity,
+                    request_prices[engine_rfq],
+                ));
+            }
+
+            // The cumulative budgets already reserve existing commitments.
+            // Subtract all on-date allocations, then convert the remaining
+            // cumulative limits to shared daily buckets. Complete alternatives
+            // compete for these buckets together, by reputation tier.
+            let first_delivery_day = self.day + 2;
+            let daily_available_capacity = supplier_market_08::residual_daily_capacity(
+                &budgets,
+                &shadow,
+                usize::try_from(first_delivery_day).unwrap(),
+            )?;
+            let complete_days = supplier_market_08::earliest_complete_days(
+                &complete_candidates,
+                &daily_available_capacity,
+                first_delivery_day,
+            )?;
             let mut alternatives = BTreeMap::new();
+            for ((engine_rfq, complete_quantity, posted), due_day) in
+                complete_candidate_metadata.into_iter().zip(complete_days)
             {
-                let empty_shadow = [0_u64; DAYS as usize];
-                for (agent, request, engine_rfq) in &requests {
-                    if !eligible_ids.contains(engine_rfq) {
-                        continue;
-                    }
-                    let allocated = allocations.get(engine_rfq).copied().unwrap_or(0);
-                    let stages = supplier_market_08::SupplierRfqQuantityStages {
-                        requested: request.quantity,
-                        // The joint reserve-price optimizer is not integrated
-                        // yet. For currently price-eligible RFQs, q'_r remains
-                        // the full request; rejected prices produce no
-                        // earliest-complete alternative.
-                        reserve_adjusted: request.quantity,
-                        capacity_partial: (allocated < request.quantity).then_some(allocated),
-                    };
-                    let Some(complete_quantity) = stages.earliest_complete_quantity()? else {
-                        continue;
-                    };
-                    for due_day in request.due_day + 1..DAYS {
-                        let index = usize::try_from(due_day).unwrap();
-                        let posted = historical_supplier_price(
-                            base,
-                            supply[index],
-                            committed[index],
-                            batch_requested_quantity,
-                            self.reputation_ppm(line_index, agent),
-                        )?;
-                        if request
-                            .max_unit_price
-                            .is_some_and(|maximum| maximum != 0 && maximum < posted)
-                        {
-                            continue;
-                        }
-                        if maximum_cumulative_quantity(
-                            &empty_shadow,
-                            &budgets,
-                            due_day,
-                            u64::from(complete_quantity),
-                        ) == u64::from(complete_quantity)
-                        {
-                            alternatives
-                                .insert(engine_rfq.clone(), (due_day, posted, complete_quantity));
-                            break;
-                        }
-                    }
+                if let Some(due_day) = due_day {
+                    alternatives.insert(engine_rfq, (due_day, posted, complete_quantity));
                 }
             }
             for (agent, rfq, engine_rfq) in requests {
