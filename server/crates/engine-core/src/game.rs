@@ -6817,6 +6817,7 @@ mod tests {
         assert_eq!(complete.exposure, on_date.exposure);
         assert!(complete.due_day > on_date.due_day);
         assert_eq!(complete.group_id, on_date.group_id);
+        assert_eq!(complete.unit_price, on_date.unit_price);
     }
 
     #[test]
