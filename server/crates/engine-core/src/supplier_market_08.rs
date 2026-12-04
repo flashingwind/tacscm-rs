@@ -264,17 +264,16 @@ pub fn individually_feasible_quantity(
     if lead_time == 0 || lead_time > free_capacity.len() {
         return Err(SupplierMarket08Error::InvalidHorizon);
     }
-    let cumulative = free_capacity.iter().take(lead_time).try_fold(
-        0_i128,
-        |sum, capacity| {
+    let cumulative = free_capacity
+        .iter()
+        .take(lead_time)
+        .try_fold(0_i128, |sum, capacity| {
             sum.checked_add(i128::from(*capacity))
                 .ok_or(SupplierMarket08Error::Overflow)
-        },
-    )?;
+        })?;
     let feasible = cumulative.max(0);
-    let quantity = u128::from(requested_quantity).min(
-        u128::try_from(feasible).map_err(|_| SupplierMarket08Error::Overflow)?,
-    );
+    let quantity = u128::from(requested_quantity)
+        .min(u128::try_from(feasible).map_err(|_| SupplierMarket08Error::Overflow)?);
     u32::try_from(quantity).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
@@ -635,9 +634,9 @@ pub fn reputation_ppm(
 mod tests {
     use super::{
         PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set, available_capacity,
-        candidate_price_available_capacity, individually_feasible_quantity, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, reputation_ppm, residual_daily_capacity, willing_capacity,
-        willingness_factor_ppm,
+        candidate_price_available_capacity, earliest_complete_days, expected_capacity,
+        free_capacity, individually_feasible_quantity, offer_price, reputation_ppm,
+        residual_daily_capacity, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
@@ -690,12 +689,30 @@ mod tests {
     fn equation_twenty_three_caps_individually_impossible_requests() {
         // Future free-capacity buckets from Table 1 (j=1 starts on day 17).
         let future_free = [1_599, 2_098, -403, 2_096, 2_095, 784, 1_062, 2_030];
-        assert_eq!(individually_feasible_quantity(&future_free, 1, 120).unwrap(), 120);
-        assert_eq!(individually_feasible_quantity(&future_free, 1, 1_500).unwrap(), 1_500);
-        assert_eq!(individually_feasible_quantity(&future_free, 2, 2_000).unwrap(), 2_000);
-        assert_eq!(individually_feasible_quantity(&future_free, 3, 1_000).unwrap(), 1_000);
-        assert_eq!(individually_feasible_quantity(&future_free, 1, 2_000).unwrap(), 1_599);
-        assert_eq!(individually_feasible_quantity(&future_free, 3, 4_000).unwrap(), 3_294);
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 120).unwrap(),
+            120
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 1_500).unwrap(),
+            1_500
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 2, 2_000).unwrap(),
+            2_000
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 3, 1_000).unwrap(),
+            1_000
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 2_000).unwrap(),
+            1_599
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 3, 4_000).unwrap(),
+            3_294
+        );
         assert_eq!(
             individually_feasible_quantity(&future_free, 0, 10),
             Err(super::SupplierMarket08Error::InvalidHorizon)
