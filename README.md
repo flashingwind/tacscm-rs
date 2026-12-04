@@ -1,30 +1,25 @@
-# TAC SCM-08 reproduction
+# TAC SCM-08の再現
 
-This repository is dedicated to reproducing the 2008 Trading Agent Competition
-Supply Chain Management Game described in CMU-ISR-08-117 (May 2008).
+このリポジトリはCMU-ISR-08-117（2008年5月）に記載された、2008年版Trading Agent Competitionのサプライチェーン管理ゲーム（TAC SCM）の2008年版の再現を目的として、同ゲームの既存実装`rekrevs/tacscm-challenge` v1.1をもとに変更を加えたものです。
 
-There is one runtime profile: `tac-scm-08`. The former 2026 challenge profiles,
-rule switches, supplier posted-price path, weighted supplier allocator,
-pro-rata supplier settlement, and 2026 finance/storage calculations have been
-removed from the runtime engine. There is no 2026 compatibility mode.
+ルール切替、サプライヤーの提示価格経路、重み付きサプライヤー割当、按分によるサプライヤー精算、2026年の財務・保管計算は削除しました。
 
-This is an independent implementation, not the official TAC SCM server. The
-engine is still under reconstruction; a profile name or a passing build does
-not imply full conformance.
+このリポジトリは公式TAC SCMサーバーではなく再実装です。エンジンは再構築中であり、プロファイル名やビルド成功は完全な仕様適合を意味しません。
 
-## Repositories and source
+## セッション引き継ぎ
 
-- Target specification: John Collins et al., *The Supply Chain Management Game
-  for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008.
-- Public copy:
-  https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
-- Original codebase used as a starting point: `rekrevs/tacscm-challenge`
-  v1.1, commit `3362f983429fbe579be5a5a2b88a7bca9cc8a289`.
-- This repository: `flashingwind/tacscm-rs`.
+- [2026-12-04](SESSION-HANDOFF-2026-12-04.md)
 
-## Build and test
+## リポジトリと出典
 
-Requires Rust 1.96 or later.
+- 対象仕様: John Collinsほか, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, 2008年5月。
+- 公開版: <https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition>
+- 出発点として使用した元コード: `rekrevs/tacscm-challenge` v1.1、コミット `3362f983429fbe579be5a5a2b88a7bca9cc8a289`。
+- 本リポジトリ: `flashingwind/tacscm-rs`。
+
+## ビルドとテスト
+
+Rust 1.96以降が必要です。
 
 ```sh
 git clone https://github.com/flashingwind/tacscm-rs.git
@@ -35,84 +30,60 @@ cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-GitHub Actions runs formatting, workspace tests, and Clippy on changes under
-`server/`.
+GitHub Actionsは `server/` 以下の変更に対して、フォーマット、ワークスペーステスト、Clippyを実行します。
 
-## Runtime profile
+## 実行時プロファイル
 
-- Profile ID: `tac-scm-08`
-- Profile revision: 1
-- Game length: 220 days
-- Manufacturers: 6
-- Factory capacity: 2,000 cycles per day
-- Components: 10
-- Products: 16
-- Suppliers: 8
+- プロファイルID: `tac-scm-08`
+- プロファイル改訂: 1
+- ゲーム期間: 220日
+- 製造業者: 6
+- 工場容量: 1日あたり2,000サイクル
+- 部品: 10
+- 製品: 16
+- サプライヤー: 8
 
-The complete standard parameters and their evidence status are in
-[`rules/PROFILE.md`](rules/PROFILE.md). The rule source and transcription
-policy are in [`rules/RULES.md`](rules/RULES.md).
+標準パラメーターと根拠の状況は [`rules/PROFILE.md`](rules/PROFILE.md) にあります。ルールの出典と転記方針は [`rules/RULES.md`](rules/RULES.md) にあります。
 
-## Implementation status
+## 実装状況
 
-The runtime profile is fixed to TAC SCM-08. The engine still contains
-independent reconstructions that have not all been proven against the 2008
-specification. Supplier market work is in progress:
+実行時プロファイルはTAC SCM-08に固定されています。エンジンには2008年の仕様との一致をまだ確認できていない独自の再構成が残っています。サプライヤー市場の実装は進行中です。
 
-- TAC SCM-08 customer RFQ issue-day bidding, including day zero;
-- customer demand-trend recurrence has source-derived regression tests;
-  the quantity-scaled late-penalty calculation matches SICS 0.8.18 source
-  behavior, while 2008 MinneTAC-specific confirmation remains open; the
-  bootstrap trend maximum matches 1/0.95;
-- TAC SCM-08 limit of five supplier RFQs per agent/supplier/component/day,
-  counting zero-quantity probes;
-- integrated integer-arithmetic helpers for expected/willing capacity and
-  normalized reputation; exact free/available-capacity handling for the
-  multi-request on-date allocator remains incomplete;
-- supplier reputation state is now one supplier-agent account shared across
-  all component lines for that supplier; the shared-account regression test
-  passes in CI #89;
-- isolated candidate supplier pricing-availability and Equation (10) helpers
-  have arithmetic tests, but are not integrated; the Equations (11)-(14)
-  transcription remains provisional pending PDF glyph/summation verification;
-- legacy challenge supplier posted-price and weighted-allocation code removed;
-- isolated Eq. (24) conflict-set allocation has test fixtures but is not yet
-  integrated into the on-date market allocator; quantity stages and reputation
-  exposure are now wired into RFQ offers;
-- earliest-complete offers now use a shared daily-capacity/reputation-tier
-  scheduler and retain the corresponding on-date offer price (CI #101 pending);
-- exact tier-wise price optimization, positive reserve-price quantity
-  reduction, conflict-set detection/iteration, and exact on-date partial
-  allocation remain to be implemented and tested against the published tables;
-- runner semantic/bootstrap identities are now 08-specific; the CBOR/stdio
-  and optional TCP transports are local adapters, not the original Java
-  AgentWare communication interface.
+- TAC SCM-08における顧客RFQの発行日入札（0日目を含む）。
+- 顧客需要トレンドの再帰処理には、ソース由来の回帰テストがあります。数量スケーリングされた遅延ペナルティ計算はSICS 0.8.18のソース挙動と一致しますが、2008年版MinneTAC固有の確認は未了です。ブートストラップ時のトレンド最大値は1/0.95と一致します。
+- TAC SCM-08では、エージェント・サプライヤー・部品の組み合わせごとに、サプライヤーRFQは1日5件までです。数量0の問い合わせも数えます。
+- `expected/willing capacity` と正規化レピュテーションの整数演算ヘルパーを統合しました。複数リクエストが同日に有効となる割当処理では、空き容量と利用可能容量の厳密な扱いが未完了です。
+- サプライヤーのレピュテーション状態はそのサプライヤーに対する1つのサプライヤー・エージェント口座に統合され、すべての部品ラインで共有されます。この共有口座の回帰テストはCI #89で成功しました。
+- サプライヤーの価格決定における供給可能性と式(10)の候補ヘルパーには算術テストがありますが、実装には組み込まれていません。式(11)〜(14)の転記はPDFの字形と総和記号の確認が終わるまで暫定です。
+- 旧チャレンジ由来のサプライヤー提示価格処理と重み付き割当コードを削除しました。
+- 式(24)の競合集合割当にテスト用データがありますが、同日市場の割当処理にはまだ組み込まれていません。数量段階とレピュテーションの反映はRFQオファーに接続済みです。
+- 最早完了オファーは日次容量とレピュテーション階層を共有するスケジューラーを使い、対応する同日オファー価格を保持します（CI #101は確認中）。
+- 階層ごとの厳密な価格最適化、予約価格が正の場合の数量削減、競合集合の検出・反復、同日部分割当の厳密な処理は公開済みの表との照合を含めて未実装・未検証です。
+- runnerのセマンティックIDとブートストラップIDは08専用です。CBOR/stdioと任意のTCPトランスポートはローカルアダプターであり、元のJava AgentWare通信インターフェースではありません。
 
-See [the reset record](reproduction/ENGINE-RESET-TAC-SCM-08.md),
-[the compatibility audit](reproduction/TAC-SCM-08-GAP-AUDIT.md), and
-[the supplier-market implementation plan](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md).
+[エンジンリセット記録](reproduction/ENGINE-RESET-TAC-SCM-08.md)、[互換性監査](reproduction/TAC-SCM-08-GAP-AUDIT.md)、[サプライヤー市場の実装計画](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md)も参照してください。
 
-## License
+## ライセンス
 
-MIT. Preserve the upstream license and copyright notices.
+MIT。上流のライセンス表示と著作権表示を保持してください。
 
-## Latest CI verification
+## 最新のCI検証
 
-GitHub Actions run [#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783) passed on 2026-12-04 for commit `186d9105b477ba035906d4f5cc60eebf7f9cd602`.
+GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783)は2026年12月4日にコミット `186d9105b477ba035906d4f5cc60eebf7f9cd602` で成功しました。
 
-- `cargo fmt --all -- --check`: passed.
-- `python3 scripts/build-test-baselines`: passed.
-- `cargo test --workspace --locked`: passed (100 Rust unit/integration tests; includes the 6-agent, 220-day lifecycle test and runner schema-v3 regression).
-- `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+- `cargo fmt --all -- --check`: 成功。
+- `python3 scripts/build-test-baselines`: 成功。
+- `cargo test --workspace --locked`: 成功（Rustのユニットテスト・統合テスト100件。6エージェント・220日間のライフサイクルテストとrunnerのschema-v3回帰テストを含む）。
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: 成功。
 
-This verifies the current reconstruction's internal build/test checks; it does not establish full behavioral equivalence with the 2008 MinneTAC server or compatibility with the original AgentWare wire protocol.
+これらは現在の再構成に対する内部ビルド・テストの検証です。2008年版MinneTACサーバーとの完全な動作同等性や、元のAgentWareワイヤープロトコルとの互換性を示すものではありません。
 
-## Current unverified supplier-market changes
+## 未検証のサプライヤー市場変更
 
-The last fully verified commit remains `186d9105b477ba035906d4f5cc60eebf7f9cd602` (CI #89). Subsequent supplier-market changes are committed on `main` but not yet fully verified:
+完全に検証済みの最新コミットは引き続き `186d9105b477ba035906d4f5cc60eebf7f9cd602`（CI #89）です。その後のサプライヤー市場の変更は `main` にコミット済みですが、全体の検証は完了していません。
 
-- Current head under test: `424ce7ee130db4167d7b9870a2d66fb01b400f5c`.
-- CI #101: [run 47268207744](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744); format and Python baseline generation passed; workspace tests were running and Clippy pending at the last check.
-- Quantity-stage model and Section 4.5 reputation-exposure helper are connected to `clear_supplier_rfqs`.
-- Complete alternatives use a shared residual-capacity scheduler, reputation tiers, and the corresponding on-date price.
-- The runtime still uses the historical price approximation, assumes q'_r=q_r for price-eligible RFQs, and retains sequential on-date allocation. Exact conflict-set allocation is not integrated.
+- 検証中のHEAD: `424ce7ee130db4167d7b9870a2d66fb01b400f5c`。
+- CI #101: [実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744)。前回確認時点では、フォーマットとPythonによるベースライン生成が成功し、ワークスペーステストは実行中、Clippyは未完了でした。
+- 数量段階モデルとSection 4.5の `reputation-exposure` ヘルパーは `clear_supplier_rfqs` に接続済みです。
+- `complete alternatives` は、残余容量を共有するスケジューラー、レピュテーション階層、対応する同日価格を使います。
+- 実行時処理には従来の価格近似が残り、価格適格RFQでは `q'_r=q_r` と仮定し、同日割当は逐次処理です。競合集合の厳密な割当は未統合です。
