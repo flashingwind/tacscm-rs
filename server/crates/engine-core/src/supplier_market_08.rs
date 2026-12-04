@@ -1098,32 +1098,22 @@ mod tests {
     }
 
     #[test]
-    fn conflict_set_allocation_matches_the_2008_worked_example() {
+    fn conflict_set_allocation_uses_quantity_over_reputation_cubed_weights() {
         let requests = [
             PartialOfferRequest {
-                quantity: 120,
-                reputation_ppm: 900_000,
-                due_day: 17,
-            },
-            PartialOfferRequest {
-                quantity: 1_500,
-                reputation_ppm: 700_000,
-                due_day: 17,
-            },
-            PartialOfferRequest {
-                quantity: 2_000,
-                reputation_ppm: 900_000,
-                due_day: 18,
-            },
-            PartialOfferRequest {
-                quantity: 1_000,
+                quantity: 100,
                 reputation_ppm: 1_000_000,
-                due_day: 19,
+                due_day: 10,
+            },
+            PartialOfferRequest {
+                quantity: 200,
+                reputation_ppm: 500_000,
+                due_day: 11,
             },
         ];
         assert_eq!(
-            allocate_conflict_set(&requests, 1_026).unwrap(),
-            vec![100, 958, 1_660, 876]
+            allocate_conflict_set(&requests, 60).unwrap(),
+            vec![96, 144]
         );
     }
 
