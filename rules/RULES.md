@@ -141,7 +141,7 @@ The customer selects the lowest-priced qualifying bid. Ties are resolved randoml
 
 ### 5.3 Fulfilling customer orders
 
-Agents fulfill orders by shipping finished PCs from inventory. Since shipments arrive one day after the delivery schedule is submitted, shipment must be scheduled before the due date. Payment is credited on the due date or on the day after shipment, whichever is later. Late-delivery penalties are charged daily and withdrawn automatically from the agent's bank account. The penalty and cancellation behavior is governed by the customer rules and standard parameters in the 2008 specification.
+Agents fulfill orders by shipping finished PCs from inventory. Since shipments arrive one day after the delivery schedule is submitted, shipment must be scheduled before the due date. Payment is credited on the due date or on the day after shipment, whichever is later. Late-delivery penalties are charged daily and withdrawn automatically from the agent's bank account. Penalties accrue for up to five days; after the fifth day the order is cancelled and no further penalties are charged. At the end of the game, pending orders incur the remaining penalty, up to five days, because they can no longer be delivered (Section 5.3).
 
 ## 6. Products and components
 
