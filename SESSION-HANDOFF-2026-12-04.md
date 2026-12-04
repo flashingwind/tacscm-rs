@@ -403,3 +403,37 @@
 - 原典転記への直接リンクは非公開リポジトリを指す。非公開リポジトリ自体やその内容は変更していない。
 - Dropbox内ローカル作業コピーの同期状態は確認できていない。GitHubの `main` への変更のみを確認した。
 - Rustコードは変更していない。Rustテスト、Clippy、文書lintは未実行。
+
+## 2026-12-04 追記：TAC SCM-08全ドキュメント原典整合性レビュー
+
+### 対象と判断方針
+
+- 対象リポジトリ：`flashingwind/tacscm-rs`、`main`。
+- レビュー開始時のGitHub HEAD：`6598f145458944a31b8eeeed5929c8ef1ecc251d`。
+- 原典：John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne and Sverker Janson, CMU-ISR-08-117, May 2008。公式CMU PDFのSHA-256は `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`。
+- GitHubの再帰的ツリー225エントリーから文書形式ファイル71件を抽出。TAC SCMと無関係な `.agents/skills/yomiyasu/` の35件を除外し、TAC SCMプロジェクトの36文書・テキストマニフェストを対象にした。
+- リポジトリ文書や助手の要約から作者の確認・承認・確定決定を推定しない。作者の確定決定として扱うのは、作者本人の明示発言・指示を直接確認できる場合に限る。このレビューでは文書記載を作者決定として扱っていない。
+
+### 原典との不整合・誤解を招く記述の修正
+
+- `rules/RULES.md`：Section 4.7.1では容量制約を無視して価格設定する点を修正。Section 4.7.2の式(23)個別free-capacity上限を追加。
+- `rules/RULES.md`：Section 4.2のRFQ条件（reserve price 0、zero-quantity probe、due-date範囲、reserve-price quantity reduction、partial/earliest-complete offerの条件）を補完。
+- `rules/RULES.md`：Section 5.3の5日間のペナルティ、5日後の注文取消し、ゲーム終了時の残余ペナルティを補完。
+- `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`：欠落していた式(15)〜(21)を追加し、式(16)の全体制約とSection 4.7.1で容量を無視する段階順を明記。
+- 同ファイル：現runtimeでearliest-complete共有schedulerが統合済みであること、Eq. (24) helperは未統合であること、reputation exposureは接続済みだが `q'_r=q_r` の暫定仮定が残ることをコードと照合して修正。
+- `sdk/PROTOCOL.md`、`sdk/README.md`：2 MiB制限を原典の規則と誤記していた箇所をlocal runnerの制限に訂正。
+- `reproduction/TAC-SCM-08-GAP-AUDIT.md`：原典著者一覧を訂正し、第三者ミラーは発見時の参照にすぎず、公式CMU PDFが権威資料であることを明記。
+- `reproduction/SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`：古いスクリーンショットのみの確認状況を履歴として明示し、後続の全26ページPDF確認で上書きされたことを記録。
+- `README.md`：適合状況を「どの仕様にも適合していない」から「一部規則は実装済み、完全適合は未確認」へ正確化。原典整合性レビューへのリンクを追加。
+- `reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`：価格設定段階では容量制約を無視することを明記。
+- `AGENTS.md`：文書記載から作者の確認・承認・確定決定を推定しない方針を明記。
+
+### レビュー記録・検証
+
+- 新規作成：`reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md`。対象36ファイルの一覧、分類、修正内容、非適用文書、未解決の実装ギャップを記録。
+- READMEからレビュー記録へのリンクを追加。
+- 規範文書の標準値、BOM・コンポーネントカタログ、顧客需要式、supplier marketの段階順を原典と照合。local runner、SDK、tournament、旧2026 house agentsの文書は、原典ルールではなくローカル実装・評価資料として分類。
+- Rustコード・テスト・CI設定・原典転記は変更していない。文書のみの変更のためRustテスト、Clippy、文書lintは未実行。
+- Dropbox内作業コピーのHEADは `54f2b65ee44af549f5211638d04e737878f9a1a1`。比較時点のGitHub `main` はそこから17コミット先行し、旧サブモジュール状態も残っていたため、古い作業コピーを上書きせずGitHub `main` を直接更新した。Dropbox同期は未確認。
+- この追記直前のGitHub `main` HEAD：`835ad95206c4522240a6d74543f6537d26f52329`。この引き継ぎ追記後の最終HEADはGitHubから再取得して確認する。
+- 現runtimeのsupplier pricing、tier-wise reserve-price optimization、conflict-set partial allocationは未完成。共有earliest-complete schedulerは統合済みだが、候補集合と残余容量計算の原典照合は未完了。文書整合性レビューをruntime適合の証明として扱わない。
