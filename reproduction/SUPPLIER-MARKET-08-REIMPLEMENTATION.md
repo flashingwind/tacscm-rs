@@ -38,7 +38,7 @@ Section 4.4 distinguishes:
 - free capacity: willing capacity less outstanding commitments;
 - available capacity for an RFQ due date: current inventory plus cumulative free capacity, adjusted for future commitments.
 
-These arrays are horizon-wide and cumulative. The current `clear_supplier_rfqs` already contains an expected-capacity recurrence, a willing-capacity reduction after day 20, and cumulative budgets. The key task is to prove whether its indexing, inventory and commitment treatment match equations (6)–(7), not to replace these recurrences by assumption. A per-request independent capacity check is insufficient because accepting one RFQ changes the capacity available to all other due dates.
+These arrays are horizon-wide and cumulative. `clear_supplier_rfqs` contains the expected-capacity recurrence, willingness reduction and cumulative budgets. The due-day offset mapping has been corrected: shipment due at offset 2 uses production lead-time index 1, and a regression test covers that mapping. The complete inventory/commitment/suffix-minimum treatment in Equations (6)–(7) is still not verified. A per-request independent capacity check is insufficient because accepting one RFQ changes the capacity available to all other due dates.
 
 ### C. Reputation
 
@@ -94,14 +94,14 @@ Initial source inspection points to these areas:
 
 | Current source | Current responsibility | Planned treatment |
 |---|---|---|
-| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Verify actual-capacity recurrence and initialization against 4.3; rework shipment priority and terminal behavior against 4.8 |
+| `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Due-day priority is applied to final-day partial shipments, with acceptance ordinal as the same-day tie-break. Verify actual-capacity initialization/RNG and clarify the source's unspecified down-payment refund treatment |
 | `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Replace the current pricing/allocation path with 4.4–4.7 stages |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
 | `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers; supplier-price approximation | Keep evidence-backed 2008 helpers; replace the pricing approximation with equations (10)–(14) |
 | `rules/PROFILE.md` | Fixed TAC SCM-08 standard parameters | Keep one fixed profile and verify each parameter against Table 7 |
 
-The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Continue implementing the 2008 supplier market directly in the dedicated subsystem and keep unverified approximations explicitly identified.
+The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. The production-to-due-date offset correction and final-day due-date priority are implemented with regression tests; these changes do not close the pricing, reserve-price optimization, or conflict-set allocation gaps. Continue implementing the 2008 supplier market directly in the dedicated subsystem and keep unverified approximations explicitly identified.
 
 ## Test strategy
 
@@ -188,3 +188,12 @@ against the 2008 rules or server source before treating it as normative.
 - The TAC SCM-08 source is the May 2008 report CMU-ISR-08-117. Similar CiteseerX reports CMU-ISRI-04-139 (2005) and CMU-ISRI-05-132 (2006) are not substitutes; their worked examples and formulas differ. See `SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`.
 
 Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md](SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md).
+
+
+## Runtime correction checkpoint (2026-12-05)
+
+- `cumulative_willing_supply_by_due_offset` maps a shipment due at offset 2 to expected/willing production lead-time index 1. `clear_supplier_rfqs` now uses this helper instead of indexing willingness by the shipment offset itself. A unit regression test covers a non-nominal capacity sequence.
+- Final-day partial shipments now sort outstanding orders by `(due_day, acceptance_ordinal)`. A regression test verifies that an earlier-due order wins over a later-due order even when its acceptance ordinal is later, and that acceptance ordinal remains the deterministic tie-break for equal due dates.
+- The current GitHub connector did not return a workflow run or status check for the commits in this correction sequence. The tests have been added/updated but are not reported as CI-passing.
+- Remaining supplier-market gaps are unchanged: Equations (10)–(14), tier-wise optimization (18)–(21), production-path individual cap/conflict allocation (23)–(24), and exact conflict-set/Complete candidate construction.
+- Source boundary recorded: Section 4.2's minimum two-day RFQ eligibility conflicts literally with Table 2's day-17 RFQs when d=16. The implementation continues to follow the explicit Section 4.2 sentence; the worked-example labels are not silently reinterpreted.
