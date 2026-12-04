@@ -226,13 +226,12 @@ This pass continued from the existing review and did not repeat the already acce
 No Rust implementation, SDK validation logic, tests, CI workflow, or source transcription was changed. Tests and documentation lint were not run.
 
 
-## 2026-12-05 SDK RFQ validation implementation correction
+## 2026-12-05 SDK RFQ work sequencing correction
 
-The author explicitly authorized correcting implementation after the documentation review identified the mismatch. This supersedes the earlier follow-up note that the RFQ validation gap was intentionally left for later.
+The intended order is documentation alignment → regression-test correction → implementation correction. The earlier implementation change was premature relative to that sequence and has been reverted. This section supersedes the immediately preceding implementation-correction note.
 
-- `sdk/tac_scm_sdk/contracts.py`: changed `DayActionSet.__post_init__` to count every RFQ, including quantity-zero price probes, against a maximum of five per `(supplier_id, component_id)` pair. The former separate allowance (five positive-quantity RFQs plus one probe) is removed.
-- `sdk/tests/test_sdk.py`: added/updated regression coverage for five total mixed RFQs, five probes, rejection of six mixed RFQs, and rejection of six probes. Also corrected the stale SDK test assertions and test names from `tac-scm-message/2` to the current `tac-scm-message/3` so the test suite describes the current contract.
-- `sdk/README.md` and `tournament/SUBMISSION.md`: removed the now-obsolete statement that the SDK still has the RFQ validation gap; both now say the constructor enforces the source limit.
-- `.github/workflows/rust.yml`: added `sdk/**` to the workflow path filters and added a Python SDK unittest step, so SDK changes trigger the regression tests as well as the Rust checks.
-- Source basis: CMU-ISR-08-117 Section 4.2, as transcribed in `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md`. No game-rule interpretation was changed; the implementation now enforces the already documented five-RFQ limit.
-- The changes were committed and re-fetched from GitHub. The Python tests and CI workflow have not yet been executed for this commit; do not report them as passing. No Rust engine behavior was changed.
+- Documentation phase: retained the source-aligned rule statement from CMU-ISR-08-117 Section 4.2: at most five RFQs per supplier for each product offered, ten per supplier/day overall; quantity-zero price probes count toward the five. sdk/README.md and tournament/SUBMISSION.md again explicitly describe the SDK's current validation gap rather than claiming it is already fixed.
+- Test phase: retained the sdk/tests/test_sdk.py corrections for the current tac-scm-message/3 schema and the Section 4.2 boundary cases (five total including probes accepted; six rejected). These tests express the required behavior and are expected to fail against the not-yet-corrected SDK implementation.
+- Implementation phase: sdk/tac_scm_sdk/contracts.py has been restored to the pre-fix validation behavior (five positive-quantity RFQs plus one zero-quantity probe can still pass). No implementation fix is currently present.
+- .github/workflows/rust.yml still includes SDK changes in its path filters and runs the Python SDK unittest step.
+- The implementation change will be made only after the documentation and regression tests are settled. Do not describe the SDK as currently enforcing the Section 4.2 cap. No Rust engine behavior was changed.
