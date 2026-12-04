@@ -585,3 +585,13 @@
 - Exact conflict-set membership, Complete candidate set, residual capacity construction and Table 1–4 end-to-end fixture.
 - Actual-capacity random draw mapping/initialization and rounding semantics.
 - 2008-specific terminal down-payment treatment for unshipped remainder is unspecified by the report; do not claim the local no-refund behavior is source-proven.
+
+
+## 2026-12-05 follow-up after runtime checkpoint
+
+- Before this handoff update, GitHub `main` HEAD was `d31afb139a247fe99bea455526a8fd9cf32cb9dc`.
+- `README.md` and `reproduction/SUPPLIER-MARKET-08-FORMULAS.md` were further clarified: runtime uses cumulative supply/commitment budgets and a per-request minimum across later cumulative budgets, while the exact same-day conflict-set allocation remains unimplemented. The first future production day is now mapped to due-day offset 2.
+- The formula audit now records three internal source-report inconsistencies: Section 4.2/Table 2/Equation (10) due-date index; Equation (7)/Table 1 initial availability; Equation (23)/Table 4 individual free-capacity bound. The source transcription is unchanged; no interpretation was silently chosen.
+- Re-fetched code confirms `clear_supplier_rfqs` calls `cumulative_willing_supply_by_due_offset`, the helper and its regression test exist, and final-day partial settlement sorts by `(due_day, ordinal)`. The final-day test gives the earlier-due order the later acceptance ordinal to verify due-date priority.
+- The latest HEAD `d31afb139a247fe99bea455526a8fd9cf32cb9dc` still has no workflow run and no commit status returned by GitHub Actions queries. No test, format or Clippy success is claimed.
+- Current unresolved implementation work: integrate Equations (10)–(14), solve tier-wise reserve-price optimization (18)–(21), resolve and integrate the Eq. (23)/(24) conflict allocation, and verify Complete scheduling/settlement. The source-report contradictions must be resolved before using Tables 1–4 as a literal end-to-end golden fixture.
