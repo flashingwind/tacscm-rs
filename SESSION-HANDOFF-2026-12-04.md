@@ -555,7 +555,7 @@
 ### Source reviewed
 
 - Private canonical transcription: `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md`, current blob `f8663d1e85922a1162ed59ab443c5884755c7722`.
-- Relevant sections: 4.2, 4.3, 4.4, 4.6, 4.7.1–4.7.3 and 4.8. The source says due dates earlier than two days ahead are not considered, while Table 2 lists due day 17 for RFQs 3 and 8 when d=16. This is a literal prose/example mismatch in the report. Runtime eligibility remains based on the explicit Section 4.2 sentence; do not reinterpret the table dates without further source evidence.
+- Relevant sections: 4.2, 4.3, 4.4, 4.6, 4.7.1–4.7.3 and 4.8. Source indexing mismatches: Section 4.2 says due dates earlier than two days ahead are not considered, while Table 2 lists due day 17 for RFQs 3 and 8 when d=16. Under the displayed due-date definition, this gives i=0 in Equation (10), whose denominator is i*C_d^ac. Table 1 also labels its first row d+i=16 with C^fr=200 and C^avl=300 despite I=100; Equation (7) at i=0 gives I when the later suffix is non-negative. These are literal source-report inconsistencies. Runtime follows the explicit Section 4.2 sentence and displayed equation definition; do not silently reinterpret table labels.
 - Section 4.8 requires complete orders to respect earlier due dates and permits partial shipment on the final day. It does not explicitly specify whether down payments for unshipped remainder are refunded. The current no-refund behavior remains a local assumption cross-checked only against SICS 0.8.18.
 
 ### Code corrections
