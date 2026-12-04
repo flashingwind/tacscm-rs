@@ -14,7 +14,7 @@ The supplier market should therefore be implemented as a target-specific subsyst
 
 ## 2008 algorithm, decomposed
 
-Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. Expected/willing capacity and the reputation calculation are integrated into the runtime. The engine has now moved reputation storage to one supplier-agent account shared across that supplier's component lines; observations, events, and state commitments use the same supplier-level scope. A regression test covers the two CPU lines for pintel. This matches the 2008 paper's agent-supplier wording and the SICS 0.8.18 source; 2008 MinneTAC-specific source confirmation remains open. Free/available capacity helpers remain to be integrated into the exact multi-request allocation procedure. CI verification of the refactor is pending. Its tests are not evidence of full TAC SCM-08 reproduction.
+Implementation started in `server/crates/engine-core/src/supplier_market_08.rs`. This module provides deterministic, integer-arithmetic helpers for expected capacity, willingness, free capacity, available capacity, and reputation. Expected/willing capacity and the reputation calculation are integrated into the runtime. The engine has now moved reputation storage to one supplier-agent account shared across that supplier's component lines; observations, events, and state commitments use the same supplier-level scope. A regression test covers the two CPU lines for pintel. This matches the 2008 paper's agent-supplier wording and the SICS 0.8.18 source; 2008 MinneTAC-specific source confirmation remains open. Free/available capacity helpers remain to be integrated into the exact multi-request allocation procedure. The supplier-agent reputation-scope refactor passed CI #89 on 2026-12-04. Its tests are not evidence of full TAC SCM-08 reproduction.
 
 ### A. Per-line state and daily production
 
@@ -121,7 +121,7 @@ The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectabl
 - Exact rounding semantics at each formula boundary.
 - Whether any TAC SCM-08 server source or reference trace is available to validate implementation details omitted from the specification.
 
-No code changes should be made to the authoritative supplier path until these items are transcribed and independently checked against the PDF, then captured in tests.
+Do not integrate the provisional Equation 12–14 pricing transcription into the authoritative price path until its symbols and summation bounds are independently checked against the 2008 PDF. Source-independent state models, exposure accounting, and capacity-scheduling pieces may be integrated when their behavior is explicitly grounded in Sections 4.2, 4.5, and 4.7.3, with approximations and remaining gaps documented.
 
 
 ## Implementation update (2026-12-03)
@@ -158,3 +158,33 @@ but it is not direct proof of the 2008 MinneTAC implementation:
 
 Use these points as cross-checks only. Confirm any 2008-specific difference
 against the 2008 rules or server source before treating it as normative.
+
+## Implementation update (2026-12-04; supersedes earlier pending notes)
+
+### Verified changes
+
+- CI #89 (`47247633783`, commit `186d9105b477ba035906d4f5cc60eebf7f9cd602`) passed format, Python frozen-baseline generation, all 100 Rust tests, and Clippy. This includes the runner schema-v3 compatibility fix and shared supplier-agent reputation-account refactor.
+- CI #94 (`47250076437`, commit `3fdbd39df4eb7a857515abecad8094179a0928d3`) passed the isolated RFQ quantity-stage model and its validation tests.
+- `SupplierRfqQuantityStages` explicitly models original request q_r, reserve-price-adjusted q'_r, and capacity-limited on-date partial quantity. The helper determines Complete eligibility only when capacity, not reserve price alone, caused a reduction.
+- `reputation_exposure` implements the Section 4.5 maximum of partial-offer quantity, accepted Complete quantity, and 20% of q'_r. The current runtime uses it at offer creation; accepted Complete orders continue to raise the recorded exposure to the accepted quantity.
+
+### Current runtime wiring (CI #101 pending at time of this update)
+
+- `clear_supplier_rfqs` now uses the quantity-stage model for currently price-eligible requests. Because the joint reserve-price optimizer is not implemented, accepted requests still use the temporary assumption q'_r=q_r; this is not the full Section 4.7.1 behavior.
+- The prior per-RFQ empty-shadow Complete checks have been replaced by a shared daily-capacity scheduler using `residual_daily_capacity` and `earliest_complete_days`. The shared scheduler processes reputation tiers and shares daily capacity among equal-reputation requests.
+- Complete alternatives now retain the unit price of their corresponding on-date offer, as required by Section 4.7.3, rather than recalculating a price for the later due date.
+- The latest code under test is commit `424ce7ee130db4167d7b9870a2d66fb01b400f5c`; CI #101 (`47268207744`) had format and Python baseline generation pass, workspace tests in progress, and Clippy pending. CI #98 and #100 were superseded/cancelled.
+
+### Still not implemented / not verified
+
+- Exact joint reserve-price tier optimization and positive q'_r reduction under reserve-price constraints.
+- Exact conflict-set detection, individual capacity pre-reduction and Eq. (24) partial-offer allocation in the production RFQ path. The current on-date allocation remains sequential and is not the specified reputation-weighted conflict allocation.
+- The shared Complete scheduler currently treats capacity-partial RFQs as its candidate set; exact conflict-set membership remains to be implemented. Its residual daily capacity construction and tie remainder behavior need further golden-case verification.
+- Equations 12–14 remain provisional at the glyph/index level. The 2008 Academia indexed text gives a clearer OCR transcription, but the actual CMU-ISR-08-117 PDF has not been obtained or visually checked. Do not treat the indexed text as page-image verification.
+- The runtime still uses `historical_supplier_price`; it does not yet use `candidate_price_available_capacity` and `offer_price` for actual supplier RFQs.
+
+### Source-version warning
+
+- The TAC SCM-08 source is the May 2008 report CMU-ISR-08-117. Similar CiteseerX reports CMU-ISRI-04-139 (2005) and CMU-ISRI-05-132 (2006) are not substitutes; their worked examples and formulas differ. See `SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md`.
+
+Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md](SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.md).
