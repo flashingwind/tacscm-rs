@@ -19,8 +19,8 @@
 
 ### 仕様書
 
-- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, Technical Report **CMU-ISR-08-117**, May 2008.
-- [CMU-ISR-08-117 — 公開版・本文](https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition)
+- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, Technical Report **CMU-ISR-08-117**, May 2008. [Markdown transcription](references/CMU-ISR-08-117.md).
+- [CMU-ISR-08-117 — 公開版・本文](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)
 
 ### 元にしたソースコード
 
