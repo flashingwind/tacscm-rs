@@ -583,7 +583,7 @@ q^{partial}_r=q'_r-C^{conflict}
 \tag{24}
 \]
 
-The exponent \(m\) controls the relative allocation according to reputation. This formula divides the shortage among the conflicting RFQs in proportion to the respective values of \(1/rep_r^m\). If \(m=3.0\) (the tournament value), then an agent with reputation 1.0 has an advantage of about 37% over an agent with reputation 0.9. The final column in Table 4 shows the adjusted quantities for the four RFQs in the conflict set. Conflict sets are always identifiable by negative availability on day \(d+1\).
+The exponent \(m\) controls the relative allocation according to reputation. This formula divides the shortage among the conflicting RFQs in proportion to the respective values of \(1/\mathrm{reputation}_r^m\). If \(m=3.0\) (the tournament value), then an agent with reputation 1.0 has an advantage of about 37% over an agent with reputation 0.9. The final column in Table 4 shows the adjusted quantities for the four RFQs in the conflict set. Conflict sets are always identifiable by negative availability on day \(d+1\).
 
 **Table 4: Allocation data**
 
