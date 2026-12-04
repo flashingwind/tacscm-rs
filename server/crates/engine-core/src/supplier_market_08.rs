@@ -470,7 +470,6 @@ pub fn optimize_reserve_price_quantities(
     Ok(adjusted)
 }
 
-
 /**
  * Greedy winning-set selection around the tier prefix optimizer.
  *
@@ -540,7 +539,7 @@ pub fn select_winning_reserve_price_quantities(
                             && request.lead_time == lead_time
                             && request.quantity > 0
                             && request.max_unit_price == Some(minimum_reserve))
-                            .then_some(index)
+                        .then_some(index)
                     })
                     .collect::<Vec<_>>();
                 if !group.is_empty() {
@@ -572,7 +571,9 @@ pub fn select_winning_reserve_price_quantities(
                             .ok_or(SupplierMarket08Error::Overflow)
                     })?;
                 if trial_total > current_total
-                    && best.as_ref().is_none_or(|(best_total, _)| trial_total > *best_total)
+                    && best
+                        .as_ref()
+                        .is_none_or(|(best_total, _)| trial_total > *best_total)
                 {
                     best = Some((trial_total, trial));
                 }
@@ -1134,15 +1135,8 @@ mod tests {
             },
         ];
         assert_eq!(
-            select_winning_reserve_price_quantities(
-                &requests,
-                100,
-                0,
-                &[0, 0],
-                100,
-                500_000_000,
-            )
-            .unwrap(),
+            select_winning_reserve_price_quantities(&requests, 100, 0, &[0, 0], 100, 500_000_000,)
+                .unwrap(),
             vec![0, 90]
         );
     }
