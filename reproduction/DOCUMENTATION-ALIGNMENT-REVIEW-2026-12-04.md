@@ -246,3 +246,17 @@ This section supersedes the preceding sequencing note's statement that the imple
 - sdk/README.md and tournament/SUBMISSION.md now describe the enforced limit and no longer claim the SDK validation gap remains.
 - The previous CI run exposed that the five-probe acceptance case was bundled with other cases and stopped the test method early. The cases were separated, then the implementation was corrected. The latest test commit did not return a workflow run through the available GitHub Actions query; do not claim the latest suite has passed until a run on the final commit is observed.
 - This is an SDK input-validation correction only. It does not resolve the separately documented Rust engine conformance gaps (supplier pricing, joint reserve-price optimization, or conflict-set allocation).
+
+
+## 2026-12-05 runtime correction follow-up
+
+The document-alignment review above remains a documentation-scope result only. A separate source-backed runtime pass made the following corrections:
+
+- `supplier_market_08::cumulative_willing_supply_by_due_offset` was added and wired into `game.rs::clear_supplier_rfqs`. A supplier shipment due at offset 2 now consumes willing production at lead-time index 1, the first future production day. The previous code used the shipment offset as the production lead-time index, shifting capacity one day late. A unit regression test covers a non-nominal expected-capacity sequence.
+- `game.rs::final_settlement` now orders final-day partial shipments by `(due_day, ordinal)`, preserving due-date priority and using acceptance ordinal only for equal due dates. The regression test now verifies the earlier-due order wins even when accepted later, and separately retains the same-day ordinal tie-break.
+- The current implementation still does not establish complete Equations (6)–(7) behavior. The helper covers only the production-to-due-offset mapping; cumulative free/available capacity and commitments still require source-backed worked-example vectors.
+- The supplier pricing path remains incomplete: Equations (10)–(14) are not integrated; the joint tier optimization (18)–(21) is not implemented; and the production path still uses sequential allocation instead of the Eq. (23)/(24) conflict-set procedure. The Complete candidate set/residual capacity also remains unverified.
+- Source boundary recorded in `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`: Section 4.2's textual minimum of two days conflicts literally with Table 2's day-17 RFQs when the example says `d=16`. The runtime continues to follow the explicit Section 4.2 eligibility sentence. The example labels are not silently reinterpreted.
+- Final-day down-payment refund treatment is not explicit in Section 4.8. The current no-refund behavior is retained as local implementation behavior, supported only by the separate SICS 0.8.18 cross-check; it is not described as a proven 2008 rule.
+
+Regression tests were added/updated in `supplier_market_08.rs` and `game.rs`. GitHub Actions returned no workflow run and no status checks for the correction commits through the available connector query. The code has not been reported as CI-passing; formatting, workspace tests, and Clippy remain to be confirmed by an actual run.
