@@ -640,7 +640,10 @@ mod tests {
             reserve_adjusted: 520,
             capacity_partial: Some(520),
         };
-        assert_eq!(no_capacity_reduction.earliest_complete_quantity().unwrap(), None);
+        assert_eq!(
+            no_capacity_reduction.earliest_complete_quantity().unwrap(),
+            None
+        );
     }
 
     #[test]
