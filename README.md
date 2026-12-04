@@ -71,6 +71,10 @@ GitHub Actionsは `server/` 以下の変更に対して、フォーマット、�
 
 [エンジンリセット記録](reproduction/ENGINE-RESET-TAC-SCM-08.md)、[互換性監査](reproduction/TAC-SCM-08-GAP-AUDIT.md)、[サプライヤー市場の実装計画](reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md)も参照してください。
 
+## 原典の矛盾に対するRust版補完方針
+
+2008年原典に明確な規定がある場合は原典を優先します。原典内部の矛盾が残る場合は、過年度の仕様書ではなく、現在のRust版の実装・設計文書・回帰テストを照合します。これらが一貫して定義する動作は、公式の2008年ルールとは区別したプロジェクト独自の `rust-supplement` として採用できます。近似実装、未接続ヘルパー、資料間で不一致のある動作は補完規則にせず、未解決として残します。詳細と個別判定は[サプライヤー市場の数式監査](reproduction/SUPPLIER-MARKET-08-FORMULAS.md)を参照してください。
+
 ## ライセンス
 
 MIT。上流のライセンス表示と著作権表示を保持してください。
