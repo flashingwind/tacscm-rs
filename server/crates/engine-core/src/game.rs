@@ -7920,7 +7920,7 @@ mod tests {
                 unit_price: 100,
                 down_payment: 100,
                 delivered: 0,
-                ordinal: 0,
+                ordinal: 1,
             },
             SupplierOrder {
                 id: "order-b".into(),
@@ -7933,7 +7933,7 @@ mod tests {
                 unit_price: 100,
                 down_payment: 100,
                 delivered: 0,
-                ordinal: 1,
+                ordinal: 0,
             },
         ];
         engine.final_settlement().unwrap();
