@@ -4329,21 +4329,15 @@ impl GameEngine {
                 550,
                 horizon,
             )?;
-            let mut cumulative_supply = u64::from(self.supplier_lines[line_index].inventory);
-            for h in 1..DAYS - self.day {
-                if h >= 2 {
-                    let willing_milli =
-                        supplier_market_08::willing_capacity(expected[h as usize], h, 20, 5_000)?;
-                    let willing = u64::try_from(crate::arithmetic::round_half_even(
-                        u128::from(willing_milli),
-                        supplier_market_08::CAPACITY_SCALE,
-                    )?)
-                    .map_err(|_| ArithmeticError::Overflow)?;
-                    cumulative_supply = cumulative_supply
-                        .checked_add(willing)
-                        .ok_or(ArithmeticError::Overflow)?;
-                }
-                supply[usize::try_from(self.day + h).unwrap()] = cumulative_supply;
+            let cumulative_supply = supplier_market_08::cumulative_willing_supply_by_due_offset(
+                self.supplier_lines[line_index].inventory,
+                &expected,
+                20,
+                5_000,
+            )?;
+            for due_offset in 1..DAYS - self.day {
+                supply[usize::try_from(self.day + due_offset).unwrap()] =
+                    cumulative_supply[usize::try_from(due_offset).unwrap()];
             }
             for day in self.day + 2..DAYS {
                 committed[usize::try_from(day).unwrap()] = self.supplier_lines[line_index]
@@ -4636,7 +4630,10 @@ impl GameEngine {
                     .filter(|(_, order)| order.delivered < order.quantity)
                     .map(|(index, _)| index)
                     .collect::<Vec<_>>();
-                indices.sort_by_key(|index| self.supplier_lines[line_index].orders[*index].ordinal);
+                indices.sort_by_key(|index| {
+                    let order = &self.supplier_lines[line_index].orders[*index];
+                    (order.due_day, order.ordinal)
+                });
                 for index in indices {
                     let order = &self.supplier_lines[line_index].orders[index];
                     let delivered = remaining.min(order.quantity - order.delivered);
@@ -7906,7 +7903,7 @@ mod tests {
     }
 
     #[test]
-    fn final_supplier_shortfall_follows_ordinal_and_retains_down_payment() {
+    fn final_supplier_shortfall_prioritizes_due_day_then_ordinal_and_retains_down_payment() {
         let mut engine = GameEngine::new_with_event_capture(plan()).unwrap();
         engine.day = 219;
         let component = engine.supplier_lines[0].component_id.clone();
@@ -7919,7 +7916,7 @@ mod tests {
                 supplier_id: engine.supplier_lines[0].supplier_id.clone(),
                 component_id: component.clone(),
                 quantity: 4,
-                due_day: 219,
+                due_day: 218,
                 unit_price: 100,
                 down_payment: 100,
                 delivered: 0,
@@ -7940,8 +7937,24 @@ mod tests {
             },
         ];
         engine.final_settlement().unwrap();
-        assert_eq!(engine.supplier_lines[0].orders[0].delivered, 4);
-        assert_eq!(engine.supplier_lines[0].orders[1].delivered, 1);
+        assert_eq!(
+            engine.supplier_lines[0]
+                .orders
+                .iter()
+                .find(|order| order.id == "order-a")
+                .unwrap()
+                .delivered,
+            4
+        );
+        assert_eq!(
+            engine.supplier_lines[0]
+                .orders
+                .iter()
+                .find(|order| order.id == "order-b")
+                .unwrap()
+                .delivered,
+            1
+        );
         assert!(
             engine
                 .ledger_transactions
