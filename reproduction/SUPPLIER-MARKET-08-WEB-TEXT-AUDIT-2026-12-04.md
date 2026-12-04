@@ -142,3 +142,17 @@ Added `SupplierRfqQuantityStages` in `server/crates/engine-core/src/supplier_mar
 - CI run #94 (`47250076437`) is checking code commit `3fdbd39df4eb7a857515abecad8094179a0928d3`; it was still in progress at this checkpoint. CI #93 had compiled until the new error enum variant was found missing from the `GameError` conversion; #94 includes that mapping.
 
 Scope note: this is isolated domain scaffolding and regression coverage only. It is not connected to the production supplier RFQ path, does not implement the 20% reputation exposure rule, and does not implement joint reserve-price tier pricing, conflict-set allocation, or earliest-complete scheduling. No runtime behavior change is claimed until the full pipeline is integrated and tested.
+
+## Runtime integration checkpoint — quantity stages and reputation exposure (CI #97 pending)
+
+The quantity-stage model is now used by `clear_supplier_rfqs` for the currently supported full-quantity price-eligible path:
+
+- The current approximation treats `q'_r = q_r` for RFQs whose posted on-date price passes the reserve price. A failed reserve-price check is not considered a capacity partial and cannot receive an earliest-complete alternative in this path.
+- For an eligible RFQ, the allocated on-date quantity becomes `q_r^partial` when below q'. The stage model determines whether a complete alternative is eligible and supplies the quantity for that alternative.
+- Complete alternatives now use the stage's reserve-adjusted quantity rather than reaching directly for the original request field. At this point those values are equal for accepted full-quantity requests; this is a structural safeguard for the future tier optimizer, not implementation of q'_r reduction.
+- Reputation exposure is computed by the stage model as `max(q_r^partial, accepted_complete_quantity, floor(q'_r/5))`. At offer creation the accepted-complete term is absent; the existing expiry path raises exposure to the actual accepted Complete order quantity when one exists.
+- Added unit tests for RFQ #8 (exposure 100 before Complete acceptance, 120 if the 120-unit Complete offer is accepted) and RFQ #7 (20% of q'=520 gives 104), plus invalid accepted quantity. Added runtime assertions to the existing partial/complete offer integration test.
+- Code commits: exposure helper/tests `4cc59b5d79b45508e24f88f334975fd630cc7c35`; runtime quantity-stage wiring `3dc87278276ff83714e2d716c69ee3a86c55ff2a`; runtime exposure assertions `b31f87db27ef7bcbed1e0bbd0573908fef20c8a8`.
+- CI #95 was superseded/cancelled after the subsequent push; CI #96 was likewise cancelled by #97. CI #97 (`47267404890`, head `b31f87db27ef7bcbed1e0bbd0573908fef20c8a8`) was queued/running at the time of this update. Do not call the runtime wiring verified until #97 succeeds.
+
+Remaining limitation: q'_r is not yet reduced by a joint reserve-price optimizer. The algorithm still uses historical approximate prices, sequential on-date allocation, and independent empty-shadow searches for Complete alternatives. Therefore this checkpoint does not establish supplier-market conformance.
