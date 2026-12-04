@@ -694,3 +694,11 @@
 - Documentation changes only; no Rust source or tests were changed and no new CI run was triggered.
 - Re-fetch the updated README, formula audit, implementation plan, and this handoff before treating the documentation update as complete.
 - Continue by evaluating each remaining contradiction against current production code, design documentation, and tests. Only promote a behavior to `rust-supplement` when those sources agree; otherwise leave it unresolved.
+
+
+### Follow-up verification of Rust supplement decision record
+
+- Re-fetched the updated README, supplier-market formula audit, implementation plan, and this handoff from GitHub after the documentation commits.
+- Confirmed that the formula audit now consistently treats conflicting Tables 1–4 values as transcription/reference data, not regression goldens. Removed a stale immediate-plan instruction that still called for golden tests of all Table 1–4 values.
+- Current main HEAD after the documentation updates is recorded by the latest commit search; the last handoff commit is the documentation checkpoint. No Rust code changed and no CI run was triggered by these documentation-only commits.
+- The policy is recorded, but no previously unresolved Eq. (23), conflict-set, or Complete-offer behavior has yet been promoted to `rust-supplement`; the current production code does not define those behaviors consistently enough.
