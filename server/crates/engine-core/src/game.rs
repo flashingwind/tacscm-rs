@@ -6810,6 +6810,8 @@ mod tests {
             .unwrap();
         assert!(on_date.quantity > 0 && on_date.quantity < 20_000);
         assert_eq!(complete.quantity, 20_000);
+        assert_eq!(on_date.exposure, on_date.quantity.max(20_000 / 5));
+        assert_eq!(complete.exposure, on_date.exposure);
         assert!(complete.due_day > on_date.due_day);
         assert_eq!(complete.group_id, on_date.group_id);
     }
