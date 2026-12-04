@@ -302,6 +302,20 @@ pub fn optimize_reserve_price_quantities(
     tiers.sort_unstable_by(|left, right| right.cmp(left));
     tiers.dedup();
 
+    let mut committed_prefix = vec![0_u128; horizon + 1];
+    for index in 0..horizon {
+        committed_prefix[index + 1] = committed_prefix[index]
+            .checked_add(u128::from(committed_by_lead[index]))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+    }
+
+    let mut tiers = requests
+        .iter()
+        .map(|request| request.reputation_ppm)
+        .collect::<Vec<_>>();
+    tiers.sort_unstable_by(|left, right| right.cmp(left));
+    tiers.dedup();
+
     let mut adjusted = vec![0_u32; requests.len()];
 
     for tier in tiers {
@@ -321,47 +335,64 @@ pub fn optimize_reserve_price_quantities(
             }
         }
 
+        // Prefix totals are independent of the RFQ whose price is being
+        // constrained. Compute them once per tier rather than rescanning
+        // every request inside every future-lead-time binary search.
+        let mut current_requested_prefix = vec![0_u64; horizon];
+        let mut higher_prefix = vec![0_u64; horizon];
+        let mut current_requested_running = 0_u64;
+        let mut higher_running = 0_u64;
+        for lead_index in 0..horizon {
+            for index in &tier_indices {
+                if requests[*index].lead_time == lead_index + 1 {
+                    current_requested_running = current_requested_running
+                        .checked_add(u64::from(requests[*index].quantity))
+                        .ok_or(SupplierMarket08Error::Overflow)?;
+                }
+            }
+            for (index, request) in requests.iter().enumerate() {
+                if request.reputation_ppm > tier && request.lead_time == lead_index + 1 {
+                    higher_running = higher_running
+                        .checked_add(u64::from(adjusted[index]))
+                        .ok_or(SupplierMarket08Error::Overflow)?;
+                }
+            }
+            current_requested_prefix[lead_index] = current_requested_running;
+            higher_prefix[lead_index] = higher_running;
+        }
+        let max_prefix_requests = current_requested_prefix
+            .iter()
+            .zip(&higher_prefix)
+            .map(|(current, higher)| {
+                current
+                    .checked_add(*higher)
+                    .ok_or(SupplierMarket08Error::Overflow)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+
         for (lead_index, reserve) in minimum_reserve_by_lead.iter().enumerate() {
             let Some(reserve) = reserve else {
                 continue;
             };
             let lead_time = lead_index + 1;
-            let committed_prior =
-                committed_by_lead[..lead_time]
-                    .iter()
-                    .try_fold(0_u128, |sum, quantity| {
-                        sum.checked_add(u128::from(*quantity))
-                            .ok_or(SupplierMarket08Error::Overflow)
-                    })?;
-            let inventory_after_prior = i128::from(inventory)
-                .checked_sub(
-                    i128::try_from(committed_prior).map_err(|_| SupplierMarket08Error::Overflow)?,
-                )
-                .ok_or(SupplierMarket08Error::Overflow)?
-                .max(0);
-            let prior_inventory_shortfall = (i128::from(inventory)
-                - i128::try_from(committed_prior).map_err(|_| SupplierMarket08Error::Overflow)?)
-            .min(0);
+            let committed_prior = committed_prefix[lead_time];
+            let committed_prior_i128 =
+                i128::try_from(committed_prior).map_err(|_| SupplierMarket08Error::Overflow)?;
+            let inventory_after_prior = (i128::from(inventory) - committed_prior_i128).max(0);
+            let prior_inventory_shortfall = (i128::from(inventory) - committed_prior_i128).min(0);
 
             for prefix_index in lead_index..horizon {
-                let capacity_days = u128::try_from(prefix_index + 1)
+                let capacity_days = i128::try_from(prefix_index + 1)
                     .map_err(|_| SupplierMarket08Error::Overflow)?;
                 let mut availability_base = i128::from(actual_capacity)
-                    .checked_mul(
-                        i128::try_from(capacity_days)
-                            .map_err(|_| SupplierMarket08Error::Overflow)?,
-                    )
+                    .checked_mul(capacity_days)
                     .ok_or(SupplierMarket08Error::Overflow)?;
                 availability_base = availability_base
                     .checked_add(prior_inventory_shortfall)
                     .ok_or(SupplierMarket08Error::Overflow)?;
                 if prefix_index > lead_index {
-                    let committed_future = committed_by_lead[lead_time..=prefix_index]
-                        .iter()
-                        .try_fold(0_u128, |sum, quantity| {
-                            sum.checked_add(u128::from(*quantity))
-                                .ok_or(SupplierMarket08Error::Overflow)
-                        })?;
+                    let committed_future =
+                        committed_prefix[prefix_index + 1] - committed_prefix[lead_time];
                     let future_inventory_shortfall = (inventory_after_prior
                         - i128::try_from(committed_future)
                             .map_err(|_| SupplierMarket08Error::Overflow)?)
@@ -371,22 +402,7 @@ pub fn optimize_reserve_price_quantities(
                         .ok_or(SupplierMarket08Error::Overflow)?;
                 }
 
-                let max_prefix_request = requests
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, request)| {
-                        request.reputation_ppm >= tier && request.lead_time <= prefix_index + 1
-                    })
-                    .try_fold(0_u64, |sum, (index, request)| {
-                        let quantity = if request.reputation_ppm == tier {
-                            u64::from(request.quantity)
-                        } else {
-                            u64::from(adjusted[index])
-                        };
-                        sum.checked_add(quantity)
-                            .ok_or(SupplierMarket08Error::Overflow)
-                    })?;
-
+                let max_prefix_request = max_prefix_requests[prefix_index];
                 let price_within = |prefix_quantity: u64| -> Result<bool, SupplierMarket08Error> {
                     let available = availability_base
                         .checked_sub(i128::from(prefix_quantity))
@@ -425,23 +441,13 @@ pub fn optimize_reserve_price_quantities(
 
         // A future prefix cap also bounds every earlier prefix because
         // cumulative offered quantity cannot decrease with lead time.
-        let mut effective_caps = raw_caps.clone();
+        let mut effective_caps = raw_caps;
         for index in (0..horizon.saturating_sub(1)).rev() {
             effective_caps[index] = effective_caps[index].min(effective_caps[index + 1]);
         }
 
-        let mut higher_prefix = vec![0_u64; horizon];
-        let mut higher_running = 0_u64;
         let mut current_running = 0_u64;
         for lead_index in 0..horizon {
-            for (index, request) in requests.iter().enumerate() {
-                if request.reputation_ppm > tier && request.lead_time == lead_index + 1 {
-                    higher_running = higher_running
-                        .checked_add(u64::from(adjusted[index]))
-                        .ok_or(SupplierMarket08Error::Overflow)?;
-                }
-            }
-            higher_prefix[lead_index] = higher_running;
             let allowed_current_prefix =
                 effective_caps[lead_index].saturating_sub(higher_prefix[lead_index]);
             let available_current = allowed_current_prefix.saturating_sub(current_running);
@@ -461,7 +467,6 @@ pub fn optimize_reserve_price_quantities(
             }
         }
     }
-
     Ok(adjusted)
 }
 
