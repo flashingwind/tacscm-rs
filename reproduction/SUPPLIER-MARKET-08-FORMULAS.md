@@ -4,7 +4,7 @@
 - Full Markdown transcription: [TAC SCM-08 source transcription](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md) (private repository; access is controlled there)
 - Public specification: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
-- Status: former challenge posted-price and weighted allocator paths have been removed from runtime. The fixed TAC SCM-08 engine uses the dedicated expected/willing-capacity and normalized-reputation helpers. Exact supplier pricing/tier allocation remains unimplemented.
+- Status: former challenge posted-price and weighted allocator paths have been removed. The fixed TAC SCM-08 runtime now calculates Equation (10) prices from Equations (11)–(14) and runs the tier-wise reserve-price quantity optimizer from Equations (18)–(21). The capacity conflict-set stage (Equations (22)–(24)) and exact earliest-complete candidate construction remain incomplete.
 
 ## 1. Corrections to the initial gap audit
 
@@ -12,11 +12,11 @@ The initial audit overstated the difference in capacity planning. The current `c
 
 The main known differences are more specific:
 
-- **Pricing:** the former runtime `supplier_posted_price(base, supply, committed)` path has been deleted. Runtime now calls `historical_supplier_price`, which remains an observable approximation and is not the Section 4.6 formula.
-- **RFQ selection and allocation:** the former weighted progressive allocator has been deleted. Runtime now uses sequential maximum-cumulative-quantity approximation. This still does not implement the full Section 4.7.1–4.7.3 procedure.
+- **Pricing:** the former runtime `historical_supplier_price` approximation has been removed from `clear_supplier_rfqs`. Runtime now builds per-lead-time existing commitments, solves reserve-adjusted quantities by reputation tier, and calculates prices using the checked Equation (10) helper with the Equation (11)–(14) availability calculation. The optimizer is covered by synthetic tests; the inconsistent published tables are not treated as golden outputs.
+- **RFQ selection and allocation:** reserve-price-adjusted quantities are now optimized jointly within reputation tiers under the Equation (20) constraints, using cumulative prefix bounds derived from Equations (11)–(14). On-date capacity allocation remains a sequential approximation; Eq. (23) and Eq. (24) conflict-set processing is not yet integrated.
 - **Capacity planning:** expected/willing capacity remains integrated. The due-day offset mapping was corrected so a due date at offset 2 uses lead-time index 1 (the first future production day), with a dedicated regression test. The full cumulative free/available-capacity calculation in Equations (6)–(7) still needs worked-example verification.
 - **Actual capacity:** `arithmetic::supplier_capacity` appears algebraically structured to implement the 2008 mean-reverting random walk with nominal capacity 550. The draw source/distribution and initialization must still be compared; matching the scalar equation does not prove matching original random streams.
-- **Reputation:** the runtime now uses `supplier_market_08::reputation_ppm`, which applies the acceptable ratio to the complete ratio including the initial 2,000-unit endowment and daily 100-unit recovery. Single-source and multi-source acceptable ratios are selected separately. The Section 4.5 exposure calculation is wired through `SupplierRfqQuantityStages`; however, until the joint reserve-price optimizer is implemented, the runtime supplies the temporary value `q'_r=q_r`. Zero-quantity probes contribute zero reputation exposure. Once the optimizer is integrated, the runtime must pass its actual reserve-price-adjusted `q'_r`.
+- **Reputation:** the runtime uses `supplier_market_08::reputation_ppm`, including the initial 2,000-unit endowment, daily 100-unit recovery, and separate single-/multi-source acceptable ratios. The Section 4.5 exposure calculation now receives the actual reserve-price-adjusted `q'_r` from the tier optimizer through `SupplierRfqQuantityStages`. Zero-quantity probes contribute zero reputation exposure.
 - **Terminal settlement:** final-day partial shipments now prioritize earlier due dates, then acceptance ordinal for equal due dates. The 2008 report requires earlier-due orders to be shipped first and allows partial shipments on the final day. It does not explicitly state whether the down payment for an unshipped remainder is refunded; the current no-refund behavior is a local assumption supported only by the separate SICS 0.8.18 cross-check, not a proven 2008 rule.
 
 This correction supersedes broader wording in the initial audit wherever it implied that all future-capacity planning was absent or wholly different. The 2026 supplier pricing and weighted-allocation code paths have since been removed; see [ENGINE-RESET-TAC-SCM-08.md](ENGINE-RESET-TAC-SCM-08.md).
@@ -209,7 +209,7 @@ C_{d,j}^{rfq}
 \tag{23}
 \]
 
-The superscript is \(fr\) (free capacity), not \(ac\) (actual capacity). This is the individual physical-feasibility cap applied before conflict-set reduction: each RFQ's reserve-adjusted quantity is capped by cumulative free capacity through its own lead-time index \(i_r\). This is distinct from Equation (24), which redistributes the shared conflict excess among the RFQs in \(R_{conflict}\).
+The superscript is \(fr\) (free capacity), not \(ac\) (actual capacity). The printed left-hand side is \(q'_r\), which Section 4.7.1 has already defined as the reserve-price-adjusted quantity. However, the surrounding Section 4.7.2 prose says it is generating partial-offer quantities \(q_r^{partial}\), and Equation (24) uses \(q'_r\) as the pre-conflict quantity. The source does not explain whether Equation (23) intentionally re-bounds \(q'_r\) or contains a notation error for \(q_r^{partial}\). Do not silently substitute one symbol for the other; the runtime integration remains open pending a source-backed resolution.
 
 **Equation (24), visually checked against PDF page 14:**
 
@@ -221,7 +221,7 @@ q_r^{partial}=q'_r-C^{conflict}
 \tag{24}
 \]
 
-The request quantity \(q'_r\) is part of the weight; the exponent is applied to reputation in the denominator. Standard \(m=3.0\). The published example yields partial quantities 100, 958, 1,660 and 876 for RFQs 8, 3, 6 and 1 respectively.
+The request quantity \(q'_r\) is part of the weight; the exponent is applied to reputation in the denominator. Standard \(m=3.0\). The source text reports partial quantities 100, 958, 1,660 and 876 for RFQs 8, 3, 6 and 1 respectively. Those printed values are retained here as source transcription only; they are not used as regression expectations because the worked-example tables conflict with the displayed equations.
 
 The objective is to maximize (sum_r q'_r P_{d,i_r}), approximated by maximizing (sum_r q'_r), subject to capacity and reserve-price constraints.
 
@@ -232,7 +232,7 @@ q_r^{partial}=q'_r-
 C^{conflict}
 \frac{q'_r/rep_r^m}{\sum_{r'\in R^{conflict}}q'_{r'}/rep_{r'}^m}
 ]
-Standard (m=3.0). The request quantity q'_r is part of the weight. Omitting it does not reproduce the published worked example. The helper uses largest-remainder apportionment; exact remainder ties currently prefer earlier due dates, then input order. The 2008 text does not specify this integer tie rule, so it remains a provisional deterministic fallback. The current helper reproduces the Table 4 vector: q'=[120,1500,2000,1000], reputations=[0.9,0.7,0.9,1.0], excess=1026 gives partial quantities [100,958,1660,876].
+Standard (m=3.0). The request quantity q'_r is part of the weight. `allocate_conflict_set` is an isolated helper and now has a synthetic equation-based regression test; it is not integrated into the runtime. It uses largest-remainder apportionment; exact remainder ties currently prefer earlier due dates, then input order. The 2008 text does not specify this integer tie rule, so it remains a provisional deterministic fallback. The helper is no longer tested against the printed Table 4 vector.
 
 3. For conflict requests, process highest reputation first and allocate remaining capacity to earliest complete offers. Tied reputations receive equal quantities on each day with non-zero available capacity while requests remain. Earliest-complete offers retain the partial offer's unit price. Do not create an earliest-complete offer if the partial quantity was reduced solely by the reserve-price constraint.
 
@@ -266,7 +266,7 @@ The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ
 
 ## 3. Current code mapping
 
-`server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, normalized reputation, Eq. (24) conflict allocation, and earliest-complete scheduling. The fixed runtime uses the expected/willing-capacity and normalized-reputation helpers. `cumulative_willing_supply_by_due_offset` now maps due-day offset 2 to lead-time index 1, and `clear_supplier_rfqs` uses it to construct cumulative supply. It also calls the shared `residual_daily_capacity` / `earliest_complete_days` scheduler for Complete alternatives. The Eq. (24) conflict-allocation helper reproduces the published Table 4 partial quantities but remains isolated and is not wired into `clear_supplier_rfqs`. The runtime scheduler currently receives all capacity-partial RFQs rather than a source-derived conflict set, and its residual-capacity construction still requires worked-example verification. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
+`server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected/willing capacity, cumulative supply, Equation (10) pricing, Equations (11)–(14) price availability, reserve-price tier optimization (18)–(21), normalized reputation, Equation (24) conflict allocation, and earliest-complete scheduling. `clear_supplier_rfqs` now calls the reserve-price optimizer, builds the reputation-tier RFQ quantity vectors, and computes each quote from the 2008 price formula. The Eq. (24) helper remains isolated and has a synthetic test; it is not wired into the runtime. On-date allocation remains sequential, and the scheduler still receives all capacity-partial RFQs rather than a source-derived conflict set. Exact Equation (23) handling and the meaning of its printed q'_r symbol remain unresolved. Capacity uses integer rational arithmetic to avoid floating-point nondeterminism. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
 
 ### Rule-to-code mapping
 
@@ -276,9 +276,9 @@ The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ
 | Equation (4), expected capacity | `game.rs::clear_supplier_rfqs` via `supplier_market_08::expected_capacity` | Integrated; recurrence tested, full table indexing/rounding still needs a worked-example vector |
 | Equation (5), willing capacity | `game.rs::clear_supplier_rfqs` via `cumulative_willing_supply_by_due_offset` and `willing_capacity` | Integrated; first future production day is mapped to due offset 2 and covered by a regression test; full table verification remains |
 | Equations (6)–(7), commitments and available capacity | `game.rs::clear_supplier_rfqs` cumulative supply/commitment budgets and `maximum_cumulative_quantity`; equation helpers remain in `supplier_market_08.rs` | Runtime applies a per-request minimum over due-date and later cumulative budgets; due-offset production indexing was corrected. Full commitment/free-capacity vectors and multi-request behavior remain unverified against the internally inconsistent worked example |
-| Equations (8)–(9), reputation | `game.rs::reputation_ppm` and `SupplierRfqQuantityStages::reputation_exposure` | Integrated; until the joint price optimizer exists, runtime uses the provisional `q'_r=q_r`; zero-quantity probes have zero exposure |
-| Equations (10)–(14), price | `historical.rs::historical_supplier_price` (current runtime approximation) | Not the 2008 formula; replace with the verified tier-specific pricing procedure |
-| Equations (18)–(21), winning RFQs | `game.rs::clear_supplier_rfqs` | Not implemented as tier-wise joint reserve-price optimization |
+| Equations (8)–(9), reputation | `game.rs::reputation_ppm` and `SupplierRfqQuantityStages::reputation_exposure` | Integrated; actual `q'_r` from the tier optimizer feeds reputation exposure; zero-quantity probes have zero exposure |
+| Equations (10)–(14), price | `supplier_market_08::candidate_price_available_capacity` and `offer_price`, called from `game.rs::clear_supplier_rfqs` | Integrated in runtime; synthetic formula tests are covered by CI, but no conflicting table value is used as a golden expectation |
+| Equations (18)–(21), winning RFQs | `supplier_market_08::optimize_reserve_price_quantities`, called from `game.rs::clear_supplier_rfqs` | Tier-wise optimizer integrated; synthetic tests cover prefix constraints, reputation-tier independence, existing commitments, and unconstrained probes. The published example is not used as a golden fixture |
 | Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential maximum-cumulative-quantity approximation; `supplier_market_08::allocate_conflict_set` isolated Eq. (24) helper | Conflict-set detection/iteration and runtime integration remain outstanding |
 | Section 4.7.3, earliest complete | `game.rs::clear_supplier_rfqs` via `residual_daily_capacity` and `supplier_market_08::earliest_complete_days` | Shared daily-capacity scheduler is integrated and has a synthetic priority/equal-tier fixture; exact conflict-set input and residual-capacity construction remain unverified against the worked example |
 | Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Final-day partial shipment now sorts by due day then acceptance ordinal; refund treatment for undelivered down payment remains unspecified by the 2008 report |
@@ -311,6 +311,10 @@ Published price-setting results include:
 - RFQ 9: zero-quantity probe
 
 After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess demand 1,026. Published partial quantities for that conflict set are 100, 958, 1,660 and 876 respectively. Earliest-complete offers are then generated for RFQ 1 (day 20) and RFQs 3, 6 and 8 (day 21); no earliest-complete offer is generated for RFQ 7 because its reduction was caused by the reserve-price constraint.
+
+## Source interpretation policy confirmed by the project owner
+
+When the report's prose/equations and worked-example table values conflict, follow the prose and displayed equations. Preserve the conflicting table values as source transcription, but do not use them as implementation truth or regression golden values. Record unresolved notation or indexing contradictions instead of silently reconciling them. This policy was explicitly confirmed by the project owner on 2026-12-05. No separate decision ledger exists in this repository; this audit and the session handoff carry the record.
 
 **Source-text boundary:** The report contains internal indexing mismatches between its prose, equations and worked example:
 - Section 4.2 says RFQs due fewer than two days in the future are not considered. Table 2 uses \(d=16\) but lists due day 17 for RFQs 3 and 8. Under the Section 4.2/4.6 definition \(due=d+i+1\), this gives \(i=0\), which also makes the denominator \(iC_d^{ac}\) in Equation (10) zero. If the table's due-day labels instead mean \(d+i\), the price equation is defined, but that conflicts with the prose definition.
