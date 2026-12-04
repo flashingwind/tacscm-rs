@@ -15,6 +15,7 @@
 
 - [AGENTS.md](AGENTS.md)
 - [2026-12-04](SESSION-HANDOFF-2026-12-04.md)
+- [TAC SCM-08 文書の原典整合性レビュー（2026-12-04）](reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md)
 
 ## リポジトリと出典
 
