@@ -4448,10 +4448,8 @@ impl GameEngine {
                             u64::from(complete_quantity),
                         ) == u64::from(complete_quantity)
                         {
-                            alternatives.insert(
-                                engine_rfq.clone(),
-                                (due_day, posted, complete_quantity),
-                            );
+                            alternatives
+                                .insert(engine_rfq.clone(), (due_day, posted, complete_quantity));
                             break;
                         }
                     }
