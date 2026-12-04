@@ -118,27 +118,38 @@ class SupplierRfqRuleTests(unittest.TestCase):
     def rfq(index: int, component: str, quantity: int) -> SupplierRfqCommand:
         return SupplierRfqCommand(f"c-{index}", f"r-{index}", "pintel", component, quantity, 10, None)
 
-    def test_limit_is_five_total_per_supplier_component_pair(self) -> None:
-        # Different component products have independent five-RFQ limits.
+    def test_each_supplier_component_pair_has_an_independent_limit(self) -> None:
         DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
                      supplier_rfqs=tuple(
                          self.rfq(i, "cpu-pintel-2" if i < 5 else "cpu-pintel-5", 10)
                          for i in range(10)
                      ))
-        # Zero-quantity probes count toward the same five-RFQ limit.
+
+    def test_five_total_rfqs_with_a_probe_are_accepted(self) -> None:
         DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
                      supplier_rfqs=tuple(
                          self.rfq(i, "cpu-pintel-2", 0 if i == 4 else 10)
                          for i in range(5)
                      ))
+
+    def test_five_zero_quantity_probes_are_accepted(self) -> None:
         DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
                      supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 0) for i in range(5)))
+
+    def test_six_total_rfqs_are_rejected_even_with_one_probe(self) -> None:
         with self.assertRaises(ContractError):
             DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
                          supplier_rfqs=tuple(
                              self.rfq(i, "cpu-pintel-2", 0 if i == 5 else 10)
                              for i in range(6)
                          ))
+
+    def test_six_positive_quantity_rfqs_are_rejected(self) -> None:
+        with self.assertRaises(ContractError):
+            DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
+                         supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 10) for i in range(6)))
+
+    def test_six_zero_quantity_probes_are_rejected(self) -> None:
         with self.assertRaises(ContractError):
             DayActionSet("agent-a", "observation/0/agent-a", 0, 1,
                          supplier_rfqs=tuple(self.rfq(i, "cpu-pintel-2", 0) for i in range(6)))
