@@ -539,10 +539,9 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set,
-        available_capacity, candidate_price_available_capacity, earliest_complete_days,
-        expected_capacity, free_capacity, offer_price, reputation_ppm, willing_capacity,
-        willingness_factor_ppm,
+        PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set, available_capacity,
+        candidate_price_available_capacity, earliest_complete_days, expected_capacity,
+        free_capacity, offer_price, reputation_ppm, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
@@ -641,12 +640,7 @@ mod tests {
             reserve_adjusted: 520,
             capacity_partial: Some(520),
         };
-        assert_eq!(
-            no_capacity_reduction
-                .earliest_complete_quantity()
-                .unwrap(),
-            None
-        );
+        assert_eq!(no_capacity_reduction.earliest_complete_quantity().unwrap(), None);
     }
 
     #[test]
