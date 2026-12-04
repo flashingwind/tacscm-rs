@@ -806,7 +806,7 @@ mod tests {
         let budgets = [0, 0, 10, 12, 15, 20];
         let on_date_reserved = [0, 0, 4, 2, 0, 0];
         assert_eq!(
-            super::residual_daily_capacity(&budgets, &on_date_reserved, 2).unwrap(),
+            residual_daily_capacity(&budgets, &on_date_reserved, 2).unwrap(),
             vec![6, 0, 3, 5]
         );
     }
