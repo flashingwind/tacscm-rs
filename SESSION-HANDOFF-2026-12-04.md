@@ -98,3 +98,10 @@
 - 更新コミット: `2be5c9f2a71a37de61574724c9a6e2307e4d9283`。
 - 主要コミット: source test `86476f73f04c6232fe9aceb02d4835239213337a`、README `e962f77b2ff2bccd3ce948b214fa10c79c818797`、PROFILE `465ec7332ce3a1ba65da4a7c1d83af0ccf2bc770`、BASELINE `ca31201ea7cc92f16e0c62131fc16e17164b71a7`、reimplementation plan `4201b5195b6bbb1acb1c64e852af1cc17727b502`、audit checkpoint `bac0f4376326cbbff56dfdb8dcb5a103d9712fdf`、handoff `6d35fc62910f334bc08e1458011067e445c9f7cf`。
 - 追補時点のmain HEADは上記監査訂正コミット。後続のhandoff更新コミットはこの追補を記録する。
+
+
+### 文章編集指針の確認
+
+- リポジトリの `.agents/skills/yomiyasu/SKILL.md`、`references/domains/tech.md`、`references/doc-types/article.md` を確認した。
+- 今回のREADME・PROFILE・BASELINE・監査・引き継ぎの更新は、検証状態の置換と履歴の明確化を中心とする。yomiyasuの `yomiyasu_check.py run/verify` は実行していない。Dropboxローカル作業ツリーとスキルの実行環境がこのセッションにないためであり、検査済みとは報告しない。
+- GitHub上の最終文書内容は読み返し、旧状態の記述が現行状態と混同されないか、コミット・CI番号・検証範囲が一致するかを確認した。
