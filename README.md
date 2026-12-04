@@ -12,10 +12,20 @@
 
 ## リポジトリと出典
 
-- 対象仕様: John Collinsほか, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, 2008年5月。
-- 公開版: <https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition>
-- 出発点として使用した元コード: `rekrevs/tacscm-challenge` v1.1、コミット `3362f983429fbe579be5a5a2b88a7bca9cc8a289`。
-- 本リポジトリ: `flashingwind/tacscm-rs`。
+### 仕様書
+
+- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, Technical Report **CMU-ISR-08-117**, May 2008.
+- [CMU-ISR-08-117 — 公開版・本文](https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition)
+
+### 元にしたソースコード
+
+- [rekrevs/tacscm-challenge — 元リポジトリ](https://github.com/rekrevs/tacscm-challenge)
+- [使用したv1.1のソースコード — commit 3362f983](https://github.com/rekrevs/tacscm-challenge/commit/3362f983429fbe579be5a5a2b88a7bca9cc8a289)
+- このリポジトリは上記ソースコードを出発点として、CMU-ISR-08-117のTAC SCM-08仕様に合わせて変更・再実装しています。元リポジトリ自体が08仕様への適合を意味するものではありません。
+
+### この再実装
+
+- [flashingwind/tacscm-rs — GitHub](https://github.com/flashingwind/tacscm-rs)
 
 ## ビルドとテスト
 
