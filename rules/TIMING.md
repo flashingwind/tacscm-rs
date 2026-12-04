@@ -15,8 +15,8 @@ TAC SCM-08 game rules. The local daily decision deadline is 15 seconds.
 
 | When | Direction | Message |
 |---|---|---|
-| Start | runner → agent | `GameBootstrap`: agent id and seat, roster, catalog, public configuration (`RULES.md` section 3). |
-| Each day, after Inventory close | runner → agent | `DayObservation` for day `d` (`RULES.md` section 6). The action window opens when it is sent. |
+| Start | runner → agent | `GameBootstrap`: agent id and seat, roster, catalog, and public configuration. |
+| Each day, after Inventory close | runner → agent | `DayObservation` for day `d`. The action window opens when it is sent. |
 | During the window | agent → runner | One or more `DayActionSet` messages for day `d`. |
 | After each agent message | runner → agent | `ActionReceipt`: whether the message was accepted as a candidate, its revision and digest, or the schema error. |
 | After the window closes and the day is committed | runner → agent | `ActionCommitted`: the action that was committed (its digest), its cause (`agent-submission` or a default cause), and for every command and line of it whether it was accepted or rejected, with the rejection code, path and detail. |
