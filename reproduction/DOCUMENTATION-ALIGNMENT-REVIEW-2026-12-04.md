@@ -184,3 +184,5 @@ The prior PASS covered the normative TAC SCM-08 rules/profile and the documents 
 - `agents/README.md` and `agents/MODELS.md` explicitly identify the house agents/models as legacy former-2026-profile material, not historical TAC SCM agents or TAC SCM-08-trained models. They are not presented as descriptions of the 2008 source.
 
 This follow-up is additive; it does not repeat the already accepted equation, table, profile-parameter, and normative-rule checks. It narrows the prior PASS wording: the local tournament documentation is consistent after the correction above, but the Rust runtime remains non-conformant or unverified in the gaps listed earlier. No author decision or approval is inferred.
+
+- `sdk/tac_scm_sdk/contracts.py`: corrected the inline comment that had incorrectly labeled the permissive local validation rule as `tac-scm-08`. The comment now identifies it as SDK behavior and states that Section 4.2 counts zero-quantity RFQs toward the five-per-product cap. Runtime validation logic was not changed.
