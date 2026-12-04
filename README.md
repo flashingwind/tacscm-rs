@@ -20,7 +20,7 @@
 
 ### 仕様書
 
-- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, Technical Report **CMU-ISR-08-117**, May 2008. The Markdown transcription is maintained in the private [`flashingwind/surimi-scm`](https://github.com/flashingwind/surimi-scm) repository and is available as the `references/surimi-scm` submodule at `original-specifications/tac-scm-08-source-transcription.md`. To initialize it after cloning, run `git submodule update --init references/surimi-scm`; access to the private repository is required.
+- John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne, and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, Technical Report **CMU-ISR-08-117**, May 2008. The Markdown transcription is maintained in the private [`flashingwind/surimi-scm`](https://github.com/flashingwind/surimi-scm) repository at [`original-specifications/tac-scm-08-source-transcription.md`](https://github.com/flashingwind/surimi-scm/blob/main/original-specifications/tac-scm-08-source-transcription.md). It is not included as a submodule in this repository; access the private source repository directly.
 - [CMU-ISR-08-117 — 公開版・本文](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)
 
 ### 元にしたソースコード
