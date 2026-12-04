@@ -1,7 +1,8 @@
 # TAC SCM-08 supplier market: formula transcription and code-level comparison
 
 - Target: CMU-ISR-08-117, May 2008, Sections 4.2–4.8
-- Public specification: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Full Markdown transcription: [`references/CMU-ISR-08-117.md`](../references/CMU-ISR-08-117.md)
+- Public specification: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Current code: `server/crates/engine-core/src/game.rs`, `arithmetic.rs`, `historical.rs`, `supplier_market_08.rs`
 - Status: former challenge posted-price and weighted allocator paths have been removed from runtime. The fixed TAC SCM-08 engine uses the dedicated expected/willing-capacity and normalized-reputation helpers. Exact supplier pricing/tier allocation remains unimplemented.
 
