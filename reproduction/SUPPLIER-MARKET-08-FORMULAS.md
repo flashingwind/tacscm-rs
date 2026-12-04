@@ -365,8 +365,8 @@ The supplement decision does not retroactively make every existing Rust behavior
 3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
 4. Implement reputation-tier price optimization and reserve-price quantity reduction.
 5. Resolve Eq. (23)/(24), conflict-set membership, and Complete-offer candidate/residual-capacity semantics. If the current Rust design is selected as a project supplement, document it as such and add regression coverage; do not claim it is an official 2008 rule.
-6. Add golden tests for every intermediate value in Tables 1–4.
+6. Add synthetic regression tests for the equations and separately retain Tables 1–4 as source-transcription reference data. Do not use values that conflict with the prose/equations as regression goldens.
 7. Implement the 2008 supplier delivery and payment/terminal rules.
 8. Run the Rust workspace test suite and Clippy in GitHub Actions before claiming implementation conformance.
 
-Do not change the production path until each scalar formula and worked-example test passes. The current fork's source code has not yet been built or tested locally.
+Do not change the production path until the relevant formula tests and source-to-code review pass. Current CI status must be checked for the exact code commit before reporting validation; local Cargo execution is not claimed.
