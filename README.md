@@ -67,7 +67,7 @@ GitHub Actionsは `server/` 以下の変更に対して、フォーマット、�
 
 MIT。上流のライセンス表示と著作権表示を保持してください。
 
-## 最新のCI検証
+## 以前のCI検証（#89）
 
 GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47247633783)は2026年12月4日にコミット `186d9105b477ba035906d4f5cc60eebf7f9cd602` で成功しました。
 
@@ -78,7 +78,7 @@ GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47
 
 これらは現在の再構成に対する内部ビルド・テストの検証です。2008年版MinneTACサーバーとの完全な動作同等性や、元のAgentWareワイヤープロトコルとの互換性を示すものではありません。
 
-## 未検証のサプライヤー市場変更
+## サプライヤー市場の追加検証状況
 
 サプライヤー市場の共有Completeスケジューラーまでを含むコードコミット `424ce7ee130db4167d7b9870a2d66fb01b400f5c` は、CI #101で全工程が成功しました。価格一致アサーションを追加した現在のコードHEAD `86476f73f04c6232fe9aceb02d4835239213337a` はCI #102で検証中です。
 
