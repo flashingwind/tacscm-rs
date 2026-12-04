@@ -128,13 +128,13 @@ Each day the agent sends to its factory a production schedule for its assembly c
 
 ### 3.2 Shipping
 
-Shipping is controlled by a delivery schedule, which the agent sends to its factory on a daily basis. The delivery schedule specifies products and quantities to be shipped on the following day, and which customer orders the shipments are to be applied to. All shipments are made from inventory, so that only PCs available in inventory can be shipped. The delivery schedule is processed sequentially until either all shipments have been made or no more shipments can be made due to lack of finished PC inventory. A delivery schedule submitted on day d will cause deliveries to arrive at the customer on day d+ 1. An example (assuming components in inventory):
+Shipping is controlled by a delivery schedule, which the agent sends to its factory on a daily basis. The delivery schedule specifies products and quantities to be shipped on the following day, and which customer orders the shipments are to be applied to. All shipments are made from inventory, so that only PCs available in inventory can be shipped. The delivery schedule is processed sequentially until either all shipments have been made or no more shipments can be made due to lack of finished PC inventory. A delivery schedule submitted on day \(d\) will cause deliveries to arrive at the customer on day \(d+1\). An example (assuming components in inventory):
 
-Day d Before the end of the day, the agent sends a production schedule for production on day d+ 1 to the factory.
+**Day \(d\):** Before the end of the day, the agent sends a production schedule for production on day \(d+1\) to the factory.
 
-Day d+ 1 During the day the factory produces the requested PCs. Before the end of the day the agent sends a delivery schedule, describing the deliveries for day d+ 2, to the factory.
+**Day \(d+1\):** During the day, the factory produces the requested PCs. Before the end of the day, the agent sends a delivery schedule, describing the deliveries for day \(d+2\), to the factory.
 
-Day d+ 2 PCs are shipped, and will arrive at the customer on the same day.
+**Day \(d+2\):** PCs are shipped and arrive at the customer on the same day.
 
 ### 3.3 Inventory storage costs
 
@@ -562,7 +562,7 @@ Once the reserve-price constraint is satisfied and quantities adjusted as necess
 
 In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
 
-In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\).[^3] Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
+In the example, RFQs 8, 3, 6 and 1 form a conflict set \(R_{conflict}\), with excess demand \(C^{conflict}=1026\). Partial-offer quantities are generated in two steps. First, an individual RFQ is limited to the cumulative free capacity available through its due-date lead-time index:
 
 \[
 \forall r\in R_{rep},\quad q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}
@@ -579,7 +579,7 @@ q^{partial}_r=q'_r-C^{conflict}
 \tag{24}
 \]
 
-The exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
+[^3]: The excess demand in Table 4, represented by the value of \(C_{d,i}^{avl}\), is smaller than the “excess” represented by \(C_{d,i}^{avl\prime}\) in Table 3 because the former is based on \(C_{d,i}^{w}\) (Equation 5), while the latter is based on \(C_d^{ac}\) (Equation 3).\n\nThe exponent \(m\) controls the relative allocation according to reputation. Equation (23) uses free capacity \(C^{fr}\), not actual capacity \(C^{ac}\). Equation (24) weights each RFQ by its reserve-price-adjusted quantity multiplied by inverse reputation raised to \(m\).
 
 **Table 4: Allocation data**
 
@@ -609,7 +609,7 @@ Suppliers ship complete orders to agents on or as soon as possible after the due
 
 ## 5 Customers
 
-Customers request PCs of different types to be delivered by a certain DueDate. Each request is for a quantity chosen uniformly in [qmin , qmax ] (see Table 7). Agents must bid to satisfy the entire order (both quantity and due date) for the customers to regard the bid.
+Customers request PCs of different types to be delivered by a certain due date. Each request is for a quantity chosen uniformly in \([q_{min},q_{max}]\) (see Table 7). Agents must bid to satisfy the entire order (both quantity and due date) for customers to regard the bid.
 
 ### 5.1 Customer demand
 
@@ -771,7 +771,7 @@ Four component type supply reports (one report for CPU, memory, hard disk, and m
 
 - Mean price per SKU for all components ordered during the period (this data is specified by SKU, so the price is available for individual CPU, motherboard, memory, and disk models).
 
-For each supplier, the market report gives the mean production capacity Cac for the period. Customer demand data includes request volume, order volume, and the average order price for each PC type during the reporting period.
+For each supplier, the market report gives the mean production capacity \(C^{ac}\) for the period. Customer demand data includes request volume, order volume, and the average order price for each PC type during the reporting period.
 
 The market reports allow agents to learn something about the state of the suppliers and customers and, also strategies employed by other competing agents. For instance an agent can detect the lack of availability of a particular PC type in the market from the customer demand reports and choose to target the niche. Similarly supply reports may give insight into supply procuring practices of other agents.
 
