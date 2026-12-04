@@ -14,7 +14,7 @@ School of Computer Science, Carnegie Mellon University, Pittsburgh, PA 15213.
 **Source PDF:** [Carnegie Mellon University report archive](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)  
 **Dropbox original:** `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/1732200209.pdf`
 
-> **Conversion note:** This is a Markdown transcription of the 22-page PDF, based on Dropbox text extraction. Paragraphs have been reflowed; section headings, captions, tables and lists have been structured for Markdown. Some equations are retained in fenced text blocks; other equation layouts remain in the extracted text. Verified equations (12)–(14) and (23)–(24) have been reconstructed as LaTeX from user-provided page images. Tables 1–4 have also been visually checked against PDF pages 11–14, including their column order and intermediate values. Other equation layouts have not all been checked. Figure captions are retained, but the original figure images are not embedded. The text extraction can lose mathematical layout and distinguish poorly between similar glyphs; consult the original PDF for remaining visual verification. A separate [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) provides LaTeX transcriptions for equations (1)–(27).
+> **Conversion note:** This file is a structured Markdown transcription of the 22-page report. Paragraphs, headings, lists, tables, footnotes and equations have been reformatted for readability; the wording and numerical values are retained from the report text extraction. Equations (12)–(14) and (23)–(24), and Tables 1–4, have additionally been checked against the user-provided images of printed pages 10–14. The remaining equations have been reconstructed from the extracted text and have not all been visually checked against page images. The original figures are represented by their captions; figure images are not embedded. Where the extraction did not preserve mathematical layout, the transcription is marked as reconstructed rather than presented as image-verified. See the [equation transcription and code comparison](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md) for the separate implementation audit.
 
 ---
 
@@ -209,145 +209,125 @@ Suppliers operate under the following assumptions:
 
 ### 4.2 Requesting supplies
 
-Each day, each agent may send up to five RFQs to each supplier for each of the products offered by that supplier, for a total of ten RFQs per supplier. Each RFQ r represents a request for a specified quantity qr of a particular component type c to be delivered on a date ir + 1
+Each day, each agent may send up to five RFQs to each supplier for each of the products offered by that supplier, for a total of ten RFQs per supplier. Each RFQ \(r\) represents a request for a specified quantity \(q_r\) of a particular component type \(c\), to be delivered on a date \(i_r+1\) days in the future, but only if the quoted price is no higher than a reserve price \(\rho_r\) per unit. If \(\rho_r=0\), this is interpreted as “unconstrained” and an offer will be generated regardless of unit price. If \(q_r=0\), a price will be quoted for the given due date, but no order can be made. RFQs with due dates beyond the end of the game, or with due dates earlier than 2 days in the future, will not be considered. Once the supplier computes prices, an offer will be generated for each RFQ \(r\), specifying a possibly reduced quantity \(q'_r\), such that the quoted unit price is no higher than \(\rho_r\). If the reserve-price constraint cannot be met, even for a single unit, then the quoted quantity \(q'_r\) will be 0 (see Section 4.6 for details).
 
-1 days in the future, but only if the quoted price is no higher than a reserve price ρr per unit. If ρr = 0, this is interpreted as “unconstrained” and an offer will be generated regardless of unit price. If qr = 0, a price will be quoted for the given due date, but no order can be made. RFQs with due dates beyond the end of the game, or with due dates earlier than 2 days in the future, will not be considered. Once the supplier computes prices, a bid will be generated for each RFQ r, specifying a possibly reduced quantity q′r, such that the quoted unit price is no higer than ρr. If the reserve price constraint cannot be met, even for a single unit, then the quoted quantity q′r will be 0 (see Section 4.6 for details).
+The supplier collects all RFQs received during the day and processes them together at the end of the day to find a combination of offers that approximately maximizes its revenue. On the following day, the supplier sends each agent an offer for each RFQ \(r\), containing the price \(P_r\), adjusted quantity \(q'_r\), and due date. It is possible that the supplier will not be able (or willing—see Section 4.4) to supply the entire quantity requested in the RFQ by the due date, even if the reserve price does not constrain the quantity. In this situation, and only if the reserve price specified in the RFQ is either 0 or high enough[^2], the supplier may respond by issuing up to two amended offers, each of which relaxes one of the two constraints, quantity or due date:
 
-The supplier collects all RFQs received during the day, and processes them together at the end of the day to find a combination of offers that approximately maximizes its revenue. On the following day, the supplier sends back to each agent an offer for each RFQ r, containing the price Pr, adjusted quantity q
+- A partial offer is generated if the supplier can deliver only part of the requested quantity on the due date specified in the RFQ (quantity relaxed). A partial offer is distinct from an offer quantity reduction due to the reserve-price constraint.
+- An earliest-complete offer is generated to reflect the earliest day (if not past the end of the game) that the supplier can deliver the entire quantity requested (due date relaxed).
 
-′ r, and due date. It is possible that the supplier will not be able (or willing
-
-– see Section 4.4 below) to supply the entire quantity requested in the RFQ by the due date, even
-
-1We use the term ir to denote the production lead time for an RFQ r that has a delivery due date of ir + 1.
-
-if the reserve price does not constrain the quantity. In this situation, and only if the reserve price specified in the RFQ is either 0 or high enough2 – the supplier may respond by issuing up to two amended offers, each of which relaxes one of the two constraints, quantity or due date:
-
-• A partial offer is generated if the supplier can deliver only part of the requested quantity on the due date specified in the RFQ (quantity relaxed). Note that a partial offer is distinct from offer quantity reduction due to the reserve-price constraint.
-
-• An earliest complete offer is generated to reflect the earliest day (if not past the end of the game) that the supplier can deliver the entire quantity requested (due date relaxed).
-
-Offers are received the day following the submission of RFQs, and the agent must choose whether to accept them. In case an agent attempts to order both the partial offer and the earliest complete offer, the supplier will consider only the order that arrives earlier, and it will ignore the subsequent order for the same RFQ. The example in Section 4.7 illustrates this process in some detail. Note that no offer will be made in case a supplier has no components to offer. This can happen at any time, but is most likely near the end of the game, if all of the supplier’s remaining capacity is already committed to agent orders.
+Offers are received the day following the submission of RFQs, and the agent must choose whether to accept them. If an agent attempts to order both the partial offer and the earliest-complete offer, the supplier will consider only the order that arrives earlier and ignore the subsequent order for the same RFQ. The example in Section 4.7 illustrates this process in some detail. No offer will be made if a supplier has no components to offer. This can happen at any time, but is most likely near the end of the game if all of the supplier’s remaining capacity is already committed to agent orders.
 
 Offers made by suppliers are valid only during the day they arrive. If the agent wishes to accept an offer, it must confirm by issuing an order to the supplier.
 
+[^1]: The report uses \(i_r\) to denote the production lead time for an RFQ \(r\) that has a delivery due date of \(i_r+1\).
+[^2]: “High enough” is typically somewhere in the range \([0.9,1.2]P_c^{base}\); how high depends on the supplier’s current daily capacity. See Section 4.6.Offers made by suppliers are valid only during the day they arrive. If the agent wishes to accept an offer, it must confirm by issuing an order to the supplier.
+
 ### 4.3 Daily production
 
-Every supplier has a dedicated line with some committed and some available capacity, for each component type it supplies. For every component produced by a supplier Cnom denotes the nominal capacity. The nominal capacity is the mean capacity and is used by the supplier for planning purposes. The actual production capacity Cacd for some component on day d is determined by a mean reverting random walk with a lower bound, as follows:
+Every supplier has a dedicated line with some committed and some available capacity for each component type it supplies. For every component produced by a supplier, \(C^{nom}\) denotes the nominal capacity. The nominal capacity is the mean capacity and is used by the supplier for planning purposes. The actual production capacity \(C_d^{ac}\) for some component on day \(d\) is determined by a mean-reverting random walk with a lower bound, as follows:
 
-Cacd = max (
+\[
+C_d^{ac}
+=
+\max\left(
+1,
+C_{d-1}^{ac}
++
+\operatorname{random}(-0.05,+0.05)C^{nom}
++
+0.01(C^{nom}-C_{d-1}^{ac})
+\right)
+\tag{3}
+\]
 
-1, Cacd−1 + random(−0.05,+0.05)C nom + 0.01
+where \(C_{d-1}^{ac}\) at the start of the game is typically \(C^{nom}\pm35\%\). At the start of every TAC day, the supplier computes \(C_d^{ac}\) for each of its production lines and produces components up to that limit, or to satisfy existing orders, whichever is less. In the case of “under capacity” (\(C_d^{ac}<C^{nom}\)), it is possible that some orders cannot be satisfied by their due dates. Missed orders are queued for delivery on the next possible day, with priority given to the most overdue missed orders. A delivery is made only when the entire quantity of the order can be satisfied. If a delivery cannot be made before the game ends, the supplier will deliver as much as it can on the last day.
 
-(
-
-Cnom − Cacd−1 ))
-
-(3)
-
-where Cacd−1 at the start of the game is typically C nom ± 35%. At the start of every TAC day the
-
-supplier computes Cacd for each of its production lines, and produces components up to that limit, or to satisfy existing orders, whichever is less. In the case of “under capacity” (Cacd < C
-
-nom), it is possible that some orders cannot be satisfied by their due dates. Missed orders are queued for delivery on the next possible day, with priority given to the most overdue missed orders. A delivery is made only when the entire quantity of the order can be satisfied. If a delivery can not be made before the game ends, the supplier will deliver as much as it can on the last day.
-
-Tournament values for Cnom and for Cacd−1 at the start of a game are given in Table 7 on page 19.
+Tournament values for \(C^{nom}\) and for \(C_{d-1}^{ac}\) at the start of a game are given in Table 7 on page 19.
 
 ### 4.4 Determining available capacity
 
-A supplier makes offers based on available uncommitted capacity and “divertable” inventory that has been built for future orders. For each of its production lines, a supplier bases its future plans
+A supplier makes offers based on available uncommitted capacity and “divertable” inventory that has been built for future orders. For each of its production lines, a supplier bases its future plans on the expected future capacity for that line, \(C_{d,i}^{ex}\), which gives the expected capacity for each day \(d+i\) in the future, based on the actual capacity \(C_d^{ac}\) for the current day \(d\).
 
-2Where “high enough” is typically somewhere in the range [0.9 . . . 1.2]Pbase ,c – how high depends on the supplier’s current daily capacity, see Section 4.6
+\[
+C_{d,i}^{ex}
+=
+\begin{cases}
+C_d^{ac}, & i=0,\\
+0.99C_{d,i-1}^{ex}+0.01C^{nom}, & i>0.
+\end{cases}
+\tag{4}
+\]
 
-on the expected future capacity for that line, Cexd,i, which gives the expected capacity for each day d+ i in the future, based on the actual capacity Cacd for the current day d.
+However, suppliers also wish to limit their long-term commitments by reserving some capacity for future business. At any time, each supplier is willing to commit its entire capacity for up to \(T_{short}\) days into the future. Beyond that date, the supplier reserves increasing amounts of its daily capacity so that at the beginning of the game, about half of its total capacity is reserved for later orders (at potentially higher prices). If we denote \(C_{d,i}^{w}\) as the capacity the supplier is willing to sell for orders due \(i\) days in the future, then
 
-Cexd,i =
+\[
+C_{d,i}^{w}
+=
+\begin{cases}
+C_{d,i}^{ex}, & i\leq T_{short},\\
+\left(1-z\max(0,i-T_{short})\right)C_{d,i}^{ex}, & i>T_{short}.
+\end{cases}
+\tag{5}
+\]
 
-{
+Standard game parameters (see Table 7) are \(T_{short}=20\) days and \(z=0.5\%\).
 
-Cacd : i = 0 0.99Cexd,i−1 + 0.01C
+For a day \(d+i\), \(i\) days in the future from the current day \(d\), \(C_{d,i}^{fr}\) denotes the free capacity for that day. \(C_{d,i}^{cm}\) denotes the committed capacity for outstanding agent orders that are due to be shipped on day \(d+i+1\), since components are shipped no sooner than the day following the day they are produced. Thus,
 
-nom : i > 0 (4)
+\[
+C_{d,i}^{fr}=C_{d,i}^{w}-C_{d,i}^{cm}
+\tag{6}
+\]
 
-However, suppliers also wish to limit their long-term commitments by reserving some capacity for future business. At any time, each supplier is willing to commit its entire capacity for up to Tshort days into the future. Beyond that date, the supplier reserves increasing amounts of its daily capacity so that at the beginning of the game, about half of its total capacity is reserved for later orders (at potentially higher prices). If we denote Cwd,i as the capacity the supplier is willing to sell for orders due i days in the future, then
+This means that free capacity on any given day can be positive if committed order volume due on the following day is less than daily capacity, or it may be negative.
 
-Cwd,i =
+We are now able to determine the capacity that is available to satisfy some set of requests due on day \(d+i+1\). That capacity is the sum of the current inventory \(I\), plus the sum of the free capacity between day \(d\) and day \(d+i\), less any capacity needed to satisfy commitments due after day \(d+i+1\).
 
-{
+\[
+C_{d,i}^{avl}
+=
+I+\sum_{j=1}^{i}C_{d,j}^{fr}
++
+\min_{k\in\{d+i+1,\ldots,E\}}
+\left(
+0,
+\sum_{j=i+1}^{k-d}C_{d,j}^{fr}
+\right)
+\tag{7}
+\]
 
-Cexd,i : i ≤ Tshort (1− z max(0, (i − Tshort )))C
+Note that current inventory \(I\) is computed each day after the day’s orders have been shipped to agents.
 
-ex d,i : i > Tshort
-
-(5)
-
-Standard game parameters (see Table 7) are Tshort = 20 days and z = 0.5%.
-
-For a day d + i, i days in the future from the current day d, C frd,i denotes the free capacity for that day. Ccmd,i denotes the committed capacity for outstanding agent orders that are due to be shipped on day d + i+ 1, since components are shipped no sooner than the day following the day they are produced. Thus,
-
-C frd,i = C w d,i − C
-
-cm d,i (6)
-
-This means that free capacity on any given day can be positive, if committed order volume due on the following day is less than daily capacity, or it may be negative.
-
-We are now able to determine the capacity that is available to satisfy some set of requests due on day d + i + 1. That capacity is the sum of the current inventory I, plus the sum of the free capacity between day d and day d + i, less any capacity needed to satisfy commitments due after day d+ i+ 1.
-
-Cavld,i = I +
-
-∑
-
-j=1
-
-C frd,j + min k∈d+i+1...E
-
-
-
-0, k−d ∑
-
-j=i+1
-
-C frd,j
-
-
-
- (7)
-
-Note that current inventory I is computed each day after the day’s orders have been shipped to agents.
-
-Available capacity is always non-negative (see Equation 16), because shipment dates are ad- justed as needed in response to changes in Cacd .
+Available capacity is always non-negative (see Equation 16), because shipment dates are adjusted as needed in response to changes in \(C_d^{ac}\).
 
 ### 4.5 Agent reputation
 
 Suppliers give preference in pricing and allocation to agents who are “better” customers (see Sec- tion 4.7). To accomplish this, each supplier keeps track of its interaction with each agent a by maintaining an “order ratio” ζa for each agent a. This ratio is 1 at the beginning of the game, and it is used to compute a reputation , which the supplier uses to discount the expected value of offers made to that agent.
 
-ζa = quantityPurchaseda quantityOffereda
+The order ratio for agent \(a\) is
 
-(8)
+\[
+\zeta_a=\frac{quantityPurchased_a}{quantityOffered_a}
+\tag{8}
+\]
 
-For each supplier, the quantityOffereda is the sum of the quantities in all the offers issued by the supplier to the agent a thus far, and quantityPurchased a is the total quantity that agent a
+For each supplier, \(quantityOffered_a\) is the sum of the quantities in all the offers issued by the supplier to agent \(a\) thus far, and \(quantityPurchased_a\) is the total quantity that agent \(a\) has purchased from the supplier. Agents have considerable control over this value, since they specify a reserve price in their RFQs to suppliers, and suppliers do not make offers for which computed prices exceed the reserve prices.
 
-has purchased from the supplier. Note that agents have considerable control over this value, since agents specify a reserve price in their RFQs to the suppliers, and suppliers do not make offers for which computed prices exceed the reserve prices.
+If an agent’s reserve price for a particular RFQ \(r\) cannot be met, the supplier will compute a reduced quantity \(q'_r\) that allows the reserve-price constraint to be met, and \(quantityOffered_r=q'_r\) (see Section 4.7 for details). If the reserve price for an RFQ can be met, but the quantity cannot be met because of the supplier’s capacity limitation, the agent may receive two offers: a partial offer (see Section 4.7.2) and an earliest-complete offer (see Section 4.7.3). The agent may order either but not both. For computing the reputation impact of a particular RFQ \(r\), however, \(quantityOffered_r\) is the greatest of the following three quantities:
 
-If an agent’s reserve price for a particular RFQ r cannot be met, then the supplier will compute a reduced quantity q′r that allows the reserve price constraint to be met, and quantityOfferedr = q
+1. The quantity in the partial offer.
+2. The quantity actually ordered, if the agent accepts the earliest-complete offer.
+3. 20% of the possibly reduced quantity \(q'_r\).
 
-′ r
+Since agents should not be punished for requesting the same components from two suppliers and purchasing from only one, we define a factor \(apr\) to represent the “acceptable purchase ratio”. There are two different values for this parameter. The value \(apr_1\) is used by suppliers of single-sourced components (CPUs), and the value \(apr_2\) is used by suppliers of components that have multiple suppliers (all components other than CPUs). See Table 7 for tournament values.
 
-(see Section 4.7 for details). If the reserve price for an RFQ can be met, but the quantity cannot be met because of the supplier’s capacity limitation, then the agent may receive two offers, a partial offer (see Section 4.7.2) and an earliest-complete offer (see Section 4.7.3), and the agent may order either but not both of them. However, for the purpose of computing the reputation impact of a particular RFQ r, quantityOfferedr will be the greatest of the following three quantities:
+The reputation \(rep_a\) for an agent \(a\) is then calculated as
 
-1. The quantity in the partial offer,
-
-2. The quantity actually ordered, in case the agent accepts the earliest-complete offer, or
-
-3. 20% of the possibly reduced quantity q′r.
-
-Since agents should not be punished for requesting the same components from two suppliers and purchasing from only one, we define a factor apr to represent the “acceptable purchase ratio”. There are two different values for this parameter. The value apr 1 is used by suppliers of single- sourced components (CPUs), and the value apr 2 is used by suppliers of components that have multiple suppliers (all components other than CPUs). See Table 7 for tournament values.
-
-The reputation repa for an agent a is then calculated as
-
-repa = min(apr , ζa)
-
-apr (9)
+\[
+rep_a=\frac{\min(apr,\zeta_a)}{apr}
+\tag{9}
+\]
 
 This mechanism is used to discourage agents from repeatedly requesting large quantities of a particular component, while having no intention to purchase. The objective of such a strategy could be, for example, to block other genuinely interested agents from procuring supplies, or to raise the prices of supplies for other agents. An agent that employs such a blocking strategy repeatedly would have a low repa, and hence each offer made against its RFQs is assumed to produce a lower contribution to the supplier’s profit than indicated by the offer price.
 
@@ -359,47 +339,32 @@ Pricing is based on the ratio of demand to supply. Higher ratios result in highe
 
 ex . This causes prices to rise and fall with variations in production capacity.
 
-On any day d the offer price of some component c that is due on day d+ i+ 1 (which must be produced by day d+ i) is given by
+On any day \(d\), the offer price of some component \(c\) that is due on day \(d+i+1\) (which must be produced by day \(d+i\)) is given by
 
-Pd,i = P base c
+\[
+P_{d,i}
+=
+P_c^{base}
+\left(
+1-\delta\frac{C_{d,i}^{avl\prime}}{iC_d^{ac}}
+\right)
+\tag{10}
+\]
 
-(
+where:
 
-1− δ
+- \(P_{d,i}\) is the offer price on day \(d\) for an RFQ due on day \(d+i+1\).
+- \(\delta\) is the price discount factor and has a standard tournament value of 50%.
+- \(P_c^{base}\) is the baseline price for components of type \(c\), given in Table 6.
+- \(C_d^{ac}\) is the supplier’s actual capacity on day \(d\), as given in Equation 3.
+- \(C_{d,i}^{avl\prime}\) is similar to \(C_{d,i}^{avl}\) in Equation 7, except that it ignores capacity limits, applies existing inventory \(I\) to existing demand only, and assumes that all RFQs for which offers are sent on day \(d\) will become commitments.
 
-(
+For clarity, availability is split into two terms:
 
-Cavl ′
-
-d,i
-
-i Cacd
-
-))
-
-(10)
-
-where
-
-- Pd,i is the offer price on day d for an RFQ due on day d+ i+ 1
-
-- δ is the price discount factor and has a standard tournament value of 50%
-
-- P basec is the baseline price for components of type c, given in Table 6
-
-- Cacd is the supplier’s actual capacity on day d as given in Equation 3
-
-• Cavl ′
-
-d,i is similar to C avl d,i given in Equation 7, except that it ignores capacity limits, applies
-
-existing inventory I to existing demand only, and assumes that all RFQs for which offers are sent on day d will become committed. For clarity, we split availability into two terms
-
-Cavl ′
-
-d,i = C prior d,i + C
-
-post d,i (11)
+\[
+C_{d,i}^{avl\prime}=C_{d,i}^{prior}+C_{d,i}^{post}
+\tag{11}
+\]
 
 where \(C_{d,i}^{prior}\) is the availability prior to day \(d+i\).
 
@@ -410,15 +375,16 @@ C_{d,i}^{prior}
 =
 iC_d^{ac}
 -
-\sum_{j=1}^{i} C_{d,j}^{rfq}
+\sum_{j=1}^{i}C_{d,j}^{rfq}
 +
 \min\left(
 0,
 I-\sum_{j=1}^{i}C_{d,j}^{cm}
 \right)
+\tag{12}
 \]
 
-and \(C_{d,i}^{post}\) is the negative of the capacity required on or before day \(d+i\) to meet commitments that are due on later days. Note that it is always the case that \(C_{d,i}^{post}\leq 0\).
+and \(C_{d,i}^{post}\) is the negative of the capacity required on or before day \(d+i\) to meet commitments that are due on later days. It is always the case that \(C_{d,i}^{post}\leq0\).
 
 **Equation (13) — post availability**
 
@@ -441,6 +407,7 @@ I_{d,i}^{post}
 \right)
 \Bigg)
 \end{aligned}
+\tag{13}
 \]
 
 where \(I_{d,i}^{post}\) is the inventory remaining after computing \(C_{d,i}^{prior}\), which is available to apply to commitments with due dates past day \(d+i+1\).
@@ -454,57 +421,39 @@ I_{d,i}^{post}
 0,,
 I-\sum_{j=1}^{i}C_{d,j}^{cm}
 \right)
+\tag{14}
 \]
 
-In these formulas, Crfqd,j is the total offer quantity due to be shipped on day d+j+1 represented by the set of agent RFQs under consideration (for some value y, this is the set of RFQs from agents with reputation ≥ y).
+In these formulas, \(C_{d,j}^{rfq}\) is the total offer quantity due to be shipped on day \(d+j+1\), represented by the set of agent RFQs under consideration. For some value \(y\), this is the set of RFQs from agents with reputation \(\geq y\).
 
-Note that the computed offer price Pd,i can be higher than P base c , since it is possible that C
-
-avl ′
-
-d,i < 0.
+The computed offer price \(P_{d,i}\) can be higher than \(P_c^{base}\), since it is possible that \(C_{d,i}^{avl\prime}<0\).
 
 ### 4.7 Offer processing
 
-Each supplier generates offers against agent RFQs in a way that approximately maximizes its expected revenue, treats all agents in a fair, predictable way, gives preference to agents with higher reputations (on the assumption that offers to them are more likely to be converted to orders), and reserves some portion of future capacity for future business. As a first approximation, given the set of RFQs Rc for a component c, the supplier attempts to maximize the objective function
+Each supplier generates offers against agent RFQs in a way that approximately maximizes its expected revenue, treats all agents in a fair, predictable way, gives preference to agents with higher reputations (on the assumption that offers to them are more likely to be converted to orders), and reserves some portion of future capacity for future business. As a first approximation, given the set of RFQs \(R_c\) for a component \(c\), the supplier attempts to maximize the objective function
 
-∑
-
-r∈Rc
-
-**Equation (15) — extracted text**
-
-```text
-q′r Pd,ir (15)
-```
+\[
+\max\sum_{r\in R_c}q'_rP_{d,i_r}
+\tag{15}
+\]
 
 where q′r ≤ qr is the quantity offered for RFQ r, and ir is the production lead time for RFQ r. The values of q′r are limited both by the capacity constraint
 
-∀k ∈ d+ 1 . . . E, k−d ∑
-
-j=1
-
-**Equation (16) — extracted text**
-
-```text
-(Cexd,j − C
-cm
-d,j ) ≥ 0 (16)
-```
+\[
+\forall k\in\{d+1,\ldots,E\},\quad
+\sum_{j=1}^{k-d}
+\left(C_{d,j}^{ex}-C_{d,j}^{cm}\right)\geq0
+\tag{16}
+\]
 
 and by the reserve-price constraint (see Equation 20). The supplier will make an offer with q′r = 0 if the offer price would be above the agent’s reserve price for the RFQ, and it will make an offer with q′r < qr if necessary to satisfy either the reserve-price constraint or the capacity constraint.
 
-Given the objective function, the pricing function, and the constraints, the supplier composes a set of offers that maximizes its revenue. But since price is a monotonically increasing function of committed capacity Ccmd,i on any given day d+ i, it is a reasonable approximation to maximize the quantity offered. All that is required is to maximize
+Given the objective function, the pricing function, and the constraints, the supplier composes a set of offers that maximizes its revenue. Since price is a monotonically increasing function of committed capacity \(C_{d,i}^{cm}\) on any given day \(d+i\), it is a reasonable approximation to maximize the quantity offered. All that is required is to maximize
 
-∑
-
-r∈Rc
-
-**Equation (17) — extracted text**
-
-```text
-q′r (17)
-```
+\[
+\max\sum_{r\in R_c}q'_r
+\tag{17}
+\]
 
 There may be many ways to solve this problem, but there is a reasonably simple approach that is predictable and achieves an intuitive “fairness.” We describe it here with an example. In Table 1, we see a few days of capacity and commitments for one of the component assembly lines of a supplier. We assume d = 16, Pbase ,c = 100, C
 
@@ -562,63 +511,46 @@ Because the pricing formula in Equation 10 depends on both past and future deman
 
 price constraint will receive a partial offer, and if necessary an earliest-complete offer, only for the reduced value q′r.
 
-To set values for Pr and q ′ r, we must maximize the quantity
+To set values for \(P_r\) and \(q'_r\), we must maximize the quantity
 
-∑
-
-r∈Rrep
-
-**Equation (18) — extracted text**
-
-```text
-q′r (18)
-```
+\[
+\max\sum_{r\in R_{rep}}q'_r
+\tag{18}
+\]
 
 subject to the following constraints:
 
 - Offer quantity cannot exceed request quantity.
 
-**Equation (19) — extracted text**
+**Offer quantity cannot exceed request quantity.**
 
-```text
-∀ r ∈ Rrep , qr ≥ q
-′
-r (19)
-```
+\[
+\forall r\in R_{rep},\quad q_r\geq q'_r
+\tag{19}
+\]
 
-• Offer price cannot exceed reserve price. Given the supplier price formula (Equation 10) we have
+**Offer price cannot exceed reserve price.** Given the supplier price formula (Equation 10), we have
 
-∀ r ∈ Rrep , ρr ≥ P base c
+\[
+\forall r\in R_{rep},\quad
+\rho_r\geq
+P_c^{base}
+\left(
+1-\delta\frac{C_{d,i_r}^{avl\prime}}{i_rC_d^{ac}}
+\right)
+\tag{20}
+\]
 
-(
+Into this expression we substitute Equations 12 and 13. Note that when we substitute Equations 12 and 13, the term \(C_{d,j}^{rfq}\) is the constrained request quantity of all requests \(R^*_{rep,d+j}\) due on day \(d+j+1\) from agents with reputations no lower than \(rep\). In other words, for some given value of \(rep\),
 
-1− δ
+\[
+C_{d,j}^{rfq}
+=
+\sum_{r\in R^*_{rep,d+j}}q'_r
+\tag{21}
+\]
 
-(
-
-Cavl ′
-
-d,ir
-
-ir Cacd
-
-))
-
-(20)
-
-into which we substitute Equations 12 and 13. Note that when we substitute Equations 12 and 13, the term Crfqd,j is the constrained request quantity of all requests Rrep∗,d+j due on day d + j + 1 from agents with reputations no lower than rep. In other words, for some given value of rep,
-
-Crfqd,j = ∑
-
-r∈Rrep∗,d+j
-
-**Equation (21) — extracted text**
-
-```text
-q′r (21)
-```
-
-• Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
+Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.Once the first two constraints are satisfied, remaining ties among RFQs are resolved by giving preference to earlier due dates.
 
 In our example, the RFQs in Table 2 are divided into reputation sets with reputation values of 1.0, 0.9, 0.7, and 0.6, giving us the four sets {1, 5}, {2, 4, 6, 8}, {3}, and {7}. In the first set, RFQs #1 and #5 get prices of 80.3 and 71.7 respectively. In the second set, RFQ #2 does not meet the reserve price constraint, #4 and #6 get prices of 80.6 and 94.7 respectively, and #8 gets a price of 90 at a reduced quantity q′8 = 120. In the third set, RFQ #3 gets a price of 121.3, and in the last set RFQ #7 gets a price of 90 at a reduced quantity q′7 = 520. Table 3 shows the situation after adding RFQs {1, 3, 4, 5, 6, 7, 8} to the schedule. The column Cavl
 
@@ -644,11 +576,10 @@ d,i shows the available capacity before scheduling the incoming RFQs. All of the
 
 Once the reserve-price constraint is satisfied and quantities adjusted as necessary to satisfy it, it is possible that capacity constraints will still not be satisfied. We must now adjust offer quantities so that the available capacity (see Equation 7) is non-negative. This constraint is expressed as
 
-**Equation (22) — extracted text**
-
-```text
-∀ g = [d+ 1 . . . E], Cavlg ≥ 0 (22)
-```
+\[
+\forall g\in\{d+1,\ldots,E\},\quad C_g^{avl}\geq0
+\tag{22}
+\]
 
 In our example, this constraint is violated because the unrestricted reserve price on RFQ #3 allowed for overcommitment. Since current capacity is used for setting prices, while expected capacity is used for making offers, this can result in overcommitment even if computed prices are less than 100% of base. Table 4 shows the capacity situation in our example. We do not have sufficient capacity to satisfy the requests for the first 4 days.
 
@@ -715,25 +646,31 @@ Customer demand is expressed as requests for quotes (customer RFQs or cRFQs), ea
 
 Customer requests are classified into three market segments: High range, Mid range, and Low range. For each of these segments, at the start of each day d, customers exhibit their demand by issuing N customer RFQs, according to the following distribution:
 
-**Equation (25) — extracted text**
+The number of customer RFQs issued in each market segment on day \(d\) is Poisson distributed:
 
-```text
-N = poisson(Qd) (25)
-```
+\[
+N\sim\operatorname{Poisson}(Q_d)
+\tag{25}
+\]
 
-whereQd is the “target average” number of customer RFQs for day d issued in each market segment. Qd will be varied using a trend τ that is updated by a random walk:
+where \(Q_d\) is the “target average” number of customer RFQs for day \(d\) issued in each market segment. \(Q_d\) will be varied using a trend \(\tau\) that is updated by a random walk:
 
-**Equation (26) — extracted text**
+\[
+Q_{d+1}
+=
+\min\left(Q_{max},\max\left(Q_{min},\tau_dQ_d\right)\right)
+\tag{26}
+\]
 
-```text
-Qd+1 = min(Qmax ,max(Qmin , τdQd)) (26)
-```
-
-**Equation (27) — extracted text**
-
-```text
-τd+1 = max(τmin ,min(τmax , τd + random(−0.01, 0.01)) (27)
-```
+\[
+\tau_{d+1}
+=
+\max\left(
+\tau_{min},
+\min\left(\tau_{max},\tau_d+\operatorname{random}(-0.01,0.01)\right)
+\right)
+\tag{27}
+\]
 
 Q0, the start value of Q, is chosen uniformly in the interval [Qmin , Qmax ] (see Table 7), and τ0, the start value of the τ , is 1.0. The trend τ is reset to 1.0 when the random walk exceeds the minimum or maximum boundaries. In other words, if τdQd < Qmin or τdQd > Qmax then τd+1 = 1.0 . This reduces the bimodal tendency of the random walk.
 
