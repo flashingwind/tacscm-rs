@@ -61,7 +61,7 @@ context.
   image.
 - **No state across games.** Every game starts a fresh container from the
   frozen image; whatever it writes is discarded.
-- **Supplier RFQ limit.** CMU-ISR-08-117, Section 4.2, permits up to five RFQs per supplier for each product that supplier offers (ten per supplier per day in total). A zero-quantity price probe is still an RFQ and counts toward the five for that supplier/product. The Python SDK constructor enforces this combined limit per supplier/component pair and raises `ContractError` if it is exceeded. Other SDK structural checks (id formats, duplicate ids, line limits and repeated supplier RFQ ids) also raise `ContractError`; an uncaught error ends the agent process and the seat receives default actions for the rest of the game.
+- **The SDK has an RFQ-count validation gap.** CMU-ISR-08-117, Section 4.2, permits up to five RFQs per supplier for each product that supplier offers (ten per supplier per day in total). A zero-quantity price probe is still an RFQ and counts toward the five for that supplier/product. The current Python SDK constructor instead allows up to five positive-quantity RFQs plus one zero-quantity probe for each supplier/component pair, so it can admit six where the source limit is five. This is a validation gap, not an expanded game rule. Do not use that extra allowance: keep the total at five or fewer per supplier/component per day. Other SDK structural checks (id formats, duplicate ids, line limits and repeated supplier RFQ ids) raise `ContractError`; an uncaught error ends the agent process and the seat receives default actions for the rest of the game.
 
 ## 3. Limits per seat
 
