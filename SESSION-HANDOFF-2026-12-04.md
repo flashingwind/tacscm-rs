@@ -662,3 +662,35 @@
 - Latest `main` HEAD: `6760124f567085d724f757dac9129f83f20f5be6`.
 - Code commit `396597d403027b585865996c3af0483e1b4e0fe9` is covered by CI #141 (`47407011416`): format, Python SDK tests, and frozen baseline generation passed; workspace tests were still in progress and Clippy pending at the latest check.
 - Comment-only code commits `b6aeff44b16b58e05bcc4baa01b782055f56d8e8` and `6760124f567085d724f757dac9129f83f20f5be6` clarify that daily capacity draw/truncation and initial uniform sampling are local assumptions. CI #143 (`47407568645`) was queued for HEAD `6760124f567085d724f757dac9129f83f20f5be6`; fetch its result before claiming full verification.
+
+
+## 2026-12-05 owner decision: use the current Rust version as the supplement source
+
+### Confirmed decision
+
+- The project owner clarified that the proposed supplement source is the current Rust version in `flashingwind/tacscm-rs`, not the 2007 specification.
+- The owner agreed to the following policy: clear CMU-ISR-08-117 rules remain authoritative; where the 2008 report still contains an internal contradiction, the current Rust implementation, design documentation, and regression tests may supply a project-level supplement when they define one consistent behavior.
+- Such behavior must be labeled `rust-supplement`, never represented as an official TAC SCM-08 rule. Approximate or inconsistent code, unintegrated helpers, or behavior not backed by coherent tests remains unresolved.
+- This is a narrow supplement for unresolved contradictions. It does not authorize importing all rules from another year or silently changing explicit 2008 rules.
+- No separate decision ledger exists in this repository. The owner decision is recorded in the canonical supplier-market formula audit, implementation plan, README, and this handoff.
+
+### Initial review of current Rust evidence
+
+- Worked-example Tables 1–4: runtime follows the explicit Section 4.2 RFQ eligibility and equation-based lead-time mapping; the existing owner decision to prefer prose/equations over contradictory table values remains the applicable resolution. This is not a separate Rust-only rule.
+- Equation (23): `game.rs::clear_supplier_rfqs` currently uses sequential `maximum_cumulative_quantity` allocation against cumulative budgets. It does not implement the printed Eq. (23) as an independently resolved per-RFQ cap. The printed `q'_r` ambiguity therefore remains unresolved.
+- Conflict-set allocation: `supplier_market_08::allocate_conflict_set` has an isolated synthetic equation test but is not called by production allocation. It cannot yet serve as the runtime supplement.
+- Complete alternatives: runtime uses `SupplierRfqQuantityStages`, `residual_daily_capacity`, and `earliest_complete_days`, but supplies all capacity-partial RFQs as candidates and subtracts all on-date allocations. The audit already flags this as not source-verified; it is not yet promoted to a supplement.
+- Actual-capacity draw/rounding and final down-payment refund are source omissions, not internal contradictions. They remain documented local assumptions and are outside this narrow supplement decision.
+
+### Documentation changes
+
+- `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`: added the owner-confirmed Rust supplement policy and an initial disposition table; corrected the old immediate plan and visual-verification wording so contradictory worked-example values are not described as golden regression targets.
+- `reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`: recorded the supplement hierarchy and current unresolved items.
+- `README.md`: added a concise statement and link to the formula audit.
+- Updated files were written sequentially through GitHub's contents API. Dropbox/local working-copy synchronization was not checked.
+
+### Verification and remaining work
+
+- Documentation changes only; no Rust source or tests were changed and no new CI run was triggered.
+- Re-fetch the updated README, formula audit, implementation plan, and this handoff before treating the documentation update as complete.
+- Continue by evaluating each remaining contradiction against current production code, design documentation, and tests. Only promote a behavior to `rust-supplement` when those sources agree; otherwise leave it unresolved.
