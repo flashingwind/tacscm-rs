@@ -163,3 +163,11 @@ The canonical transcription `original-specifications/tac-scm-08-source-transcrip
 The 36-document `tacscm-rs` inventory and the TAC SCM-08 source-bearing documents in `surimi-scm` have been reviewed for source authority, bibliography, source/transcription location, equation/table verification status, implementation-status wording boundaries, and historical supersession. The source/documentation consistency review is **PASS for the defined TAC SCM-08 documentation scope**. This is not a claim that every unrelated Kamaboko design, experiment, or historical handoff document restates the 2008 specification, nor that every historical checkpoint has been rewritten. Such materials are retained in their own project scope and classified as non-normative/history.
 
 No Rust implementation review or runtime-conformance conclusion is part of this document review.
+
+
+### Final re-fetch verification
+
+- `tacscm-rs/main` after recording the final handoff: `6e91427f9d69930d86c90f699beb23f8621458ca`.
+- `surimi-scm/main`: `dc8987cb8dacc20b4f64dd2793d0fb8404fce726`.
+- Re-fetched the updated source index, source-bearing supplier-market audit and player API proposal. Both TAC SCM-08 research documents now point to the CMU archive; the old Academia URL is absent from those current files.
+- Re-fetched this review and the session handoff after updates. Both record the review scope and final PASS disposition.
