@@ -257,7 +257,7 @@ Published price-setting results include:
 
 After capacity allocation, RFQs 8, 3, 6 and 1 form a conflict set with excess demand 1,026. Published partial quantities for that conflict set are 100, 958, 1,660 and 876 respectively. Earliest-complete offers are then generated for RFQ 1 (day 20) and RFQs 3, 6 and 8 (day 21); no earliest-complete offer is generated for RFQ 7 because its reduction was caused by the reserve-price constraint.
 
-**Visual verification:** the user-provided screenshots of PDF pages 11–14 were used to check Tables 1–4, including their column order and intermediate values. The transcribed rows above match those images. These values can now be used as source-backed golden-test expectations; the Rust implementation still needs to be tested against them.
+**Visual verification:** the original 26-page PDF attached to the conversation was rendered and inspected page by page. Tables 1–4 were checked against the original pages 11–14, including their column order and intermediate values; Tables 5–7 were checked against pages 17–19. Equations (1)–(27) were also checked against their original page images. The published worked-example rows above match the source. These values can be used as source-backed golden-test expectations; this verification establishes the transcription against the PDF, not runtime conformance.
 
 ## 5. Immediate implementation sequence
 
