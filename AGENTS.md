@@ -5,7 +5,7 @@
 ## 0. 原典と仕様判断の優先順位
 
 - このプロジェクトでTAC SCM-08のゲーム規則・数値・数式を確定するときの原典は、John Collins et al., *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008（CMU公式アーカイブの[原典PDF](http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf)）である。
-- リポジトリ内の [`references/CMU-ISR-08-117.md`](references/CMU-ISR-08-117.md) は、その原典PDFの本文を参照しやすくしたMarkdown転記であり、以後の調査・実装・監査では最初に参照する一次資料として扱う。原典の書誌情報・本文・式・表を確認するときは、このファイルの該当箇所を直接読む。ファイル冒頭の転記注記に記載された確認範囲と制約も守る。
+- 原典PDFの本文を参照しやすくしたMarkdown転記は、非公開リポジトリ [`flashingwind/surimi-scm`](https://github.com/flashingwind/surimi-scm) の `original-specifications/tac-scm-08-source-transcription.md` に保管する。仕様調査・実装・監査では同ファイルを参照し、冒頭の転記注記に記載された確認範囲と制約を守る。
 - Markdown転記と原典PDFの間に食い違い、欠落、判読上の疑義が見つかった場合は、原典PDFを優先し、該当ページを照合する。Markdownにない図版やレイアウト情報を推測で補わない。
 - 2006年版・2007年版、旧実装、Web上の解説、既存コード、過去の監査文書は補助資料であり、2008年版原典の代わりにしない。特に2008年版で訂正されたSection 4の数式は、旧版の式で置き換えない。
 - 仕様を説明・変更するときは、可能な限り原典の節番号・式番号・表番号とMarkdown転記の該当箇所を示す。原典に書かれた規則、転記上の判断、実装上の解釈、未確認事項を区別し、原典にない実装詳細を原典の規則として扱わない。
