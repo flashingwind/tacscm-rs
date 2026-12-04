@@ -1123,6 +1123,9 @@ impl From<supplier_market_08::SupplierMarket08Error> for GameError {
             supplier_market_08::SupplierMarket08Error::InvalidReputation => {
                 Self::ConfigurationInvalid("supplier reputation")
             }
+            supplier_market_08::SupplierMarket08Error::InvalidQuantityStages => {
+                Self::ConfigurationInvalid("supplier RFQ quantity stages")
+            }
             supplier_market_08::SupplierMarket08Error::Overflow => {
                 Self::Arithmetic(ArithmeticError::Overflow)
             }
