@@ -1,0 +1,59 @@
+# TAC SCM-08 supplier market: indexed-text re-audit (2026-12-04)
+
+- Primary document: John Collins, Alex Rogers, Raghu Arunachalam, Norman Sadeh, Joakim Eriksson, Niclas Finne and Sverker Janson, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117, May 2008, 26 pages.
+- Public indexed copy: https://www.academia.edu/129902363/The_Supply_Chain_Management_Game_for_the_2008_Trading_Agent_Competition
+- Evidence type: searchable text extracted from the listed PDF by web search. The page itself could not be opened by the current retrieval interface. No PDF bytes, checksum, or page-image verification were obtained in this pass.
+- Use this note to refine the implementation plan, not to certify the transcription of equations (12)–(14) or the OCR-rendered subscripts as executable truth.
+
+## Confirmed from the indexed 2008 text
+
+### Supplier pricing and winning-RFQ stage (Sections 4.6–4.7.1)
+
+1. The price for an RFQ due on day d+i+1 is based on the projected availability C'_{d,i}^{avl}, current actual capacity C_d^{ac}, lead time i, component base price, and discount factor: P'_{d,i} = P_c^{base}(1 - delta C'_{d,i}^{avl}/(i C_d^{ac})). The standard discount factor is 0.5.
+2. Price availability is split into prior and post terms. The text explicitly says that pricing uses projected actual capacity, not expected capacity; existing inventory is applied to existing demand, and all RFQs being priced are assumed to become commitments.
+3. The RFQ set is processed from highest reputation to lowest. RFQs with equal reputation are considered together. Prices for the same reputation and due date are equal, and lower-reputation demand does not affect the prices set for a higher-reputation tier.
+4. Pricing cannot be solved RFQ-by-RFQ because the price formula depends on both prior and future demand. For each reputation tier, the supplier jointly chooses reduced quantities q'_r to maximize sum(q'_r), subject to q'_r <= q_r and the reserve-price constraint P_{d,i_r} <= rho_r.
+5. For the pricing calculation at reputation threshold rep, the future RFQ quantity C^{rfq}_{d,j} is the sum of q'_r due on day d+j+1 from agents whose reputation is at least rep. This means higher-reputation tiers already processed remain in the demand projection for lower tiers.
+6. The specification says that capacity constraints are ignored during the price-setting stage; capacity is handled in the subsequent offer-allocation stages. Thus reserve-price quantity reduction and capacity shortage are distinct causes of a partial offer.
+
+### Partial offers (Section 4.7.2)
+
+1. After the reserve-price stage, the supplier checks the availability constraint for every future day g in [d+1, E].
+2. If capacity is insufficient, it identifies conflict sets and computes the excess demand C_conflict. The worked example identifies RFQs 8, 3, 6, and 1 as one conflict set with excess 1,026 units.
+3. The conflict-set reduction is proportional to q'_r / reputation_r^m, with m=3.0 in the standard game. The published example yields partial quantities 100, 958, 1,660, and 876 for RFQs 8, 3, 6, and 1 respectively.
+4. The text also requires reducing an individually impossible request to physically producible capacity before distributing a shared shortage. The indexed equation's superscripts are not reliable enough to freeze the exact capacity term without checking the PDF page image.
+5. The 2008 text says conflict sets can be identified from negative availability on day d+1. The exact general procedure for partitioning multiple overlapping shortages still needs to be turned into explicit golden tests, rather than inferred only from the single worked example.
+
+### Earliest-complete offers (Section 4.7.3)
+
+1. Only conflict-set RFQs caused by capacity shortage are candidates for an earliest-complete offer. An RFQ whose quantity was reduced solely to meet its reserve price does not receive an earliest-complete offer.
+2. Process candidate RFQs in descending reputation order. Allocate remaining daily available capacity to complete the full reduced request and set its earliest completion date.
+3. RFQs tied on reputation share equally the capacity available on each day while requests remain unsatisfied. The text notes this usually gives smaller requests earlier completion dates.
+4. The worked example gives RFQ 1 an earliest-complete date of day 20 and RFQs 3, 6, and 8 a date of day 21.
+
+## Current Rust implementation comparison
+
+- `server/crates/engine-core/src/game.rs::clear_supplier_rfqs` still prices each RFQ with `historical_supplier_price(base, supply, committed, batch_requested_quantity, reputation)`.
+- It then admits requests by checking the reserve price against that approximation and allocates offers sequentially using `maximum_cumulative_quantity` and a shared shadow array.
+- Alternative/earliest offers are currently searched with an empty shadow per request. This is not the tier-wise shared-capacity algorithm described above.
+- `server/crates/engine-core/src/supplier_market_08.rs` contains isolated helpers for the Eq. (10) price expression, candidate Eq. (11)–(14) availability, Eq. (24) conflict allocation, and earliest-complete scheduling. The Eq. (11)–(14) candidate remains explicitly provisional; neither allocation helper is connected to `clear_supplier_rfqs`.
+- The conflict allocator reproduces the worked example's four partial quantities. Its largest-remainder tie fallback (earlier due date, then input order) is not stated by the indexed specification and must remain marked provisional.
+
+## Remaining evidence gate
+
+- Obtain the actual May 2008 PDF or a dependable mirror, record its retrieval URL, size and SHA-256, and visually inspect the pages containing Sections 4.6–4.7 and Tables 1–4.
+- Confirm equation (12)'s inventory/commitment term, equation (13)'s future summation bounds, equation (14)'s definition of post-prior inventory, and the superscript/index of the individual-capacity bound in equation (23).
+- Confirm the intermediate columns and row ordering of Tables 1–4 from page images before promoting the worked-example figures into executable golden fixtures.
+- Until that check is complete, do not wire `candidate_price_available_capacity` or `offer_price` into production `clear_supplier_rfqs`. Build only source-independent scaffolding and tests whose behavior is unambiguous from the text.
+
+## Acquisition lead
+
+CMU Libraries states that its technical-report collection includes more than 70,000 reports, that technical reports are searchable in the CMU library catalog by title with Material Type filtered to TECH-RPT, and that many are held offsite and requestable. This is a viable institutional retrieval route for CMU-ISR-08-117; availability of this specific item has not been confirmed.
+
+- CMU technical report search guidance: https://guides.library.cmu.edu/infosys/reports
+- CMU library catalog: https://www.library.cmu.edu/find
+
+## Decision
+
+No author decision was made. This is an evidence/audit note only. It does not change the TAC SCM-08 scope, the independent `tacscm-rs` repository, or any decision-register entry.
+
