@@ -630,3 +630,12 @@
 - The current `optimize_reserve_price_quantities` applies the strictest positive reserve among all requests at the same reputation tier and lead time as a common price cap. This does not fully solve the Section 4.7.1 winning-set selection problem.
 - The 2008 prose explicitly says RFQ #2 does not meet its reserve while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The current common-minimum-reserve approach cannot represent this distinction and can unnecessarily reduce the higher-reserve RFQ. Do not report Equations (18)–(21) as fully implemented.
 - Next pricing task: implement source-consistent selection of the winning RFQ subset (with q'_r=0 for non-winning RFQs), preserving cross-date prefix coupling, and add a synthetic regression test reflecting the RFQ #2/#4 prose distinction. Continue to avoid using conflicting table values as expected outputs.
+
+
+### Winning RFQ subset search and performance follow-up (2026-12-05)
+
+- Added `select_winning_reserve_price_quantities` around the tier prefix solver and connected it to `clear_supplier_rfqs`. It tests removing the lowest positive-reserve group for each tier/lead time, keeps an exclusion only if the tier's total q' increases, and prefers removing a later due date when candidate exclusions yield equal totals. It repeats until no single-group exclusion improves the objective.
+- A synthetic test covers the Section 4.7.1 prose distinction: the lower-reserve RFQ is excluded while the higher-reserve RFQ at the same tier/date remains. It does not use the inconsistent Table 1–4 numbers.
+- This is a deterministic greedy local search, not an exhaustive global optimum. Simultaneous exclusions across multiple lead times may be missed. Do not claim complete exact solution of Equations (18)–(21).
+- Prefix sums are precomputed inside the tier solver, and the runtime pricing horizon is trimmed to the latest relevant RFQ/commitment lead time. This avoids repeated full-horizon scans.
+- CI #131 (`47404842035`) failed rustfmt only; formatting was corrected. CI #132 (`47405033101`) had passed formatting, Python SDK tests, and baseline generation, and was still running workspace tests at the time of this note. Commit `470e74a8613e8470ff3e9594865f5e23adf8810b` has a pending CI run; fetch its final result before claiming pass.
