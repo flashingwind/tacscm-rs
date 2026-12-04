@@ -4389,6 +4389,10 @@ impl GameEngine {
                     due_day: r.due_day,
                 })
                 .collect::<Vec<_>>();
+            let eligible_ids = eligible
+                .iter()
+                .map(|request| request.id.clone())
+                .collect::<BTreeSet<_>>();
             let mut shadow = [0_u64; DAYS as usize];
             let mut allocations = BTreeMap::new();
             for request in &eligible {
@@ -4406,11 +4410,22 @@ impl GameEngine {
             {
                 let empty_shadow = [0_u64; DAYS as usize];
                 for (agent, request, engine_rfq) in &requests {
-                    if request.quantity == 0
-                        || allocations.get(engine_rfq).copied().unwrap_or(0) == request.quantity
-                    {
+                    if !eligible_ids.contains(engine_rfq) {
                         continue;
                     }
+                    let allocated = allocations.get(engine_rfq).copied().unwrap_or(0);
+                    let stages = supplier_market_08::SupplierRfqQuantityStages {
+                        requested: request.quantity,
+                        // The joint reserve-price optimizer is not integrated
+                        // yet. For currently price-eligible RFQs, q'_r remains
+                        // the full request; rejected prices produce no
+                        // earliest-complete alternative.
+                        reserve_adjusted: request.quantity,
+                        capacity_partial: (allocated < request.quantity).then_some(allocated),
+                    };
+                    let Some(complete_quantity) = stages.earliest_complete_quantity()? else {
+                        continue;
+                    };
                     for due_day in request.due_day + 1..DAYS {
                         let index = usize::try_from(due_day).unwrap();
                         let posted = historical_supplier_price(
@@ -4430,10 +4445,13 @@ impl GameEngine {
                             &empty_shadow,
                             &budgets,
                             due_day,
-                            u64::from(request.quantity),
-                        ) == u64::from(request.quantity)
+                            u64::from(complete_quantity),
+                        ) == u64::from(complete_quantity)
                         {
-                            alternatives.insert(engine_rfq.clone(), (due_day, posted));
+                            alternatives.insert(
+                                engine_rfq.clone(),
+                                (due_day, posted, complete_quantity),
+                            );
                             break;
                         }
                     }
@@ -4442,6 +4460,15 @@ impl GameEngine {
             for (agent, rfq, engine_rfq) in requests {
                 let quantity = allocations.get(&engine_rfq).copied().unwrap_or(0);
                 let posted = request_prices[&engine_rfq];
+                let stages = supplier_market_08::SupplierRfqQuantityStages {
+                    requested: rfq.quantity,
+                    // Until the tier-wise reserve-price optimizer is connected,
+                    // the eligible request quantity is the current q'_r.
+                    reserve_adjusted: rfq.quantity,
+                    capacity_partial: (eligible_ids.contains(&engine_rfq)
+                        && quantity < rfq.quantity)
+                        .then_some(quantity),
+                };
                 let kind = if rfq.quantity == 0 {
                     SupplierOfferKind::Probe
                 } else if quantity > 0 {
@@ -4507,7 +4534,7 @@ impl GameEngine {
                 let exposure = if rfq.quantity == 0 {
                     0
                 } else if quantity > 0 || alternatives.contains_key(&engine_rfq) {
-                    quantity.max(rfq.quantity / 5)
+                    stages.reputation_exposure(None)?
                 } else {
                     0
                 };
@@ -4534,7 +4561,9 @@ impl GameEngine {
                     EventVisibility::Private(agent.clone()),
                 )?;
                 self.supplier_lines[line_index].offers.push(on_date);
-                if let Some((alternative_day, alternative_price)) = alternatives.get(&engine_rfq) {
+                if let Some((alternative_day, alternative_price, complete_quantity)) =
+                    alternatives.get(&engine_rfq)
+                {
                     let complete = supplier_offer(
                         &engine_rfq,
                         &group,
@@ -4542,7 +4571,7 @@ impl GameEngine {
                         &supplier,
                         &component,
                         SupplierOfferKind::Complete,
-                        rfq.quantity,
+                        *complete_quantity,
                         *alternative_day,
                         *alternative_price,
                         self.day + 1,
