@@ -518,6 +518,54 @@ pub fn earliest_complete_days(
     Ok(completed)
 }
 
+/// Convert cumulative capacity limits into non-negative daily capacity
+/// buckets for earliest-complete scheduling. `cumulative_budgets` is the
+/// cumulative capacity remaining after existing commitments; `reserved_by_due_day`
+/// contains the on-date offers already allocated by due date. A suffix minimum
+/// reserves enough capacity for every later due-date constraint. The returned
+/// buckets are indexed from `first_due_day` and sum to the cumulative
+/// capacity that can safely be consumed by complete alternatives.
+pub fn residual_daily_capacity(
+    cumulative_budgets: &[u64],
+    reserved_by_due_day: &[u64],
+    first_due_day: usize,
+) -> Result<Vec<u64>, SupplierMarket08Error> {
+    if cumulative_budgets.len() != reserved_by_due_day.len()
+        || first_due_day > cumulative_budgets.len()
+    {
+        return Err(SupplierMarket08Error::InvalidHorizon);
+    }
+
+    let mut cumulative_reserved = 0_u128;
+    let mut residual_by_due_day = vec![0_u64; cumulative_budgets.len()];
+    for day in first_due_day..cumulative_budgets.len() {
+        cumulative_reserved = cumulative_reserved
+            .checked_add(u128::from(reserved_by_due_day[day]))
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let residual = u128::from(cumulative_budgets[day]).saturating_sub(cumulative_reserved);
+        residual_by_due_day[day] =
+            u64::try_from(residual).map_err(|_| SupplierMarket08Error::Overflow)?;
+    }
+
+    let mut cumulative_available = vec![0_u64; cumulative_budgets.len()];
+    let mut suffix_minimum = u64::MAX;
+    for day in (first_due_day..cumulative_budgets.len()).rev() {
+        suffix_minimum = suffix_minimum.min(residual_by_due_day[day]);
+        cumulative_available[day] = suffix_minimum;
+    }
+
+    let mut previous = 0_u64;
+    let mut daily = Vec::with_capacity(cumulative_budgets.len() - first_due_day);
+    for cumulative in cumulative_available.iter().skip(first_due_day) {
+        let available = cumulative
+            .checked_sub(previous)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        daily.push(available);
+        previous = *cumulative;
+    }
+    Ok(daily)
+}
+
 /// Equations (8)-(9): normalized supplier reputation, in parts per million.
 /// purchased and offered are cumulative quantities, excluding the common
 /// initial endowment and daily recovery; those are added by the caller.
@@ -562,7 +610,8 @@ mod tests {
     use super::{
         PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set, available_capacity,
         candidate_price_available_capacity, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, reputation_ppm, willing_capacity, willingness_factor_ppm,
+        free_capacity, offer_price, reputation_ppm, residual_daily_capacity, willing_capacity,
+        willingness_factor_ppm,
     };
 
     #[test]
@@ -749,6 +798,16 @@ mod tests {
         assert_eq!(
             allocate_conflict_set(&requests, 1_026).unwrap(),
             vec![100, 958, 1_660, 876]
+        );
+    }
+
+    #[test]
+    fn residual_daily_capacity_reserves_on_date_offers_and_future_commitments() {
+        let budgets = [0, 0, 10, 12, 15, 20];
+        let on_date_reserved = [0, 0, 4, 2, 0, 0];
+        assert_eq!(
+            super::residual_daily_capacity(&budgets, &on_date_reserved, 2).unwrap(),
+            vec![6, 0, 3, 5]
         );
     }
 
