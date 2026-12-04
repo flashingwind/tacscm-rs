@@ -437,3 +437,35 @@
 - Dropbox内作業コピーのHEADは `54f2b65ee44af549f5211638d04e737878f9a1a1`。比較時点のGitHub `main` はそこから17コミット先行し、旧サブモジュール状態も残っていたため、古い作業コピーを上書きせずGitHub `main` を直接更新した。Dropbox同期は未確認。
 - この追記直前のGitHub `main` HEAD：`835ad95206c4522240a6d74543f6537d26f52329`。この引き継ぎ追記後の最終HEADはGitHubから再取得して確認する。
 - 現runtimeのsupplier pricing、tier-wise reserve-price optimization、conflict-set partial allocationは未完成。共有earliest-complete schedulerは統合済みだが、候補集合と残余容量計算の原典照合は未完了。文書整合性レビューをruntime適合の証明として扱わない。
+
+
+## 2026-12-05 文書整合性レビュー完了
+
+### 対象と判定
+
+- TAC SCM-08再現リポジトリ `flashingwind/tacscm-rs` の現行 `main` にある36件のプロジェクト文書・テキスト資料を対象とした。Yomiyasuスキルの同梱リソース35件はゲーム仕様資料ではないため対象外。
+- 先行の36文書レビューを基準に、前回レビュー開始HEADからの16コミット分の変更ファイルを再確認した。規範ルール、標準プロファイル、式・表の転記監査、実装状況の説明、SDK／ローカルrunner境界、ローカル大会の説明、歴史的監査記録を区分して確認。
+- 原典転記の根拠はCMU-ISR-08-117のPDF全26ページ。式(1)〜(27)、表1〜7のページ画像照合済み。SHA-256 `d52d4138a94570a5f20476004c472b231396e904aac15a7932ba5e6d0073a4af`。
+- 別リポジトリ `flashingwind/surimi-scm` ではTAC SCM-08原典を引用・解釈する資料を確認し、原典README、supplier-market差分監査、supplier-market照合、player API proposal、再現計画を更新した。蒲鉾SCM全体の49文書をTAC SCM-08規範資料と誤認しないよう、役割を区別した。
+
+### 変更
+
+- `surimi-scm/original-specifications/README.md`: 2008年原典の書誌をCollins et al., CMU-ISR-08-117 (May 2008)へ修正し、CMU公式アーカイブを一次リンクに設定。蒲鉾SCMの既存コード優先方針と、TAC SCM-08原典の権威順位を明確に分離。
+- `surimi-scm/research/tacscm08-v1.1-difference-audit.md`: Academia転載URLをCMU公式アーカイブに変更。
+- `surimi-scm/research/tacscm08-supplier-market-verification.md`: 2008年原典URLをCMU公式アーカイブに変更。
+- `surimi-scm/specifications/player-api-design-proposal.md`: 2008年仕様書URLをCMU公式アーカイブに変更。
+- `surimi-scm/research/tacscm-reproduction-project-plan.md`: PDF未取得・画像未照合とする過去の時点記録が現状と混同されないよう、現行の全文ページ画像照合状態を追記。
+- `tacscm-rs/reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md`: 現行HEAD、横断レビュー、修正内容、判定を追記。文書レビュー範囲を明記。
+
+### 現在のGitHub状態
+
+- `tacscm-rs/main`: レビュー追記コミット `6984889553856c11b472afb7393ccfe4eceda796`。
+- `surimi-scm/main`: 最終文書更新コミット `d6ffb023ea1361cea1993715705ccae14d08306d`。
+- GitHub上の更新は完了。ローカル作業コピーの同期状態は確認していない。
+
+### 判定・境界
+
+**TAC SCM-08原典と、TAC SCM-08の規範・照合ドキュメントの整合性レビューはPASS。** これは原典転記・文書間の参照先・書誌・検証範囲・歴史的記録の位置付けの判定であり、Rust実装の原典適合性や実行時挙動の判定ではない。蒲鉾SCMの設計・実験資料はTAC SCM-08の規範文書ではないため、別スコープとして扱う。
+
+- Rustコード変更なし。Rustテスト・Clippyはこの文書レビューでは実施対象外。
+- 歴史的な引き継ぎ・監査記録は当時の記録として保持し、現在の状態と異なる記述には後続の明示的なsupersessionを付す。履歴を現在の記述に書き換えない。
