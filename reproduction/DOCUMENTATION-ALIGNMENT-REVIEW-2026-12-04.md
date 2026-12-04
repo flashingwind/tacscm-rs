@@ -285,3 +285,13 @@ The earlier 2026-12-05 checkpoint above is superseded for pricing status by the 
 ### Additional limitation identified in the intermediate reserve optimizer
 
 The code currently applies the strictest positive reserve among all RFQs at the same reputation tier and lead time as a shared cap. This is not yet the full Section 4.7.1 winning-set selection. The source prose explicitly says RFQ #2 does not meet its reserve while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The current common-minimum-reserve rule cannot represent that distinction and may unnecessarily reduce or reject the higher-reserve RFQ. The optimizer is therefore an intermediate cumulative-prefix cap implementation, not a completed solution of the winning-RFQ subset problem. A regression test for this source-prose distinction and a source-consistent subset-selection algorithm remain required.
+
+
+### Winning-RFQ subset search added (2026-12-05)
+
+- Added `supplier_market_08::select_winning_reserve_price_quantities` and connected it to `game.rs::clear_supplier_rfqs`.
+- It starts with all RFQs selected, tests excluding each lowest-positive-reserve group at a given reputation tier/lead time, and retains an exclusion only when the tier's total q' increases. Equal objective alternatives prefer excluding a later due date, preserving earlier due-date priority. It stops once no single-group exclusion improves the objective.
+- A synthetic regression test covers the source-prose distinction where a lower-reserve RFQ is excluded and a higher-reserve RFQ at the same reputation and due date remains eligible. It does not use Table 1–4 numbers.
+- This is a deterministic greedy local search, not an exhaustive global optimization. Combinations requiring simultaneous exclusions across multiple lead times may be missed. Eq. (23)/(24) production allocation remains unresolved.
+- Prefix-sum precomputation and a trimmed pricing horizon were added to avoid scanning the full 220-day horizon when no RFQs/commitments exist that far ahead.
+- CI #131 (`47404842035`) failed only rustfmt; the reported formatting changes were corrected. CI #132 (`47405033101`) was still running workspace tests when this note was added. The latest code commit `470e74a8613e8470ff3e9594865f5e23adf8810b` requires its own CI run result before passing can be claimed.
