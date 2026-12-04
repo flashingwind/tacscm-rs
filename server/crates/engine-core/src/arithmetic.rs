@@ -64,7 +64,7 @@ pub fn mul_rate(amount: u128, rate_ppb: u32) -> Result<u128, ArithmeticError> {
     )
 }
 
-/// Exact supplier capacity transition, truncating the final rational toward zero.
+/// Equation (3) transition using the runtime's uniform raw-u64 draw and truncation policy.
 pub fn supplier_capacity(prior: u32, raw: u64) -> Result<u32, ArithmeticError> {
     let two64 = i128::from(u64::MAX) + 1;
     let denominator = 200_i128
