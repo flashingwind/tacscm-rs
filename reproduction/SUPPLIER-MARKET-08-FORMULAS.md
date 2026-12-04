@@ -206,7 +206,7 @@ The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ
 
 `server/crates/engine-core/src/supplier_market_08.rs` exposes deterministic helpers for expected capacity, willing capacity, free capacity, available capacity, normalized reputation, Eq. (24) conflict allocation, and earliest-complete scheduling. The fixed runtime uses the expected/willing-capacity and normalized-reputation helpers. The Eq. (24) helper reproduces the published Table 4 partial quantities; the earliest-complete helper has a synthetic priority/equal-tier fixture. Both new allocation helpers remain isolated and are not wired into `clear_supplier_rfqs`. Capacity uses milli-units and integer rational arithmetic to avoid floating-point nondeterminism. Passing helper tests does not establish that the complete RFQ market conforms to the 2008 algorithm.
 
-## 3. Current code mapping
+### Rule-to-code mapping
 
 | 2008 rule | Current code | Preliminary disposition |
 |---|---|---|
