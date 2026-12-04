@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "server/**"
+      - "sdk/**"
       - ".github/workflows/rust.yml"
   pull_request:
     paths:
@@ -32,6 +33,9 @@ jobs:
       - name: Check formatting
         working-directory: server
         run: cargo fmt --all -- --check
+      - name: Run Python SDK tests
+        working-directory: sdk
+        run: python3 -m unittest discover -s tests
       - name: Build frozen Python test baselines
         working-directory: server
         run: python3 scripts/build-test-baselines
