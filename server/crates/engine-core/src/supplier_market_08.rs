@@ -309,9 +309,11 @@ pub fn optimize_reserve_price_quantities(
     tiers.dedup();
 
     let mut adjusted = vec![0_u32; requests.len()];
-    let mut raw_caps = vec![u64::MAX; horizon];
 
     for tier in tiers {
+        // A higher tier's reserve constraints must not be affected by, or
+        // constrain, lower-reputation RFQs. Rebuild caps for each tier.
+        let mut raw_caps = vec![u64::MAX; horizon];
         let tier_indices = requests
             .iter()
             .enumerate()
@@ -983,7 +985,7 @@ mod tests {
                 quantity: 100,
                 reputation_ppm: 900_000,
                 lead_time: 1,
-                max_unit_price: Some(70),
+                max_unit_price: Some(90),
             },
         ];
         assert_eq!(
@@ -996,7 +998,7 @@ mod tests {
                 500_000_000,
             )
             .unwrap(),
-            vec![60, 0]
+            vec![60, 20]
         );
     }
 
