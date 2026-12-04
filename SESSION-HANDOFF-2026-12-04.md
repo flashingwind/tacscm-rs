@@ -639,3 +639,10 @@
 - This is a deterministic greedy local search, not an exhaustive global optimum. Simultaneous exclusions across multiple lead times may be missed. Do not claim complete exact solution of Equations (18)–(21).
 - Prefix sums are precomputed inside the tier solver, and the runtime pricing horizon is trimmed to the latest relevant RFQ/commitment lead time. This avoids repeated full-horizon scans.
 - CI #131 (`47404842035`) failed rustfmt only; formatting was corrected. CI #132 (`47405033101`) had passed formatting, Python SDK tests, and baseline generation, and was still running workspace tests at the time of this note. Commit `470e74a8613e8470ff3e9594865f5e23adf8810b` has a pending CI run; fetch its final result before claiming pass.
+
+
+### Equation (3) actual-capacity clarification (2026-12-05)
+
+- Reopened the canonical Section 4.3 source transcription. The daily mean-reverting capacity transition is implemented in `arithmetic::supplier_capacity` with `C^nom=550` and arithmetic tests.
+- The source does not specify the distribution of `random(-0.05,+0.05)` or integer rounding. Runtime uses a uniform raw-u64 mapping and truncates the final rational toward zero before applying `max(1, ...)`; these are local assumptions.
+- Table 7 says initial capacity is typically `C^nom ±35%`, without specifying a distribution. Runtime uses inclusive uniform integer sampling `357..=743`. Initial sampling and named RNG streams are local deterministic choices, not source-proven behavior.
