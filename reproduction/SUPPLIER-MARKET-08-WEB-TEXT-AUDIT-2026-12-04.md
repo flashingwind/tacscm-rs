@@ -129,3 +129,16 @@ A search for the report title surfaced a CiteseerX PDF titled *The Supply Chain 
 
 - 2006 PDF locator: https://citeseerx.ist.psu.edu/document?doi=dd14827df45bb279506f81f850ffaf5d96bb0dc6&repid=rep1&type=pdf
 - The PDF text itself identifies 2006/CMU-ISRI-05-132; its screenshot retrieval was unavailable in this pass. This reference is recorded only to prevent accidental substitution.
+
+## Implementation checkpoint: explicit RFQ quantity-stage model (CI pending)
+
+Added `SupplierRfqQuantityStages` in `server/crates/engine-core/src/supplier_market_08.rs`.
+
+- Fields: `requested` (`q_r`), `reserve_adjusted` (`q'_r`), and optional `capacity_partial` (the on-date quantity after capacity shortage).
+- `earliest_complete_quantity()` rejects impossible stage orderings and returns `q'_r` only if the capacity partial is strictly smaller than `q'_r`. Reserve-price-only reduction does not qualify.
+- Regression tests encode the indexed example RFQ #8 (1000 → 120 → 100, earliest-complete 120) and RFQ #7 (600 → 520 reserve-price-only, no earliest-complete), plus invalid quantity ordering.
+- `SupplierMarket08Error::InvalidQuantityStages` is mapped to the existing `GameError::ConfigurationInvalid("supplier RFQ quantity stages")` conversion.
+- Code commits: `f032b9b22a60d5196f786824fe2b230196103a27` (model/tests), `ca14b66dee29497c6f13c707c658bca45e725cde` (final rustfmt wrapping), `3fdbd39df4eb7a857515abecad8094179a0928d3` (error mapping). Intermediate commits `d614d53d645f2f114edf344735a0ddf4f8b47a01` and `99c0badb8679d7cc407a12420e2edc2adfed977c` are formatting-only.
+- CI run #94 (`47250076437`) is checking code commit `3fdbd39df4eb7a857515abecad8094179a0928d3`; it was still in progress at this checkpoint. CI #93 had compiled until the new error enum variant was found missing from the `GameError` conversion; #94 includes that mapping.
+
+Scope note: this is isolated domain scaffolding and regression coverage only. It is not connected to the production supplier RFQ path, does not implement the 20% reputation exposure rule, and does not implement joint reserve-price tier pricing, conflict-set allocation, or earliest-complete scheduling. No runtime behavior change is claimed until the full pipeline is integrated and tested.
