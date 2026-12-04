@@ -623,3 +623,10 @@
 - Run #123 (`47402927175`) passed rustfmt, Python SDK tests, and baseline generation, then failed workspace tests: 74 passed, 3 failed. The two reserve-optimizer expected values were updated for half-even rounding; the terminal shipment test was updated for due-date priority.
 - Run #126 (`47403303762`) failed rustfmt on one synthetic Eq. (24) test assertion; this formatting was corrected in commit `c481a68257a55a647c5188415f3492b5bd54d163`.
 - Run #127 (`47403430639`) for that code commit was in progress at the time of this handoff addition. Fetch its final result before claiming tests/Clippy pass.
+
+
+### Important qualification: winning RFQ subset is not yet implemented
+
+- The current `optimize_reserve_price_quantities` applies the strictest positive reserve among all requests at the same reputation tier and lead time as a common price cap. This does not fully solve the Section 4.7.1 winning-set selection problem.
+- The 2008 prose explicitly says RFQ #2 does not meet its reserve while RFQ #4, at the same reputation and due date, receives an offer at 80.6. The current common-minimum-reserve approach cannot represent this distinction and can unnecessarily reduce the higher-reserve RFQ. Do not report Equations (18)–(21) as fully implemented.
+- Next pricing task: implement source-consistent selection of the winning RFQ subset (with q'_r=0 for non-winning RFQs), preserving cross-date prefix coupling, and add a synthetic regression test reflecting the RFQ #2/#4 prose distinction. Continue to avoid using conflicting table values as expected outputs.
