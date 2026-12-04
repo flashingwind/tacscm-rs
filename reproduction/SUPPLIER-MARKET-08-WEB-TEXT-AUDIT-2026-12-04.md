@@ -68,3 +68,22 @@ The current `clear_supplier_rfqs` flow has two additional conformance gaps beyon
 - The runtime therefore cannot distinguish an RFQ reduced solely by its reserve-price limit from one reduced by a supplier-capacity conflict. The specification explicitly excludes reserve-price-only reductions from the earliest-complete stage.
 
 These are code-inspection findings against the indexed-text algorithm, not claims that a verified original server has been executed. They should become regression cases when the PDF-backed formula transcription is complete.
+
+## Further indexed extraction obtained later on 2026-12-04
+
+A second search extraction returned substantially more of the report, including the complete OCR-rendered text for Equations (10)–(14), the surrounding explanation, Table 7 settings, and the change note in Appendix A. This improves textual inspection but does not remove the visual-verification gate.
+
+The indexed text explicitly states:
+
+- Section 4.5: `quantityOffered_r` for an RFQ that cannot satisfy its reserve price is the reduced `q'_r`. For reputation exposure, use the greatest of the partial-offer quantity, quantity actually ordered when earliest-complete is accepted, or 20% of the possibly reduced `q'_r`.
+- Section 4.6: the price uses projected actual capacity, not expected capacity; price availability is split into prior and post terms; the post term is non-positive; remaining inventory after the prior interval is defined by Equation (14).
+- Section 4.7.1: the objective is `sum(q'_r * P_{d,i_r})`, approximated by maximizing `sum(q'_r)`, subject to `q'_r <= q_r` and the reserve-price constraint. Same-reputation RFQs are processed together; lower-reputation RFQs do not affect prices for higher-reputation tiers.
+- Section 4.7.2: the offer allocation uses the subsequent capacity check, not the price stage. The 2008 document says existing supply capacity remains non-negative by adjusting shipment dates as actual capacity changes, and discusses overbooking/negative availability for the RFQ offer calculation.
+- Section 4.7.3: when the reserve-price constraint alone causes a reduction, no earliest-complete offer should be generated for that RFQ.
+- Appendix A: no technical changes from 2007 to 2008, but several formulas in Section 4 were corrected; an earlier version had incorrect summation indices (the report cites Equation 7 as an example). This is another reason not to substitute an earlier PDF or formula transcription for the 2008 source.
+
+### Equation transcription caution
+
+The indexed text contains OCR-rendered forms of Equations (12)–(14), but the nesting of `min`, summation indices, and the superscripted commitment term is flattened in the text extraction. In particular, it is not safe to infer whether the candidate Rust helper's inventory-shortfall term is applied once or per production-day summand from this flattened extraction. Do not change the provisional arithmetic helper based on the OCR rendering alone.
+
+The same extraction confirms standard values in Table 7: E=220 days; supplier nominal capacity 550 components/day; initial actual capacity C_nom ±35%; discount factor delta=0.5; down payment 10%; acceptable purchase ratios 0.75 (single-source) and 0.45 (two-source); initial reputation endowment 2,000; daily recovery 100; short horizon 20 days; willingness reduction z=0.5% per day; conflict allocation exponent m=3.0.
