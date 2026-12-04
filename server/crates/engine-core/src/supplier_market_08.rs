@@ -1,14 +1,13 @@
 //! TAC SCM-08 supplier-market primitives transcribed from CMU-ISR-08-117.
 //!
-//! The fixed TAC SCM-08 runtime uses these primitives for capacity planning
-//! and normalized reputation. The unit-price equation (10) is implemented
-//! as an isolated primitive using the engine's fixed-point rounding. A
-//! candidate transcription of Equations 11-14 is isolated for arithmetic
-//! tests, but its summation limits and PDF glyphs are not yet independently
-//! verified and it must not be integrated into the runtime. RFQ quantity
-//! stages are modeled separately so q_r, q'_r, and q_r^partial remain distinct.
-//! Tier-wise RFQ price optimization, conflict-set detection/iteration, and the supplier's
-//! full daily shipment queue remain outstanding.
+//! The fixed runtime uses the expected/willing-capacity and normalized-
+//! reputation primitives. Equation (10) and the candidate Equations (11)-(14)
+//! price calculation remain isolated from the runtime; the formula
+//! transcription has been checked against the source PDF, but the complete
+//! reputation-tier optimizer and its rounding behavior are not yet verified.
+//! Equations (23)-(24) and earliest-complete scheduling have isolated helpers
+//! and source-backed fixtures. The runtime still uses an approximation for
+//! RFQ selection, conflict-set formation, and offer allocation.
 use crate::arithmetic::{ArithmeticError, round_half_even};
 
 /// Capacity values use milli-units to retain fractional expected capacity
@@ -95,8 +94,10 @@ pub fn free_capacity(
         .ok_or(SupplierMarket08Error::Overflow)
 }
 
-/// Candidate transcription of Equations (11)-(14), pending independent PDF
-/// glyph and summation-limit verification. Do not integrate before that check.
+/// Candidate implementation of Equations (11)-(14). The formula transcription
+/// was visually checked against the source PDF; this helper remains isolated
+/// because the full reputation-tier optimizer and runtime rounding semantics
+/// have not yet been verified.
 ///
 /// The slices are indexed by production lead time: index 0 is j=1, the first
 /// future production day. RFQ quantities are the current day's offers under
@@ -250,6 +251,30 @@ pub fn available_capacity(
         .checked_add(minimum_suffix)
         .ok_or(SupplierMarket08Error::Overflow)?;
     i64::try_from(available).map_err(|_| SupplierMarket08Error::Overflow)
+}
+
+/// Equation (23): cap one reserve-adjusted RFQ by cumulative free capacity
+/// through its production lead-time index. `free_capacity` contains future
+/// production buckets only (j=1 at index 0); quantities use whole components.
+pub fn individually_feasible_quantity(
+    free_capacity: &[i64],
+    lead_time: usize,
+    requested_quantity: u32,
+) -> Result<u32, SupplierMarket08Error> {
+    if lead_time == 0 || lead_time > free_capacity.len() {
+        return Err(SupplierMarket08Error::InvalidHorizon);
+    }
+    let cumulative = free_capacity
+        .iter()
+        .take(lead_time)
+        .try_fold(0_i128, |sum, capacity| {
+            sum.checked_add(i128::from(*capacity))
+                .ok_or(SupplierMarket08Error::Overflow)
+        })?;
+    let feasible = cumulative.max(0);
+    let quantity = u128::from(requested_quantity)
+        .min(u128::try_from(feasible).map_err(|_| SupplierMarket08Error::Overflow)?);
+    u32::try_from(quantity).map_err(|_| SupplierMarket08Error::Overflow)
 }
 
 /// The three distinct quantities in the supplier RFQ offer pipeline:
@@ -610,8 +635,8 @@ mod tests {
     use super::{
         PartialOfferRequest, SupplierRfqQuantityStages, allocate_conflict_set, available_capacity,
         candidate_price_available_capacity, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, reputation_ppm, residual_daily_capacity, willing_capacity,
-        willingness_factor_ppm,
+        free_capacity, individually_feasible_quantity, offer_price, reputation_ppm,
+        residual_daily_capacity, willing_capacity, willingness_factor_ppm,
     };
 
     #[test]
@@ -642,6 +667,60 @@ mod tests {
         assert_eq!(available_capacity(0, &free, 1).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 2).unwrap(), 20_000);
         assert_eq!(available_capacity(0, &free, 3).unwrap(), 50_000);
+    }
+
+    #[test]
+    fn available_capacity_matches_table_one_worked_example() {
+        // TAC SCM-08 Table 1, d=16. The first bucket is the current-day
+        // free capacity; later buckets include the future commitment on day 19.
+        let free_capacity = [200, 1_599, 2_098, -403, 2_096, 2_095, 784, 1_062, 2_030];
+        let expected = [300, 1_899, 3_594, 3_594, 5_690, 7_785, 8_569, 9_631, 11_661];
+        for (index, expected_capacity) in expected.into_iter().enumerate() {
+            assert_eq!(
+                available_capacity(100, &free_capacity, index + 1).unwrap(),
+                expected_capacity,
+                "Table 1 row d+i={}",
+                16 + index
+            );
+        }
+    }
+
+    #[test]
+    fn equation_twenty_three_caps_individually_impossible_requests() {
+        // Future free-capacity buckets from Table 1 (j=1 starts on day 17).
+        let future_free = [1_599, 2_098, -403, 2_096, 2_095, 784, 1_062, 2_030];
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 120).unwrap(),
+            120
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 1_500).unwrap(),
+            1_500
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 2, 2_000).unwrap(),
+            2_000
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 3, 1_000).unwrap(),
+            1_000
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 1, 2_000).unwrap(),
+            1_599
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 3, 4_000).unwrap(),
+            3_294
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 0, 10),
+            Err(super::SupplierMarket08Error::InvalidHorizon)
+        );
+        assert_eq!(
+            individually_feasible_quantity(&future_free, 9, 10),
+            Err(super::SupplierMarket08Error::InvalidHorizon)
+        );
     }
 
     #[test]

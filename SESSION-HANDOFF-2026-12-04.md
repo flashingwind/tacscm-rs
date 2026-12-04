@@ -328,3 +328,34 @@
 - 転記内容はGit blob SHA `787f563023ef58936907a792c588b6d050ec014a` で一致を確認した。
 - 公開側のREADMEとAGENTS.mdを更新し、現在の参照先を非公開リポジトリへ変更した。公開側の旧ファイルはこの後削除する。
 - これは現行ブランチからの削除であり、過去コミットの履歴には旧内容が残る。履歴の書き換えは未実施。
+
+
+## 2026-12-04 追記：供給能力のゴールデンテストと式(23)ヘルパー
+
+### 作業対象・根拠
+- 対象ブランチ：`work/supplier-market-conformance`（PR #1、`main` 向けドラフト）。
+- 変更前の基点：`8fd716b21c71272403743c92b18694419780b6e8`。
+- 正規の根拠：非公開 `flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md`（blob `787f563023ef58936907a792c588b6d050ec014a`）、公開側 `reproduction/SUPPLIER-MARKET-08-FORMULAS.md` §2（式(7)、式(23)、Table 1）、`reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md`。
+- Table 1の既存commitment・willing capacityから、日ごとのfree capacityを `[200, 1599, 2098, -403, 2096, 2095, 784, 1062, 2030]` とし、在庫100を加えたEquation (7)のavailable capacityを9行すべて検証する期待値 `[300, 1899, 3594, 3594, 5690, 7785, 8569, 9631, 11661]` を追加した。
+- Equation (23)の個別数量上限を計算する `individually_feasible_quantity` を追加。未来free-capacityの累積値でreserve-adjusted quantityを上限設定し、Table 1由来のRFQ数量・lead-timeケースと範囲外lead-timeをテストする。
+- Equation (23)は競合集合のEquation (24)とは別段階。今回追加したヘルパーは隔離状態であり、`clear_supplier_rfqs` には未接続。実行時の逐次最大累積数量近似はまだ置換していない。
+
+### 変更ファイル・コミット
+- `server/crates/engine-core/src/supplier_market_08.rs`：Equation (23) helper、Table 1 Equation (7) 9行golden vector、Equation (23) tests、古い「式(12)〜(14)未確認」というモジュールコメントの修正。コードコミット `fa205d69c3ef4abb70bbb1614cf2e6a3d352c7d7`、rustfmt修正コミット `6e12e6fda4f4e3c7cb38757a95c35151cc66ebcb`。
+- `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`：Equation (7)/(23)のテスト状態とruntime未接続を記録。コミット `7b274d4975dc40494a7163728dde9a7c00ddc699`。
+- `README.md`：Equation (7)・(23)の追加テストとruntime未接続を記録。コミット `421420387b46436302732012020adf72c0c6ac1a`。
+- この引き継ぎ：今回の作業状態を追記。
+
+### 検証
+- 最初のPR CI #103（`47310296729`）はrustfmt差分で失敗。ログを確認し、指摘された3箇所をrustfmt出力に合わせて修正した。
+- 修正後のコードHEAD `6e12e6fda4f4e3c7cb38757a95c35151cc66ebcb` に対するPR CIは再実行中。成功・失敗の最終結果は未確認であり、テスト済みとは報告しない。
+- ローカルDropbox作業ツリーはこの環境で利用できず、ローカルビルド・cargo test・Clippyは未実施。GitHub Actionsのみで検証する。
+- GitHub直接編集のため、Dropbox側の同期状態は未確認。
+
+### 未完了
+1. 修正後HEADのCI（format、frozen baseline、workspace tests、Clippy）結果を確認し、失敗時はログに基づき修正する。
+2. Table 2〜4の中間値をRust golden testsへ追加する。
+3. Equation (23)個別上限、Equation (24)競合集合の検出・配分、earliest-complete schedulingを、原典の順序・日付添字に合わせてruntimeへ接続する。
+4. Section 4.7.1の同一レピュテーション階層内のjoint reserve-price optimizerとEquation (10)〜(14)を実装する。現runtimeの `historical_supplier_price` 近似は未置換。
+5. 供給者注文の既存commitment、日次生産、納品・最終精算をSection 4.3〜4.8と追加照合する。未確認の添字・日付境界を推測で変更しない。
+
