@@ -439,4 +439,4 @@ Section 4.7.1 explicitly disregards capacity constraints while selecting reserve
 
 ### Latest verification checkpoint
 
-Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) has passed formatting, Python SDK tests, and frozen baseline generation. Workspace tests are in progress; Clippy is pending. Earlier formatting-only failures are corrected in this code checkpoint.
+Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
