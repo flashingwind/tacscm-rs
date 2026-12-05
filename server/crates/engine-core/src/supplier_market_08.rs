@@ -1269,13 +1269,12 @@ pub fn reputation_ppm(
 #[cfg(test)]
 mod tests {
     use super::{
-        PartialOfferRequest, ReservePriceRequest, SupplierRfqQuantityStages,
-        allocate_conflict_set, allocate_cumulative_budget_fork_fallback,
-        available_capacity, candidate_price_available_capacity,
-        cumulative_willing_supply_by_due_offset, earliest_complete_days, expected_capacity,
-        free_capacity, offer_price, optimize_reserve_price_quantities, reputation_ppm,
-        residual_daily_capacity, select_winning_reserve_price_quantities, willing_capacity,
-        willingness_factor_ppm,
+        PartialOfferRequest, ReservePriceRequest, SupplierRfqQuantityStages, allocate_conflict_set,
+        allocate_cumulative_budget_fork_fallback, available_capacity,
+        candidate_price_available_capacity, cumulative_willing_supply_by_due_offset,
+        earliest_complete_days, expected_capacity, free_capacity, offer_price,
+        optimize_reserve_price_quantities, reputation_ppm, residual_daily_capacity,
+        select_winning_reserve_price_quantities, willing_capacity, willingness_factor_ppm,
     };
     use crate::arithmetic::AllocationRequest;
 
