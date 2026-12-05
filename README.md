@@ -118,3 +118,6 @@ The production allocation path now uses the owner-authorized fork-derived cumula
 ### 最新の検証状態
 
 最新コードHEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e` のCI #163（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47464778319)）は成功しました。format、Python SDKテスト、ベースライン生成、workspace tests、Clippyのすべてが通過しています。
+
+
+- Equation (7)の直接計算と本番の累積予算表現が一致する合成テストを追加しました。翌日分の既存注文を在庫から予約する解釈を含み、d+1/d+2の既存コミットメントがd+2納期の新規RFQに影響するゲームレベルのテストも追加しています。原典はこの在庫予約の表現を明示していないため、実装上の対応付けとして記録しています。
