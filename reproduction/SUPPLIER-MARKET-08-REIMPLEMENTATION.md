@@ -210,7 +210,7 @@ Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.
 - Synthetic tests cover cumulative-prefix constraints across due dates, independence of reputation tiers, existing commitments, the rho=0 unconstrained convention, and low-reserve winning-set exclusion. The Eq. (24) helper test uses synthetic values, not Table 4's inconsistent printed vector.
 - The 2026-12-05 owner-confirmed source policy is recorded in `SUPPLIER-MARKET-08-FORMULAS.md`: prose/equations take precedence over conflicting table values; those table values are not regression golden expectations. The source transcription is not modified.
 
-### Source limitation still blocking Eq. (23)/(24)
+### Source limitation at the pre-fallback checkpoint (historical snapshot)
 
 - Equation (23) is printed with q'_r on the left, but Section 4.7.1 defines q'_r as reserve-adjusted quantity and Section 4.7.2 describes generating q_r^partial. Equation (24) again uses q'_r as the pre-conflict quantity. The report does not resolve whether Equation (23) intentionally re-bounds q'_r or has a notation error. The implementation does not silently change the symbol.
 - Conflict-set membership is described through negative available capacity, but the source's printed worked example does not reconcile numerically with the equations. The isolated Eq. (24) helper remains synthetic-tested and is not connected to production allocation.
@@ -232,7 +232,7 @@ Full implementation/evidence log: [SUPPLIER-MARKET-08-WEB-TEXT-AUDIT-2026-12-04.
 
 ## Owner-confirmed Rust-version supplement policy (2026-12-05)
 
-The project owner selected the current Rust version of `flashingwind/tacscm-rs`—not the 2007 specification—as the supplement source for unresolved contradictions in CMU-ISR-08-117.
+The project owner initially selected the current Rust version of `flashingwind/tacscm-rs`—not the 2007 specification—as the supplement source for unresolved contradictions in CMU-ISR-08-117. A later owner decision adds a narrow exception: if the Rust implementation/design/tests do not provide a coherent resolution, import only the minimum necessary detail from upstream v1.1 and label it `fork-derived-fallback`. The current Eq. (22)–(24) implementation below uses that exception.
 
 - Clear 2008 rules remain authoritative.
 - When the 2008 report is internally contradictory, inspect current Rust production code, design documentation, and regression tests together.
@@ -240,7 +240,7 @@ The project owner selected the current Rust version of `flashingwind/tacscm-rs`�
 - An approximation, an isolated helper, or conflicting code/documentation/test evidence is not sufficient. Such a point remains unresolved until made coherent and tested.
 - Older-year specifications are not the default supplement source.
 
-Initial assessment: Eq. (23)'s notation, production conflict-set allocation, and Complete-offer candidate/residual-capacity construction are not currently resolved by the Rust runtime. The runtime's sequential allocation and broad Complete candidate set are documented approximations; the isolated Eq. (24) helper is not called from production. Do not promote those behaviors to supplement rules merely because code exists. Actual-capacity sampling and down-payment refund behavior are unspecified by the 2008 report rather than contradictory, so they remain outside this narrow supplement decision.
+Initial assessment at that checkpoint (superseded for Eq. (22)–(24) by the later implementation update): Eq. (23)'s notation, production conflict-set allocation, and Complete-offer candidate/residual-capacity construction were not resolved by the Rust runtime. The sequential allocation and broad Complete candidate set were documented approximations; the isolated Eq. (24) helper was not called from production. Actual-capacity sampling and down-payment refund behavior are unspecified by the 2008 report rather than contradictory, so they remain outside this narrow supplement decision.
 
 
 ## 2026-12-05 implementation update: production allocation and Complete alternatives
