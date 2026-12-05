@@ -1,14 +1,14 @@
 //! TAC SCM-08 supplier-market primitives transcribed from CMU-ISR-08-117.
 //!
-//! The fixed TAC SCM-08 runtime uses these primitives for capacity planning
-//! and normalized reputation. The unit-price equation (10) is implemented
-//! as an isolated primitive using the engine's fixed-point rounding. A
-//! candidate transcription of Equations 11-14 is isolated for arithmetic
-//! tests, but its summation limits and PDF glyphs are not yet independently
-//! verified and it must not be integrated into the runtime. RFQ quantity
-//! stages are modeled separately so q_r, q'_r, and q_r^partial remain distinct.
-//! Tier-wise RFQ price optimization, conflict-set detection/iteration, and the supplier's
-//! full daily shipment queue remain outstanding.
+//! The runtime integrates 2008 capacity planning, reputation, price calculation,
+//! reserve-price tier optimization, and earliest-complete scheduling. The narrow
+//! production allocation fallback is isolated and explicitly labeled as fork-derived;
+//! it is not an official 2008 rule. The Equation (24) proportional-reduction helper
+//! remains available as a source-reference implementation and is not the production
+//! allocator. RFQ quantity stages keep q_r, q'_r, and q_r^partial distinct.
+use std::cmp::Ordering;
+use std::collections::BinaryHeap;
+
 use crate::arithmetic::{AllocationRequest, ArithmeticError, round_half_even};
 
 /// Capacity values use milli-units to retain fractional expected capacity
@@ -887,6 +887,41 @@ impl RangeAddMinTree {
     }
 }
 
+#[derive(Clone, Debug)]
+struct AllocationCandidate {
+    numerator: u128,
+    denominator: u128,
+    due_day: u32,
+    id: String,
+    index: usize,
+}
+
+impl PartialEq for AllocationCandidate {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for AllocationCandidate {}
+
+impl PartialOrd for AllocationCandidate {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for AllocationCandidate {
+    fn cmp(&self, other: &Self) -> Ordering {
+        // BinaryHeap is a max-heap. Reverse the exact rational comparison so
+        // the smallest next allocation score is popped first.
+        (other.numerator * self.denominator)
+            .cmp(&(self.numerator * other.denominator))
+            .then_with(|| other.due_day.cmp(&self.due_day))
+            .then_with(|| other.id.cmp(&self.id))
+            .then_with(|| other.index.cmp(&self.index))
+    }
+}
+
 /// Project-level fallback for the irreducible 2008 capacity-allocation
 /// ambiguity, derived narrowly from rekrevs/tacscm-challenge v1.1 §10.6.
 ///
@@ -930,48 +965,43 @@ pub fn allocate_cumulative_budget_fork_fallback(
     }
 
     let mut remaining = RangeAddMinTree::new(cumulative_budgets)?;
-    loop {
-        let mut best: Option<usize> = None;
-        for index in 0..requests.len() {
-            if allocations[index] >= requests[index].quantity || denominators[index] == 0 {
-                continue;
-            }
-            let due = requests[index].due_day as usize;
-            if remaining.minimum(due, cumulative_budgets.len() - 1)? <= 0 {
-                continue;
-            }
-            let Some(current_best) = best else {
-                best = Some(index);
-                continue;
-            };
-            let left_num = u128::from(allocations[index]) + 1;
-            let right_num = u128::from(allocations[current_best]) + 1;
-            let left_cross = left_num
-                .checked_mul(denominators[current_best])
-                .ok_or(SupplierMarket08Error::Overflow)?;
-            let right_cross = right_num
-                .checked_mul(denominators[index])
-                .ok_or(SupplierMarket08Error::Overflow)?;
-            let ordering = left_cross
-                .cmp(&right_cross)
-                .then_with(|| requests[index].due_day.cmp(&requests[current_best].due_day))
-                .then_with(|| requests[index].id.cmp(&requests[current_best].id));
-            if ordering.is_lt() {
-                best = Some(index);
-            }
+    let mut candidates = BinaryHeap::with_capacity(requests.len());
+    for (index, request) in requests.iter().enumerate() {
+        if request.quantity > 0 {
+            candidates.push(AllocationCandidate {
+                numerator: 1,
+                denominator: denominators[index],
+                due_day: request.due_day,
+                id: request.id.clone(),
+                index,
+            });
+        }
+    }
+
+    while let Some(candidate) = candidates.pop() {
+        let index = candidate.index;
+        let due = requests[index].due_day as usize;
+        // Capacity only decreases during this allocation pass. Once the
+        // highest-priority next unit is infeasible, that request can never
+        // become feasible later in the same pass.
+        if remaining.minimum(due, cumulative_budgets.len() - 1)? <= 0 {
+            continue;
         }
 
-        let Some(index) = best else {
-            break;
-        };
         allocations[index] = allocations[index]
             .checked_add(1)
             .ok_or(SupplierMarket08Error::Overflow)?;
-        remaining.add(
-            requests[index].due_day as usize,
-            cumulative_budgets.len() - 1,
-            -1,
-        )?;
+        remaining.add(due, cumulative_budgets.len() - 1, -1)?;
+
+        if allocations[index] < requests[index].quantity {
+            candidates.push(AllocationCandidate {
+                numerator: u128::from(allocations[index]) + 1,
+                denominator: denominators[index],
+                due_day: requests[index].due_day,
+                id: requests[index].id.clone(),
+                index,
+            });
+        }
     }
     Ok(allocations)
 }
