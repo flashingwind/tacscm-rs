@@ -113,3 +113,8 @@ The production allocation path now uses the owner-authorized fork-derived cumula
 
 
 - 割当fallbackは、単位ごとの全要求走査を避けるため、厳密な有理数優先度を持つpriority queueと一括割当を使います。同一納期・同一重みの同点グループは、次の外部候補より優先度が高い間だけ全員分をまとめて割り当て、境界の同点はpriority queueに戻して処理します。単位刻み参照実装との一致テストと境界テストを追加しました。最新コードHEAD `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0` のCI #157は、format、Python SDK、ベースライン生成が成功し、workspace testsを実行中です。
+
+
+### 最新の検証状態
+
+最新コードHEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e` のCI #163（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47464778319)）は、format、Python SDKテスト、ベースライン生成が成功し、workspace testsを実行中です。Clippyは未実行です。全体の成功はまだ確認できていません。
