@@ -102,7 +102,7 @@ Initial source inspection points to these areas:
 | `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers | Keep evidence-backed finance/storage/settlement helpers; supplier pricing now resides in `supplier_market_08.rs` |
 | `rules/PROFILE.md` | Fixed TAC SCM-08 standard parameters | Keep one fixed profile and verify each parameter against Table 7 |
 
-The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Production-to-due-date offset mapping, final-day due-date priority, Equation (10)–(14) pricing, Equation (18)–(21) tier optimization, the narrow cumulative-budget allocation fallback, and Complete-remainder scheduling are implemented with regression coverage. The fallback is a project-level exception, not a claim of exact 2008 conflict-set conformance.
+The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Production-to-due-date offset mapping, final-day due-date priority, Equation (10)–(14) pricing, Equation (18)–(21) tier optimization with pairwise cross-lead threshold exclusions, the narrow cumulative-budget allocation fallback, and Complete-remainder scheduling are implemented with regression coverage. The winning-set search remains bounded rather than globally exhaustive; the allocation fallback is a project-level exception, not a claim of exact 2008 conflict-set conformance.
 
 ## Test strategy
 
@@ -296,3 +296,11 @@ Latest code HEAD: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`. CI #169 (`47493734
 
 
 The fixture horizon is three valid RFQ due offsets (d+2 through d+4): the due-offset supply vector is `[100, 100, 150, 210, 280]`, the cumulative commitment prefixes are `[0, 30, 50, 120, 160]`, and the matching Equation (7) suffix availability is `[90, 90, 120]` for lead-time indices 1–3.
+
+
+### 2026-12-05 reserve-price selection follow-up
+
+- The fixed-selected-set tier optimizer now has an exhaustive small-integer oracle regression test with an existing commitment and earlier-due tie preference.
+- The winning-set selector now evaluates cumulative positive-reserve threshold exclusions individually and in pairs across distinct lead times. A synthetic regression test covers a pair-only improvement that the previous single-group search missed.
+- This is an improvement to the deterministic local search, not a proof of global optimality. Three-or-more-lead combinations and unconstrained-RFQ exclusions remain outside the search.
+- Code HEAD `2c3d3db6d06599805872e3e6ec861f67bd047b22`; CI #174 (`47512955536`) passed formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy.
