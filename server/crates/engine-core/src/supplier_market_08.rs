@@ -548,9 +548,7 @@ pub fn select_winning_reserve_price_quantities(
             let mut priority_indices = requests
                 .iter()
                 .enumerate()
-                .filter_map(|(index, request)| {
-                    (request.reputation_ppm == tier).then_some(index)
-                })
+                .filter_map(|(index, request)| (request.reputation_ppm == tier).then_some(index))
                 .collect::<Vec<_>>();
             priority_indices.sort_by_key(|index| (requests[*index].lead_time, *index));
             let current_priority = priority_indices
@@ -644,13 +642,11 @@ pub fn select_winning_reserve_price_quantities(
                 let improves_current = trial_total > current_total
                     || (trial_total == current_total
                         && trial_priority.as_slice() > current_priority.as_slice());
-                let improves_best = best.as_ref().is_none_or(
-                    |(best_total, best_priority, _)| {
-                        trial_total > *best_total
-                            || (trial_total == *best_total
-                                && trial_priority.as_slice() > best_priority.as_slice())
-                    },
-                );
+                let improves_best = best.as_ref().is_none_or(|(best_total, best_priority, _)| {
+                    trial_total > *best_total
+                        || (trial_total == *best_total
+                            && trial_priority.as_slice() > best_priority.as_slice())
+                });
                 if improves_current && improves_best {
                     best = Some((trial_total, trial_priority, trial));
                 }
