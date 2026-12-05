@@ -877,7 +877,12 @@ This section supersedes earlier statements that Dropbox synchronization was unve
 
 - CI #159 (`47464538072`) and #161 (`47464700672`) failed at formatting only; the exact rustfmt diffs were applied.
 - CI #162 (`47464730176`) also failed at formatting only; its single-line wrap was corrected in `2875871cfc4566ae8abe18670b2849b81d6c4d5e`.
-- CI #163 (`47464778319`) is the verification run for the latest code. Formatting, Python SDK tests, and frozen baseline generation have passed; workspace tests are running and Clippy is pending. Fetch its final result before claiming full verification.
+- CI #163 (`47464778319`) completed successfully for the latest code. Formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
 
 
 Dropbox content synchronization was rechecked after the equal-score batch correction at code HEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e` and the latest documentation updates. All seven listed files (AGENTS.md, README.md, both supplier-market reproduction documents, this handoff, game.rs, and supplier_market_08.rs) match GitHub main after normalizing line endings, trailing blank lines, and the Dropbox text extraction's `§` mojibake. Local Git branch/HEAD/status remain inaccessible through the Dropbox connector.
+
+
+## 2026-12-05 final verification: CI #163
+
+CI #163 (`47464778319`) completed with conclusion `success` for code HEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. All workflow steps passed: formatting, Python SDK tests, frozen baseline generation, Rust workspace tests (including the supplier allocation reference and boundary tests), and Clippy. This is the first fully successful CI run for the new production allocation fallback and its batch optimization.
