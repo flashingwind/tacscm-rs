@@ -112,4 +112,4 @@ The production allocation path now uses the owner-authorized fork-derived cumula
 - コードHEAD `4c41f6ffb352946d6c38a511a56f4f81e0e0a810` のCI #153（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47462737607)）は、フォーマット、Python SDKテスト、ベースライン生成が成功し、ワークスペーステストを実行中でした。成功はまだ確認できていません。CI #150はコンパイルエラー、CI #152はrustfmt差分で失敗し、いずれもログに基づいて修正しています。
 
 
-- 割当fallbackは、単位ごとの全要求走査を避けるため、厳密な有理数優先度を持つpriority queue、同一優先度グループ処理、次候補までの一括割当を使います。単位ずつ割り当てる参照実装との一致テストを追加しました。最新コードHEAD `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0` のCI #157は、format、Python SDK、ベースライン生成が成功し、workspace testsを実行中です。
+- 割当fallbackは、単位ごとの全要求走査を避けるため、厳密な有理数優先度を持つpriority queueと一括割当を使います。同一納期・同一重みの同点グループは、次の外部候補より優先度が高い間だけ全員分をまとめて割り当て、境界の同点はpriority queueに戻して処理します。単位刻み参照実装との一致テストと境界テストを追加しました。最新コードHEAD `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0` のCI #157は、format、Python SDK、ベースライン生成が成功し、workspace testsを実行中です。
