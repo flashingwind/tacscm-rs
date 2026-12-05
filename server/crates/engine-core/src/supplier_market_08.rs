@@ -1513,9 +1513,7 @@ mod tests {
         // inventory after reserving d+1: 100 physical - 30 committed units.
         let free_capacity = [30_000_i64, -10_000, 30_000, 80_000];
         let equation_seven = (1..=4)
-            .map(|lead_time| {
-                available_capacity(70_000, &free_capacity, lead_time).unwrap() / 1_000
-            })
+            .map(|lead_time| available_capacity(70_000, &free_capacity, lead_time).unwrap() / 1_000)
             .collect::<Vec<_>>();
         assert_eq!(equation_seven, vec![90, 90, 120, 200]);
     }
