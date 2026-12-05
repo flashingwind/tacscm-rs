@@ -825,3 +825,21 @@ This section supersedes the earlier note that CI #150 was still in progress.
 - Formula audit, supplier-market reimplementation plan, README, and this handoff were updated through GitHub after the production fallback and Complete-remainder changes.
 - Re-fetch and check those four documents after this update. Historical dated checkpoints may still describe the state at their own date; the latest implementation checkpoint is authoritative for current code status.
 - Dropbox/local working-copy synchronization remains unverified.
+
+
+## 2026-12-05 follow-up: allocation performance and latest CI
+
+### Code commits after the previous checkpoint
+
+- `ed70212db1cbfe4e17327df684fa2b420538d5f5`: replaced per-unit full request scans with an exact-rational BinaryHeap priority queue. An infeasible request is discarded because cumulative headroom only decreases during the batch.
+- `e43f581b2362978277bef4ebdf8912dbeb71330b`: grouped exact-equal next scores and batched a uniquely best request up to the next candidate's score, request cap, or suffix capacity headroom.
+- `583c4b6f15a6445acb21c3ab98d85e87e1e06259`: added a unit-step reference test to verify the batched result on mixed quantities, reputations, due dates, and cumulative budgets; clarified the shared capacity-scheduler request quantity semantics.
+- `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`: applied the two rustfmt changes reported by CI #156.
+- Latest code HEAD: `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`.
+
+### CI status correction
+
+- CI #153 (`47462737607`) and #154 (`47463232985`) were cancelled after later pushes superseded them; they did not complete workspace validation.
+- CI #156 (`47463368348`) failed at formatting only. Rustfmt requested two line-layout changes in the batched allocator; both were applied in `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`.
+- CI #157 (`47463411506`) is running for the latest code HEAD. Formatting, Python SDK tests, and frozen baseline generation have passed; workspace tests are in progress and Clippy is pending. Fetch the final result before claiming verification.
+- The batch optimization preserves the unit-step priority order: equal-score candidates are granted one unit each in stable tie order; a uniquely best candidate receives consecutive units only until the next candidate's exact rational score, its own quantity cap, or the minimum suffix capacity headroom binds. A unit-step reference test covers this equivalence.
