@@ -850,3 +850,8 @@ This section supersedes the earlier note that CI #150 was still in progress.
 The exact source transcription at Section 4.7.1 states that capacity constraints are disregarded while selecting winning RFQs and solving the reserve-price constraints. Therefore the runtime's reserve_adjusted values q'_r are price-adjusted quantities, not quantities already limited by capacity. The new fallback is the first production capacity allocator after the unchanged price stage; it does not double-apply a capacity cap from the price optimizer.
 
 Section 4.4 Equation (7) can be rewritten as the suffix minimum of cumulative free-capacity prefixes: if F(t) = inventory + cumulative willing capacity through t - existing commitments due by t, then C_avl(i) = min_{k >= i} F(k). The runtime's supply(t) - committed(t) is F(t) under the corrected due-offset mapping. Requiring every new cumulative allocation due by t to remain within B(t)=max(0,F(t)) preserves the non-negative suffix availability required by Equation (22). This is the explicit mapping used by the fallback.
+
+
+## 2026-12-05 upstream §10.6 quantity mapping
+
+The inspected upstream v1.1 rules define the progressive-filling denominator using the fork's RFQ request quantity q_r. In the 2008 runtime, the capacity stage begins after the unchanged Section 4.7.1 reserve-price adjustment, so the fallback maps the fork's q_r input to 2008 q'_r (the post-reserve-price quantity), not the original pre-adjustment RFQ quantity. The same q'_r caps the allocation. This is an explicit mapping choice: it preserves the 2008 stage boundary and the 2008 Equation (24) use of q'_r, while borrowing only the fork's progressive-filling allocation procedure.
