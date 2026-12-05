@@ -1007,9 +1007,8 @@ pub fn allocate_cumulative_budget_fork_fallback(
                     && candidate.denominator == first.denominator
             }) {
                 // Equal-score requests with the same due day and denominator
-                // remain tied after every round. Allocate complete rounds in
-                // one range update, then distribute any residual units in the
-                // same stable tie order as the unit-step algorithm.
+                // remain tied after every full round. Batch only rounds whose
+                // next score stays strictly ahead of the next outside candidate.
                 let due = first.due_day as usize;
                 let headroom = remaining.minimum(due, cumulative_budgets.len() - 1)?;
                 if headroom > 0 {
@@ -1023,7 +1022,26 @@ pub fn allocate_cumulative_budget_fork_fallback(
                         .min()
                         .unwrap_or(0);
                     let rounds_by_capacity = headroom / group_size;
-                    let rounds = rounds_by_capacity.min(i128::from(min_request_remaining));
+                    let mut rounds_by_priority = u128::MAX;
+                    if let Some(next) = candidates.peek() {
+                        let threshold = next
+                            .numerator
+                            .checked_mul(first.denominator)
+                            .ok_or(SupplierMarket08Error::Overflow)?;
+                        let quotient = threshold / next.denominator;
+                        let remainder = threshold % next.denominator;
+                        let last_strict_numerator = if remainder == 0 {
+                            quotient.saturating_sub(1)
+                        } else {
+                            quotient
+                        };
+                        rounds_by_priority =
+                            last_strict_numerator.saturating_sub(first.numerator);
+                    }
+                    let rounds = u128::try_from(rounds_by_capacity)
+                        .map_err(|_| SupplierMarket08Error::Overflow)?
+                        .min(u128::from(min_request_remaining))
+                        .min(rounds_by_priority);
                     if rounds > 0 {
                         let rounds = u32::try_from(rounds)
                             .map_err(|_| SupplierMarket08Error::Overflow)?;
@@ -1037,27 +1055,6 @@ pub fn allocate_cumulative_budget_fork_fallback(
                             .checked_mul(group_size)
                             .ok_or(SupplierMarket08Error::Overflow)?;
                         remaining.add(due, cumulative_budgets.len() - 1, -total)?;
-
-                        if i128::from(rounds) == rounds_by_capacity {
-                            let mut leftover = headroom - total;
-                            let mut extra = 0_i128;
-                            for candidate in &tied {
-                                if leftover == 0 {
-                                    break;
-                                }
-                                let index = candidate.index;
-                                if allocations[index] < requests[index].quantity {
-                                    allocations[index] = allocations[index]
-                                        .checked_add(1)
-                                        .ok_or(SupplierMarket08Error::Overflow)?;
-                                    leftover -= 1;
-                                    extra += 1;
-                                }
-                            }
-                            if extra > 0 {
-                                remaining.add(due, cumulative_budgets.len() - 1, -extra)?;
-                            }
-                        }
 
                         for candidate in tied {
                             let index = candidate.index;
