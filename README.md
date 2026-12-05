@@ -95,5 +95,10 @@ GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47
 - CI #101: [実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47268207744)。format、Pythonベースライン生成、workspace tests、Clippyがすべて成功。
 - CI #102: [実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47278036085)。CompleteとOnDateの単価一致アサーションを含むコードで、format、ベースライン生成、workspace tests、Clippyがすべて成功。
 - 数量段階モデルとSection 4.5の `reputation-exposure` ヘルパーは `clear_supplier_rfqs` に接続済みです。
-- `complete alternatives` は、残余容量を共有するスケジューラー、レピュテーション階層、対応する同日価格を使います。ただし候補は厳密な競合集合ではなく容量不足で部分提示になったRFQ全体であり、残余容量からは同日割当をすべて差し引いています。この予約方法が原典の「非競合部分提示のみ予約」と一致するかは未解決です。
-- 実行時処理には従来の価格近似が残り、価格適格RFQでは `q'_r=q_r` と仮定し、同日割当は逐次処理です。競合集合の厳密な割当は未統合です。
+- `complete alternatives` は、容量不足で部分提示となったRFQを候補とし、OnDate部分数量を予約したうえで追加の完成残量だけを日程化します。Complete offer自体はq'_r全量です。2008年のレピュテーション優先・同一階層の均等配分を維持します。
+- 価格適格RFQで `q'_r=q_r` とする従来の価格近似は残っています。部分割当は累積予算制約付きの `fork-derived-fallback` に置き換え、全納期の容量制約を満たします。これは2008年原典の公式規則ではなく、矛盾箇所だけに適用する作者承認済みの補完です。
+
+
+### 2026-12-05 partial allocation fallback status
+
+The production allocation path now uses the owner-authorized fork-derived cumulative-budget fallback. The exact mapping and exclusions are documented in `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`. The Equation (24) helper remains a reference test, not the production allocator. Complete alternatives reserve the OnDate partial and schedule only the remaining quantity; the offered Complete quantity remains q'_r.
