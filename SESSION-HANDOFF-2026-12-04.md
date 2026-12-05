@@ -702,3 +702,31 @@
 - Confirmed that the formula audit now consistently treats conflicting Tables 1–4 values as transcription/reference data, not regression goldens. Removed a stale immediate-plan instruction that still called for golden tests of all Table 1–4 values.
 - Current main HEAD after the documentation updates is recorded by the latest commit search; the last handoff commit is the documentation checkpoint. No Rust code changed and no CI run was triggered by these documentation-only commits.
 - The policy is recorded, but no previously unresolved Eq. (23), conflict-set, or Complete-offer behavior has yet been promoted to `rust-supplement`; the current production code does not define those behaviors consistently enough.
+
+
+## 2026-12-05 follow-up: upstream classification and current source contradictions
+
+### Repository and verification state
+
+- Latest documentation commit before this update: `994ab996599e65fbb94217aedcbf301e3cd43377`; code HEAD: `6760124f567085d724f757dac9129f83f20f5be6`.
+- CI #143 (`47407568645`) completed successfully for code HEAD `6760124f567085d724f757dac9129f83f20f5be6`. The job confirms formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all succeeded.
+- Updated README and supplier formula audit to replace stale “CI pending” wording with the verified result. CI success does not establish full TAC SCM-08 conformance.
+- Dropbox copies of `game.rs`, `supplier_market_08.rs`, README, formula audit, reimplementation plan, and this handoff match the GitHub file contents after trimming the additional trailing blank line returned by Dropbox extraction. Local Git status and Dropbox sync state were not inspected.
+
+### Upstream v1.1 classification check
+
+- The upstream `rules/CHANGES.md` explicitly compares its 2026 rules with a published **2007** rules document. Its `preserved` / `clarified` labels are not themselves authority for 2008 rules.
+- The 2008 report's Appendix A says there were no technical changes from 2007 to 2008 except corrections to some Section 4 formulas. This supports using preserved behavior as a strong cross-check, but each concrete clarification still needs direct 2008 support.
+- Directly supported examples include the customer lowest-price award and random tie, payment timing, supplier partial and earliest-complete alternatives, reputation ratios/exposure formula, 10% standard down payment, next-day factory schedule effects, and annual interest divided by game length.
+- Not established by the 2008 source as exact game rules: zero-based day numbering and suppression policy for end-of-game RFQs/actions; fixed-point or inverse-CDF random sampling; exact rounding and numeric representation; full phase ordering; factory `(priority, line_id)` ordering and all-or-nothing lines; uniform whole-basis-point sampling of bank/storage rates; and score tie handling. These remain implementation choices or unspecified details, not adopted 08 rules merely because upstream labels them `clarified`.
+- The `changed` and `new` categories remain excluded from the source-rule adoption set.
+
+### Current 2008 source contradictions and Rust evidence
+
+1. Section 4.2 says supplier RFQs due fewer than two days ahead are not considered, while Table 2 in the worked example (d=16) includes RFQs #3 and #8 due on day 17. The established owner decision is to follow explicit prose/equation indexing and retain contradictory table values as transcription references, not regression goldens.
+2. Equation (23) prints `q'_r` on the left, while the surrounding text describes the capacity-stage partial quantity `q_r^partial`; Equation (24) uses `q'_r` as the pre-conflict quantity. This remains unresolved.
+3. Production on-date allocation in `game.rs::clear_supplier_rfqs` still uses sequential `maximum_cumulative_quantity`; the equation-based `allocate_conflict_set` helper is not called by production. It cannot be promoted to `rust-supplement` merely because the helper has an isolated synthetic test.
+4. The integrated earliest-complete scheduler currently receives all capacity-partial RFQs and subtracts all on-date allocations. Exact conflict-set candidate membership and residual-capacity construction remain unverified against the 2008 procedure.
+5. The runtime now integrates price calculation (Equations 10–14) and reserve-price tier optimization (Equations 18–21), with synthetic regression tests. The tier optimizer is a deterministic greedy local search, not an exhaustive global optimizer; that limitation remains documented.
+
+No new game-rule decision was made in this checkpoint. Only CI status and evidence review wording were updated. Continue by resolving the production conflict-set and Complete-candidate gaps without importing unsupported 2026 clarifications.
