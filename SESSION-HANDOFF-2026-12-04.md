@@ -860,3 +860,21 @@ The inspected upstream v1.1 rules define the progressive-filling denominator usi
 ## 2026-12-05 Dropbox content synchronization check
 
 This section supersedes earlier statements that Dropbox synchronization was unverified. The Dropbox copies under `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/tacscm-rs/` were fetched and compared with GitHub main for: AGENTS.md, README.md, reproduction/SUPPLIER-MARKET-08-FORMULAS.md, reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md, SESSION-HANDOFF-2026-12-04.md, server/crates/engine-core/src/game.rs, and server/crates/engine-core/src/supplier_market_08.rs. The text matches after normalizing the additional trailing newline; supplier_market_08.rs also required normalizing a Dropbox extraction mojibake of the section sign (§). Thus content synchronization for these files is verified. The Dropbox connector does not expose local Git metadata, so the Dropbox working-copy branch, HEAD, and git status remain unverified. GitHub direct editing was used because a local Git working tree could not be inspected or executed in this environment.
+
+
+## 2026-12-05 follow-up: equal-score batch boundary correction
+
+### Code changes
+
+- `0082641039705ce3d0168cd1445968374fbc6f75`: introduced full-round batching for equal-score requests sharing due day and denominator.
+- `8928856590a8863b8cffb663e08af728e6786766`: extended the unit-step reference fixture to include such a group.
+- Differential comparison against the unit-step reference exposed that the first batch implementation could allocate too many rounds when an outside candidate's score lay between group rounds. This was corrected in `d11aa4256a3fef070247fed02e5f3baaf3de05e1`: batch only full rounds whose next group score remains strictly below the next outside candidate; leave equality to the heap tie-break.
+- `891b43e6f8cb1217b078a21f59c51648eba5b154`: added a regression test for this exact boundary, with expected allocation `[9, 2, 8]`.
+- `5f7254340e67a98e3be579f00fd30482da9b1686` and `2875871cfc4566ae8abe18670b2849b81d6c4d5e`: rustfmt corrections.
+- Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`.
+
+### CI status
+
+- CI #159 (`47464538072`) and #161 (`47464700672`) failed at formatting only; the exact rustfmt diffs were applied.
+- CI #162 (`47464730176`) also failed at formatting only; its single-line wrap was corrected in `2875871cfc4566ae8abe18670b2849b81d6c4d5e`.
+- CI #163 (`47464778319`) is the verification run for the latest code. Formatting, Python SDK tests, and frozen baseline generation have passed; workspace tests are running and Clippy is pending. Fetch its final result before claiming full verification.
