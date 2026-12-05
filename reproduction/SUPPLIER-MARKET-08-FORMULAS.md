@@ -385,12 +385,12 @@ For Section 4.7.3 earliest-complete alternatives, the fork's jointly-feasible al
 2. Continue using the dedicated `tac-scm-08` supplier-market module and fixed profile; do not reintroduce legacy challenge or research profile paths.
 3. Implement scalar capacity, expected/willing capacity, reputation and price helpers with checked rational arithmetic and unit tests.
 4. Implement reputation-tier price optimization and reserve-price quantity reduction.
-5. Resolve Eq. (23)/(24), conflict-set membership, and Complete-offer candidate/residual-capacity semantics. If the current Rust design is selected as a project supplement, document it as such and add regression coverage; do not claim it is an official 2008 rule.
+5. Eq. (23)/(24) production allocation is now connected through the owner-authorized fork-derived cumulative-budget fallback; Complete candidates and remainder reservation are also connected. Continue auditing the mapping and preserve the explicit distinction from official 2008 rules.
 6. Add synthetic regression tests for the equations and separately retain Tables 1–4 as source-transcription reference data. Do not use values that conflict with the prose/equations as regression goldens.
 7. Implement the 2008 supplier delivery and payment/terminal rules.
 8. Run the Rust workspace test suite and Clippy in GitHub Actions before claiming implementation conformance.
 
-Do not change the production path until the relevant formula tests and source-to-code review pass. Current CI status must be checked for the exact code commit before reporting validation; local Cargo execution is not claimed.
+Further production changes must be preceded by source-to-code review and focused tests. Current CI status must be checked for the exact code commit before reporting validation; local Cargo execution is not claimed.
 
 
 ## 2026-12-05 implementation checkpoint: cumulative-budget allocation fallback
