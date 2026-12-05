@@ -1690,6 +1690,26 @@ mod tests {
     }
 
     #[test]
+    fn complete_alternative_reserves_only_the_remainder_after_on_date_partial() {
+        let cumulative_budgets = [0, 0, 5, 10, 15];
+        let on_date_reserved = [0, 0, 5, 0, 0];
+        let daily = residual_daily_capacity(&cumulative_budgets, &on_date_reserved, 2).unwrap();
+        assert_eq!(daily, vec![0, 5, 5]);
+
+        // The complete offer is for the full 10 units, but the OnDate offer
+        // already reserves 5. Only the remaining 5 are scheduled on a later day.
+        let completion_remainder = [PartialOfferRequest {
+            quantity: 5,
+            reputation_ppm: 1_000_000,
+            due_day: 2,
+        }];
+        assert_eq!(
+            earliest_complete_days(&completion_remainder, &daily, 2).unwrap(),
+            vec![Some(3)]
+        );
+    }
+
+    #[test]
     fn earliest_complete_days_prioritize_reputation_and_share_tied_capacity() {
         // Synthetic capacity buckets exercise the 2008 ordering: the 1.0
         // tier completes first; the 0.9 tier shares the next bucket; the 0.7
