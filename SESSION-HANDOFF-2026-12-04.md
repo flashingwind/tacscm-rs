@@ -901,4 +901,9 @@ CI #163 (`47464778319`) completed with conclusion `success` for code HEAD `28758
 - `supplier_market_08.rs::cumulative_budget_suffix_min_matches_equation_seven_with_next_day_reservations` compares the cumulative budgets with the direct Equation (7) helper. Synthetic fixture: physical inventory 100; existing commitments due d+1/d+2/d+3/d+4 = 30/20/70/40; future willing capacity d+1/d+2/d+3/d+4 = 50/60/70/80; resulting suffix availability for new due dates d+2 through d+5 = 90/90/120/200. The negative free-capacity day makes the suffix minimum bind.
 - `game.rs::supplier_market_complete_date_responds_to_preexisting_commitment` now checks both a pre-existing d+1 order and a d+2 order against a new RFQ due d+2.
 - Code commits: `af6f27a30c6767169e2be55da0a4e6dab1ef8e86` (game-level next-day commitment regression), `cb2d5240fe376fbbbee26da329db6b2f1e973c2b` (Equation 7 synthetic equivalence test), `9724d30bf50b2a0632f7c29ec660074fc6f5cb3b` (comment clarifies this is an interpretation).
-- Latest code HEAD: `9724d30bf50b2a0632f7c29ec660074fc6f5cb3b`. CI #166 (`47466214300`) is pending; fetch its final result before claiming verification.
+- Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #166 (`47466214300`) failed at formatting only; the rustfmt correction is included in this HEAD. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending.
+
+
+## 2026-12-05 CI #167 capacity-mapping verification
+
+Latest code HEAD is `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #166 (`47466214300`) failed only at rustfmt; the requested line-wrap correction is included in this HEAD. CI #167 (`47466307673`) is the current run: formatting, Python SDK tests, and frozen baseline generation passed; workspace tests are in progress; Clippy is pending. Do not report full success until the final two steps complete.
