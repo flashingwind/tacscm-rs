@@ -445,3 +445,8 @@ Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778
 ### Equation (6)–(7) capacity mapping clarification
 
 The production state stores total physical supplier inventory. For the cumulative-budget form, existing orders due on or before each shipment day are subtracted from cumulative willing supply. This is equivalent to the Equation (7) helper when its I is interpreted as divertable inventory after reserving the d+1 commitment (total physical inventory minus C_cm at offset 0). The report says I is computed after the day's orders are shipped, but does not explicitly spell out this reservation. Treat the equivalence as the runtime's documented mapping, not as an independently proven wording detail. The synthetic test covers a negative future free-capacity day so the suffix minimum, not merely the current prefix, binds.
+
+
+### Latest Equation (6)–(7) test checkpoint
+
+Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending. CI #166 failed at formatting only; the rustfmt correction is included in the current HEAD.
