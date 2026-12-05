@@ -9,7 +9,7 @@
 //! stages are modeled separately so q_r, q'_r, and q_r^partial remain distinct.
 //! Tier-wise RFQ price optimization, conflict-set detection/iteration, and the supplier's
 //! full daily shipment queue remain outstanding.
-use crate::arithmetic::{ArithmeticError, round_half_even};
+use crate::arithmetic::{AllocationRequest, ArithmeticError, round_half_even};
 
 /// Capacity values use milli-units to retain fractional expected capacity
 /// without introducing floating-point platform differences.
@@ -762,6 +762,184 @@ pub struct PartialOfferRequest {
     pub due_day: u32,
 }
 
+/// Segment tree for suffix capacity updates used by the project-level
+/// fork-derived fallback. Each leaf is the remaining cumulative budget for
+/// one due day; allocating one unit to day d subtracts one from every day >= d.
+struct RangeAddMinTree {
+    len: usize,
+    minimum: Vec<i128>,
+    lazy: Vec<i128>,
+}
+
+impl RangeAddMinTree {
+    fn new(values: &[u64]) -> Result<Self, SupplierMarket08Error> {
+        if values.is_empty() {
+            return Err(SupplierMarket08Error::InvalidHorizon);
+        }
+        let len = values.len();
+        let tree_size = len.checked_mul(4).ok_or(SupplierMarket08Error::Overflow)?;
+        let mut tree = Self {
+            len,
+            minimum: vec![0; tree_size],
+            lazy: vec![0; tree_size],
+        };
+        tree.build(1, 0, len - 1, values)?;
+        Ok(tree)
+    }
+
+    fn build(&mut self, node: usize, left: usize, right: usize, values: &[u64]) -> Result<(), SupplierMarket08Error> {
+        if left == right {
+            self.minimum[node] = i128::from(values[left]);
+            return Ok(());
+        }
+        let middle = left + (right - left) / 2;
+        self.build(node * 2, left, middle, values)?;
+        self.build(node * 2 + 1, middle + 1, right, values)?;
+        self.minimum[node] = self.minimum[node * 2].min(self.minimum[node * 2 + 1]);
+        Ok(())
+    }
+
+    fn apply(&mut self, node: usize, delta: i128) -> Result<(), SupplierMarket08Error> {
+        self.minimum[node] = self.minimum[node].checked_add(delta).ok_or(SupplierMarket08Error::Overflow)?;
+        self.lazy[node] = self.lazy[node].checked_add(delta).ok_or(SupplierMarket08Error::Overflow)?;
+        Ok(())
+    }
+
+    fn push(&mut self, node: usize) -> Result<(), SupplierMarket08Error> {
+        let delta = self.lazy[node];
+        if delta != 0 {
+            self.apply(node * 2, delta)?;
+            self.apply(node * 2 + 1, delta)?;
+            self.lazy[node] = 0;
+        }
+        Ok(())
+    }
+
+    fn add(&mut self, start: usize, end: usize, delta: i128) -> Result<(), SupplierMarket08Error> {
+        if start > end || end >= self.len {
+            return Err(SupplierMarket08Error::InvalidHorizon);
+        }
+        self.add_inner(1, 0, self.len - 1, start, end, delta)
+    }
+
+    fn add_inner(&mut self, node: usize, left: usize, right: usize, start: usize, end: usize, delta: i128) -> Result<(), SupplierMarket08Error> {
+        if start <= left && right <= end {
+            return self.apply(node, delta);
+        }
+        self.push(node)?;
+        let middle = left + (right - left) / 2;
+        if start <= middle {
+            self.add_inner(node * 2, left, middle, start, end, delta)?;
+        }
+        if end > middle {
+            self.add_inner(node * 2 + 1, middle + 1, right, start, end, delta)?;
+        }
+        self.minimum[node] = self.minimum[node * 2].min(self.minimum[node * 2 + 1]);
+        Ok(())
+    }
+
+    fn minimum(&mut self, start: usize, end: usize) -> Result<i128, SupplierMarket08Error> {
+        if start > end || end >= self.len {
+            return Err(SupplierMarket08Error::InvalidHorizon);
+        }
+        self.minimum_inner(1, 0, self.len - 1, start, end)
+    }
+
+    fn minimum_inner(&mut self, node: usize, left: usize, right: usize, start: usize, end: usize) -> Result<i128, SupplierMarket08Error> {
+        if start <= left && right <= end {
+            return Ok(self.minimum[node]);
+        }
+        self.push(node)?;
+        let middle = left + (right - left) / 2;
+        let mut result = i128::MAX;
+        if start <= middle {
+            result = result.min(self.minimum_inner(node * 2, left, middle, start, end)?);
+        }
+        if end > middle {
+            result = result.min(self.minimum_inner(node * 2 + 1, middle + 1, right, start, end)?);
+        }
+        Ok(result)
+    }
+}
+
+/// Project-level fallback for the irreducible 2008 capacity-allocation
+/// ambiguity, derived narrowly from rekrevs/tacscm-challenge v1.1 §10.6.
+///
+/// Mapping: request.quantity is the 2008 reserve-adjusted quantity q'_r;
+/// due_day is its requested shipment day; each cumulative_budgets[t] is B(t),
+/// the remaining cumulative supply after existing commitments. An allocation
+/// is feasible only if every cumulative due-date constraint remains satisfied.
+/// The priority is the fork's exact weighted progressive-filling score
+/// (x_r + 1)/(q'_r * rho_r^3).
+///
+/// This does not import the fork's posted-price rule, price eligibility,
+/// capacity arithmetic/rounding, batch protocol, or random tie rank. Exact
+/// ties use earlier due day and then stable RFQ id as a local deterministic
+/// tie-break; that tie-break is not stated by either source.
+pub fn allocate_cumulative_budget_fork_fallback(
+    requests: &[AllocationRequest],
+    cumulative_budgets: &[u64],
+) -> Result<Vec<u32>, SupplierMarket08Error> {
+    let mut allocations = vec![0_u32; requests.len()];
+    if requests.is_empty() {
+        return Ok(allocations);
+    }
+    if cumulative_budgets.is_empty() {
+        return Err(SupplierMarket08Error::InvalidHorizon);
+    }
+    let mut denominators = Vec::with_capacity(requests.len());
+    for request in requests {
+        if request.due_day as usize >= cumulative_budgets.len() {
+            return Err(SupplierMarket08Error::InvalidHorizon);
+        }
+        if request.reputation_ppm == 0 || request.reputation_ppm > 1_000_000 {
+            return Err(SupplierMarket08Error::InvalidReputation);
+        }
+        let reputation_cube = u128::from(request.reputation_ppm)
+            .checked_pow(3)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        let denominator = u128::from(request.quantity)
+            .checked_mul(reputation_cube)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        denominators.push(denominator);
+    }
+
+    let mut remaining = RangeAddMinTree::new(cumulative_budgets)?;
+    loop {
+        let mut best: Option<usize> = None;
+        for index in 0..requests.len() {
+            if allocations[index] >= requests[index].quantity || denominators[index] == 0 {
+                continue;
+            }
+            let due = requests[index].due_day as usize;
+            if remaining.minimum(due, cumulative_budgets.len() - 1)? <= 0 {
+                continue;
+            }
+            let Some(current_best) = best else {
+                best = Some(index);
+                continue;
+            };
+            let left_num = u128::from(allocations[index]) + 1;
+            let right_num = u128::from(allocations[current_best]) + 1;
+            let left_cross = left_num.checked_mul(denominators[current_best]).ok_or(SupplierMarket08Error::Overflow)?;
+            let right_cross = right_num.checked_mul(denominators[index]).ok_or(SupplierMarket08Error::Overflow)?;
+            let ordering = left_cross.cmp(&right_cross)
+                .then_with(|| requests[index].due_day.cmp(&requests[current_best].due_day))
+                .then_with(|| requests[index].id.cmp(&requests[current_best].id));
+            if ordering.is_lt() {
+                best = Some(index);
+            }
+        }
+
+        let Some(index) = best else {
+            break;
+        };
+        allocations[index] = allocations[index].checked_add(1).ok_or(SupplierMarket08Error::Overflow)?;
+        remaining.add(requests[index].due_day as usize, cumulative_budgets.len() - 1, -1)?;
+    }
+    Ok(allocations)
+}
+
 /// Equation (24): distribute a conflict-set excess in proportion to
 /// q'_r / reputation_r^3. The returned quantities are the partial offers.
 ///
@@ -1318,6 +1496,55 @@ mod tests {
         assert_eq!(
             partial_exceeds_reserve_adjusted.earliest_complete_quantity(),
             Err(super::SupplierMarket08Error::InvalidQuantityStages)
+        );
+    }
+
+    #[test]
+    fn cumulative_budget_fallback_respects_later_due_date_bottlenecks() {
+        let requests = [
+            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 10 },
+            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 11 },
+        ];
+        let mut budgets = vec![0_u64; 13];
+        budgets[10] = 100;
+        budgets[11] = 30;
+        budgets[12] = 100;
+        let allocated = allocate_cumulative_budget_fork_fallback(&requests, &budgets).unwrap();
+        assert_eq!(allocated.iter().map(|value| u64::from(*value)).sum::<u64>(), 30);
+    }
+
+    #[test]
+    fn cumulative_budget_fallback_is_independent_of_input_order() {
+        let first = [
+            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 10 },
+            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 200, reputation_ppm: 500_000, due_day: 11 },
+            AllocationRequest { id: "agent-c/rfq-c".into(), quantity: 100, reputation_ppm: 900_000, due_day: 11 },
+        ];
+        let second = [first[2].clone(), first[0].clone(), first[1].clone()];
+        let budgets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 60, 60];
+        let first_alloc = allocate_cumulative_budget_fork_fallback(&first, &budgets).unwrap();
+        let second_alloc = allocate_cumulative_budget_fork_fallback(&second, &budgets).unwrap();
+        let first_by_id = first.iter().zip(first_alloc).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>();
+        let second_by_id = second.iter().zip(second_alloc).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>();
+        assert_eq!(first_by_id, second_by_id);
+    }
+
+    #[test]
+    fn cumulative_budget_fallback_breaks_exact_ties_stably() {
+        let first = [
+            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 10, reputation_ppm: 1_000_000, due_day: 10 },
+            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 10, reputation_ppm: 1_000_000, due_day: 10 },
+        ];
+        let second = [first[1].clone(), first[0].clone()];
+        let mut budgets = vec![0_u64; 12];
+        budgets[10] = 5;
+        budgets[11] = 5;
+        let a = allocate_cumulative_budget_fork_fallback(&first, &budgets).unwrap();
+        let b = allocate_cumulative_budget_fork_fallback(&second, &budgets).unwrap();
+        assert_eq!(a[0] + a[1], 5);
+        assert_eq!(
+            first.iter().zip(a).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>(),
+            second.iter().zip(b).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>()
         );
     }
 
