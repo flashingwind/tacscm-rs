@@ -4488,8 +4488,14 @@ impl GameEngine {
                 let Some(complete_quantity) = stages.earliest_complete_quantity()? else {
                     continue;
                 };
+                // The Complete offer is for the full reserve-adjusted
+                // quantity, but only its remainder beyond the already
+                // reserved OnDate partial consumes additional capacity.
+                let completion_remainder = complete_quantity
+                    .checked_sub(allocated)
+                    .ok_or(ArithmeticError::Overflow)?;
                 complete_candidates.push(supplier_market_08::PartialOfferRequest {
-                    quantity: complete_quantity,
+                    quantity: completion_remainder,
                     reputation_ppm: self.reputation_ppm(line_index, agent),
                     due_day: request.due_day,
                 });
