@@ -910,6 +910,14 @@ impl PartialOrd for AllocationCandidate {
     }
 }
 
+fn same_allocation_score(left: &AllocationCandidate, right: &AllocationCandidate) -> bool {
+    left.numerator * right.denominator == right.numerator * left.denominator
+}
+
+fn tie_precedes(left: &AllocationCandidate, right: &AllocationCandidate) -> bool {
+    (left.due_day, &left.id, left.index) < (right.due_day, &right.id, right.index)
+}
+
 impl Ord for AllocationCandidate {
     fn cmp(&self, other: &Self) -> Ordering {
         // BinaryHeap is a max-heap. Reverse the exact rational comparison so
@@ -978,20 +986,87 @@ pub fn allocate_cumulative_budget_fork_fallback(
         }
     }
 
-    while let Some(candidate) = candidates.pop() {
-        let index = candidate.index;
-        let due = requests[index].due_day as usize;
-        // Capacity only decreases during this allocation pass. Once the
-        // highest-priority next unit is infeasible, that request can never
-        // become feasible later in the same pass.
-        if remaining.minimum(due, cumulative_budgets.len() - 1)? <= 0 {
+    while let Some(top) = candidates.peek().cloned() {
+        // Candidates with the same exact score are the next items in the
+        // progressive-filling order. Grant one unit to each in tie order as a
+        // group; this is equivalent to popping them one at a time, but avoids
+        // rescanning the heap between equal-score requests.
+        let mut tied = Vec::new();
+        while candidates
+            .peek()
+            .is_some_and(|candidate| same_allocation_score(candidate, &top))
+        {
+            tied.push(candidates.pop().expect("peeked candidate exists"));
+        }
+
+        if tied.len() > 1 {
+            for candidate in tied {
+                let index = candidate.index;
+                let due = requests[index].due_day as usize;
+                // Capacity only decreases during this pass. Once a request's
+                // next unit is infeasible, it cannot become feasible later.
+                if remaining.minimum(due, cumulative_budgets.len() - 1)? <= 0 {
+                    continue;
+                }
+                allocations[index] = allocations[index]
+                    .checked_add(1)
+                    .ok_or(SupplierMarket08Error::Overflow)?;
+                remaining.add(due, cumulative_budgets.len() - 1, -1)?;
+                if allocations[index] < requests[index].quantity {
+                    candidates.push(AllocationCandidate {
+                        numerator: u128::from(allocations[index]) + 1,
+                        denominator: denominators[index],
+                        due_day: requests[index].due_day,
+                        id: requests[index].id.clone(),
+                        index,
+                    });
+                }
+            }
             continue;
         }
 
+        let candidate = tied.pop().expect("top candidate was collected");
+        let index = candidate.index;
+        let due = requests[index].due_day as usize;
+        let headroom = remaining.minimum(due, cumulative_budgets.len() - 1)?;
+        if headroom <= 0 {
+            continue;
+        }
+
+        let request_remaining = requests[index].quantity - allocations[index];
+        let mut priority_limit = u128::from(request_remaining);
+        if let Some(next) = candidates.peek() {
+            // The current request remains ahead of the next candidate until
+            // its next score crosses that candidate's score. Include equality
+            // only when this request wins the local deterministic tie-break.
+            let threshold = next
+                .numerator
+                .checked_mul(candidate.denominator)
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            let quotient = threshold / next.denominator;
+            let remainder = threshold % next.denominator;
+            let last_allowed_numerator = if tie_precedes(&candidate, next) || remainder != 0 {
+                quotient
+            } else {
+                quotient.saturating_sub(1)
+            };
+            priority_limit = last_allowed_numerator
+                .saturating_sub(u128::from(allocations[index]));
+        }
+
+        let batch = u128::from(request_remaining)
+            .min(u128::try_from(headroom).map_err(|_| SupplierMarket08Error::Overflow)?)
+            .min(priority_limit);
+        debug_assert!(batch > 0);
+        let batch = u32::try_from(batch).map_err(|_| SupplierMarket08Error::Overflow)?;
         allocations[index] = allocations[index]
-            .checked_add(1)
+            .checked_add(batch)
             .ok_or(SupplierMarket08Error::Overflow)?;
-        remaining.add(due, cumulative_budgets.len() - 1, -1)?;
+        remaining.add(
+            due,
+            cumulative_budgets.len() - 1,
+            -i128::from(batch),
+        )?;
 
         if allocations[index] < requests[index].quantity {
             candidates.push(AllocationCandidate {
