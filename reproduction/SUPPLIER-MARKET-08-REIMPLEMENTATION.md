@@ -282,7 +282,7 @@ The fork's §10.6 score names its request quantity q_r. For this 2008 mapping, t
 
 ### Latest verification checkpoint
 
-Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
+Latest code HEAD: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`. CI #169 (`47493734110`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed. This is code/test verification, not proof of full conformance to the 2008 source.
 
 
 ### Equation (6)–(7) verification update
@@ -292,7 +292,7 @@ A synthetic test now cross-checks the production cumulative-budget representatio
 
 ### Latest capacity-mapping verification checkpoint
 
-Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending. CI #166 failed at formatting only; corrected in the current HEAD.
+Latest code HEAD: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`. CI #169 (`47493734110`) completed successfully after the Equation (7) fixture horizon correction; formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
 
 
 The fixture horizon is three valid RFQ due offsets (d+2 through d+4): the due-offset supply vector is `[100, 100, 150, 210, 280]`, the cumulative commitment prefixes are `[0, 30, 50, 120, 160]`, and the matching Equation (7) suffix availability is `[90, 90, 120]` for lead-time indices 1–3.
