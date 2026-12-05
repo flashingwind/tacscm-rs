@@ -1003,8 +1003,7 @@ pub fn allocate_cumulative_budget_fork_fallback(
         if tied.len() > 1 {
             let first = &tied[0];
             if tied.iter().all(|candidate| {
-                candidate.due_day == first.due_day
-                    && candidate.denominator == first.denominator
+                candidate.due_day == first.due_day && candidate.denominator == first.denominator
             }) {
                 // Equal-score requests with the same due day and denominator
                 // remain tied after every full round. Batch only rounds whose
@@ -1012,8 +1011,8 @@ pub fn allocate_cumulative_budget_fork_fallback(
                 let due = first.due_day as usize;
                 let headroom = remaining.minimum(due, cumulative_budgets.len() - 1)?;
                 if headroom > 0 {
-                    let group_size = i128::try_from(tied.len())
-                        .map_err(|_| SupplierMarket08Error::Overflow)?;
+                    let group_size =
+                        i128::try_from(tied.len()).map_err(|_| SupplierMarket08Error::Overflow)?;
                     let min_request_remaining = tied
                         .iter()
                         .map(|candidate| {
@@ -1043,8 +1042,8 @@ pub fn allocate_cumulative_budget_fork_fallback(
                         .min(u128::from(min_request_remaining))
                         .min(rounds_by_priority);
                     if rounds > 0 {
-                        let rounds = u32::try_from(rounds)
-                            .map_err(|_| SupplierMarket08Error::Overflow)?;
+                        let rounds =
+                            u32::try_from(rounds).map_err(|_| SupplierMarket08Error::Overflow)?;
                         for candidate in &tied {
                             let index = candidate.index;
                             allocations[index] = allocations[index]
