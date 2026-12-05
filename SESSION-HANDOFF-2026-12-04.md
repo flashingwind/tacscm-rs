@@ -738,3 +738,16 @@ No new game-rule decision was made in this checkpoint. Only CI status and eviden
 - The production `maximum_cumulative_quantity` loop allocates on-date capacity sequentially in that resulting order. With scarce capacity, this makes agent-id / command order determine which request receives capacity before later requests are considered; the stage does not use the reputation-weighted Eq. (24) helper.
 - The existing engine integration test `supplier_market_partial_and_complete_offers_are_independent_alternatives` exercises one large RFQ. It does not establish multi-agent conflict-set allocation or order-independent behavior. The isolated Eq. (24) synthetic helper test does not cover the production path.
 - This confirms that the current sequential path is an approximation, not a coherent, source-supported `rust-supplement`. Keep Eq. (23)/(24) and Complete candidate construction unresolved; do not promote the lexicographic sequential allocation merely because it is deterministic.
+
+
+### Owner decision: narrow fork-derived fallback
+
+The owner clarified that if a 2008 contradiction cannot be resolved from the source and the current Rust implementation does not provide a coherent supplement, the necessary behavior should be imported **pinpointedly from upstream v1.1**, rather than leaving the behavior permanently unresolved. This does not authorize wholesale adoption of the 2026 fork rules.
+
+- Fork `rules/CHANGES.md` labels Supplier allocation `changed` (weighted progressive filling by request size and reputation cubed), while Supplier alternatives are `preserved, clarified` (partial plus earliest-complete, jointly feasible).
+- The allocation mechanism is therefore a specific exception to routine `preserved` / `clarified` adoption. Record it as `fork-derived-fallback`, not as a preserved 2008 rule.
+- Apply it only to the unresolved 2008 Eq. (22)–(24) conflict-set allocation. Do not import the fork's posted prices, capacity arithmetic/rounding, batch timing, tie-breaking details, or unrelated 2026 changes. Preserve all clear 2008 rules.
+- For earliest-complete offers, use only the jointly-feasible alternative principle to clarify candidate/residual-capacity handling; retain 2008 eligibility, pricing, and due-date rules.
+- Before coding, write down the minimal mapping from 2008 conflict-set constraints to the fork's cumulative-budget feasibility, then implement behind a clearly named helper and add focused multi-agent/multi-RFQ regression tests.
+
+This decision supersedes the earlier blanket instruction not to use 2005–2007 rules as a supplement source only for these explicitly irreducible contradictions; it does not make the 2007/2026 fork the default source of truth.
