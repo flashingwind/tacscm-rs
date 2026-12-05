@@ -939,3 +939,29 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - The interpretation of Equation (7)'s inventory I as divertable stock after reserving d+1 commitments remains an implementation mapping; the report does not explicitly state this reservation.
 - The source conflicts in Sections 4.2, 4.4, and 4.7.2 remain documented and are not resolved by CI.
 - Dropbox content synchronization after the latest GitHub documentation commits has not yet been checked. Dropbox local Git branch/HEAD/status remain unavailable through the connector.
+
+
+## 2026-12-05 continuation: reserve-price optimizer and winning-set search
+
+### Code state
+- Latest code HEAD: `2c3d3db6d06599805872e3e6ec861f67bd047b22` in `flashingwind/tacscm-rs` main.
+- `supplier_market_08.rs` now includes `reserve_price_optimizer_matches_exhaustive_small_integer_oracle`. It enumerates all integer quantity vectors for a small fixed-selected-set fixture with an existing commitment, checks each RFQ's reserve-price constraint through the formula helpers, and compares the optimizer result against maximum total q' and earlier-due tie priority.
+- The stale comment above `candidate_price_available_capacity` was corrected: Equations (11)–(14) were visually checked against the original CMU-ISR-08-117 PDF, printed page 10.
+- `select_winning_reserve_price_quantities` now evaluates cumulative low-reserve threshold exclusions at each lead time, both individually and in pairs across distinct lead times. Candidate outcomes are compared by total q' and then by earlier-due quantity priority.
+- Regression `winning_set_search_finds_cross_lead_pair_exclusion` covers a case where either exclusion alone leaves total q' at 3, while the pair raises it to 5.
+
+### Explicit remaining limitation
+- This is still bounded local search, not exhaustive global optimization. Combinations requiring three or more distinct lead times and exclusions of unconstrained RFQs are not searched. Exact global Section 4.7.1 winning-set maximization remains unproven.
+- The exhaustive oracle test validates quantity optimization for a fixed selected set; it does not independently validate the pricing equations or the global winning-set search.
+- Do not use conflicting worked-example Table 1–4 values as golden tests. Preserve the source priority policy: prose and displayed equations over conflicting worked tables.
+- Preserve the owner-authorized `fork-derived-fallback` only for the irreducible Equation (22)–(24) production capacity-allocation ambiguity. Do not extend it to the Section 4.7.1 pricing/winning-set stage.
+
+### Verification
+- CI #172, run ID `47511906431`, code head `67207366c6556ba5f30f015b787930097baf2a38`: formatting, Python SDK tests, frozen baseline generation, Rust workspace tests, and Clippy all passed.
+- CI #174, run ID `47512955536`, code head `2c3d3db6d06599805872e3e6ec861f67bd047b22`: formatting, Python SDK tests, frozen baseline generation, Rust workspace tests, and Clippy all passed.
+- CI #170/#171/#173 failed only at rustfmt before tests ran; the reported formatting corrections were applied and superseded by the green runs above.
+
+### Next work
+- Continue the Section 4.7.1 audit: assess whether a bounded search beyond pairs is warranted without unacceptable runtime cost, and keep any remaining non-exhaustiveness explicit.
+- Then continue source-to-code audits of supplier reputation precision, Section 4.8 delivery/payment edge cases, and the remaining customer-market, finance, production, RNG, protocol, and scoring rules.
+- Work is prohibited; Dropbox is prohibited. Use GitHub only. Do not stop unless explicit user permission or a decision is genuinely required.
