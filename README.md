@@ -117,4 +117,4 @@ The production allocation path now uses the owner-authorized fork-derived cumula
 
 ### 最新の検証状態
 
-最新コードHEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e` のCI #163（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47464778319)）は、format、Python SDKテスト、ベースライン生成が成功し、workspace testsを実行中です。Clippyは未実行です。全体の成功はまだ確認できていません。
+最新コードHEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e` のCI #163（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47464778319)）は成功しました。format、Python SDKテスト、ベースライン生成、workspace tests、Clippyのすべてが通過しています。
