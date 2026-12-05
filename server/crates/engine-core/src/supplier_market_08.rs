@@ -1509,8 +1509,8 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(suffix_minimum, vec![90, 90, 120, 200]);
 
-        // Equation (7)'s I is the divertable inventory after reserving the
-        // d+1 commitment: 100 physical units - 30 already committed units.
+        // For this mapping, Equation (7)'s I is interpreted as divertable
+        // inventory after reserving d+1: 100 physical - 30 committed units.
         let free_capacity = [30_000_i64, -10_000, 30_000, 80_000];
         let equation_seven = (1..=4)
             .map(|lead_time| {
