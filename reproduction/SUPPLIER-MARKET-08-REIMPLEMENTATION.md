@@ -275,3 +275,6 @@ The weighted fallback uses an exact-rational BinaryHeap priority queue rather th
 ### Explicit mapping to 2008 Equation (7)
 
 Let F(t) be current inventory plus cumulative willing capacity through production day t, less existing commitments due by shipment day t. The runtime's supply(t) - committed(t) is this cumulative free-capacity prefix under its existing due-offset mapping. Equation (7) can be rewritten as C_avl(i) = min over k >= i of F(k): available capacity for a due date is the suffix minimum of the cumulative free-capacity prefixes. The fallback's cumulative-budget feasibility check tests every F(t) from the request's due day onward, so a new allocation cannot make any such suffix minimum negative. The budget clamp B(t) = max(0, F(t)) follows the narrow fork fallback; it does not import the fork's capacity-generation equations or rounding.
+
+
+The fork's §10.6 score names its request quantity q_r. For this 2008 mapping, that input is q'_r after the unchanged Section 4.7.1 reserve-price adjustment, not the original pre-adjustment RFQ quantity. This preserves the 2008 stage boundary and the 2008 Equation (24) convention of using q'_r in conflict allocation. The same q'_r is the maximum allocation cap.
