@@ -8,7 +8,7 @@
 
 ## Why this subsystem is first
 
-The supplier market is one of the most consequential remaining implementation gaps. The 2008 specification describes a specific dynamic pricing and multi-stage offer allocation algorithm. The former 2026 posted-price and weighted-allocation code has been removed; the current sequential maximum-cumulative-quantity approximation is not a recovered translation.
+The supplier market is one of the most consequential remaining implementation gaps. The 2008 specification describes a specific dynamic pricing and multi-stage offer allocation algorithm. The former 2026 posted-price path and the sequential maximum-cumulative-quantity approximation have been removed. For the irreducible 2008 capacity/conflict-set contradiction only, the production allocator now uses the owner-authorized `fork-derived-fallback` described below; it is not an official 2008 rule.
 
 The supplier market should therefore be implemented as a target-specific subsystem with tests, rather than by changing a few constants in the existing allocator.
 
@@ -72,8 +72,8 @@ Section 4.7 explicitly orders the work:
    - Enforce horizon-wide available-capacity constraints.
    - First cap each reserve-adjusted request by cumulative free capacity through its due-date lead-time index, \(q'_r\leq\sum_{j=1}^{i_r}C^{fr}_{d,j}\) (Eq. 23); this is the physical-feasibility pre-reduction before shared conflict allocation.
    - Identify conflict sets where aggregate offers overcommit capacity.
-   - Distribute excess demand in proportion to `q'_r / rep_r^m`; the standard tournament exponent is 3.0. Integer residuals use largest remainder; exact ties currently preserve earlier due-date order, then input order as a provisional deterministic fallback pending a source trace or server comparison.
-   - This is not the current engine's weighted progressive filling rule.
+   - The displayed 2008 Equation (24) distributes the conflict excess in proportion to `q'_r / reputation_r^m`, with m = 3.0 in the standard tournament. The isolated allocate_conflict_set helper retains this equation as a source-reference implementation.
+   - Production uses the separately authorized fork-derived cumulative-budget fallback instead, because the 2008 individual-cap/conflict-set capacity constraints do not yield a coherent runtime procedure when reconciled with the worked example. The fallback is not represented as the 2008 Equation (24) algorithm.
 
 3. **Allocate earliest-complete offers (4.7.3).**
    - The capacity-partial requests produced by the fallback are the Complete candidates; reserve-price-only reductions do not qualify.
@@ -83,7 +83,7 @@ Section 4.7 explicitly orders the work:
    - Keep the unit price from the corresponding partial offer.
    - Do not create earliest-complete offers for partial quantities caused solely by reserve-price constraints.
 
-The worked example in Tables 1–4 is an essential conformance fixture. Reproduce its RFQs, reputation values, capacity schedule, prices, partial quantities and earliest-complete dates as automated tests.
+The worked example in Tables 1–4 is source reference data. Use only values that are consistent with the report's prose and displayed equations as regression expectations. The owner has explicitly ruled that conflicting table values remain transcription references, not golden test values; synthetic fixtures must cover the equation behavior without silently reconciling those conflicts.
 
 ### F. Payment and delivery
 
@@ -96,13 +96,13 @@ Initial source inspection points to these areas:
 | Current source | Current responsibility | Planned treatment |
 |---|---|---|
 | `server/crates/engine-core/src/game.rs` supplier fulfillment | Produces and ships supplier orders | Due-day priority is applied to final-day partial shipments, with acceptance ordinal as the same-day tie-break. Equation (3) daily transition is integrated; initial-capacity distribution, random-draw distribution and integer rounding remain local assumptions. Clarify the source's unspecified down-payment refund treatment |
-| `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Equations (10)–(14) and (18)–(21) are now integrated; replace sequential on-date allocation with source-derived Eq. (23)/(24) conflict-set handling and verify Complete candidate construction |
+| `game.rs` `clear_supplier_rfqs` | Builds capacity arrays, prices RFQs, allocates offers | Equations (10)–(14) and (18)–(21) are integrated. Production allocation now uses the owner-authorized cumulative-budget `fork-derived-fallback` for the irreducible Eq. (22)–(24) contradiction; Complete alternatives schedule only the completion remainder. This is not official 2008 behavior |
 | `server/crates/engine-core/src/arithmetic.rs` | Fixed-point math and current allocators | Add exact helpers for 2008 equations; do not silently reuse changed rounding |
 | `server/crates/engine-core/src/random.rs` | Named deterministic streams | Isolate target RNG adapter; current stream namespace is not proof of original RNG |
 | `server/crates/engine-core/src/historical.rs` | 2008 finance, storage, and supplier-settlement helpers | Keep evidence-backed finance/storage/settlement helpers; supplier pricing now resides in `supplier_market_08.rs` |
 | `rules/PROFILE.md` | Fixed TAC SCM-08 standard parameters | Keep one fixed profile and verify each parameter against Table 7 |
 
-The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Production-to-due-date offset mapping, final-day due-date priority, Equation (10)–(14) pricing, and Equation (18)–(21) tier optimization are implemented with regression coverage. Eq. (23)/(24) conflict-set allocation and Complete candidate construction remain open.
+The runtime now has one fixed `tac-scm-08` profile. Do not reintroduce selectable challenge profiles or research-only factor switches. Production-to-due-date offset mapping, final-day due-date priority, Equation (10)–(14) pricing, Equation (18)–(21) tier optimization, the narrow cumulative-budget allocation fallback, and Complete-remainder scheduling are implemented with regression coverage. The fallback is a project-level exception, not a claim of exact 2008 conflict-set conformance.
 
 ## Test strategy
 
@@ -254,3 +254,14 @@ For Complete alternatives, the scheduler now receives only the additional comple
 Regression coverage now includes a later due-date cumulative bottleneck, reputation weighting, exact-tie stability and input-order independence, a six-agent/two-RFQ-per-agent production integration test with reversed action input order, and Complete-offer remainder reservation.
 
 CI status for the current code commit must be read from the corresponding GitHub Actions run before claiming verification. The first CI attempt on the initial code commit failed at formatting only; later formatting corrections and the Complete remainder fix are included in the current checkpoint.
+
+
+## 2026-12-05 implementation update: cumulative-budget fallback and Complete remainder
+
+The production on-date allocator now calls `supplier_market_08::allocate_cumulative_budget_fork_fallback` instead of sequential allocation by validated action order. It receives only positive reserve-adjusted requests from the unchanged 2008 price stage. The request quantity maps to q'_r; the due day and reputation are the existing 2008 runtime values; B(t) is the existing cumulative willing supply less existing commitments, floored at zero. A unit is feasible only if every B(t) for t at or after the request due day remains non-negative. The priority score is the fork v1.1 §10.6 exact rational (x_r + 1)/(q'_r * rho_r^3), compared with checked integer cross multiplication.
+
+The helper uses a suffix range-add/minimum segment tree. Exact ties use earlier due day then stable RFQ id as a local deterministic tie-break. The fork's random-rank tie-break, price eligibility, posted-price rules, capacity equations/rounding, batch protocol, and order protocol are excluded. The production behavior is labeled `fork-derived-fallback`, not an official TAC SCM-08 rule. The Equation (24) proportional-reduction helper remains isolated for source-reference testing.
+
+Complete candidates are requests whose on-date allocation is below q'_r because of capacity. The OnDate partial stays reserved at its due date; only q'_r - x_r is scheduled as additional capacity, while the agent-facing Complete offer remains full q'_r. The existing 2008 reputation-first/equal-tier daily scheduler remains in use.
+
+Regression tests cover later due-date cumulative bottlenecks, reputation weighting, exact ties, input-order independence, six agents with two RFQs each in the production path, and Complete-remainder reservation. CI #150 exposed missing test imports and an inferred budget-array length; these were fixed. CI #152 then exposed a rustfmt-only import-layout difference, fixed in the latest code commit. CI #153 is the verification run for that latest code and must be checked before reporting success.
