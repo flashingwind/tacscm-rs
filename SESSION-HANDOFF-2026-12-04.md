@@ -730,3 +730,11 @@
 5. The runtime now integrates price calculation (Equations 10–14) and reserve-price tier optimization (Equations 18–21), with synthetic regression tests. The tier optimizer is a deterministic greedy local search, not an exhaustive global optimizer; that limitation remains documented.
 
 No new game-rule decision was made in this checkpoint. Only CI status and evidence review wording were updated. Continue by resolving the production conflict-set and Complete-candidate gaps without importing unsupported 2026 clarifications.
+
+
+### Follow-up inspection: production partial-allocation order
+
+- `validate_inputs` sorts accepted actions by `agent_id`; `clear_supplier_rfqs` then iterates actions in that order and each action's supplier RFQ commands in submission order.
+- The production `maximum_cumulative_quantity` loop allocates on-date capacity sequentially in that resulting order. With scarce capacity, this makes agent-id / command order determine which request receives capacity before later requests are considered; the stage does not use the reputation-weighted Eq. (24) helper.
+- The existing engine integration test `supplier_market_partial_and_complete_offers_are_independent_alternatives` exercises one large RFQ. It does not establish multi-agent conflict-set allocation or order-independent behavior. The isolated Eq. (24) synthetic helper test does not cover the production path.
+- This confirms that the current sequential path is an approximation, not a coherent, source-supported `rust-supplement`. Keep Eq. (23)/(24) and Complete candidate construction unresolved; do not promote the lexicographic sequential allocation merely because it is deterministic.
