@@ -283,3 +283,8 @@ The fork's §10.6 score names its request quantity q_r. For this 2008 mapping, t
 ### Latest verification checkpoint
 
 Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
+
+
+### Equation (6)–(7) verification update
+
+A synthetic test now cross-checks the production cumulative-budget representation against the direct Equation (7) helper. It uses physical inventory 100, next-day commitment 30, later commitments 20/70/40, and future willing capacities 50/60/70/80. The runtime prefix budgets for due offsets 2–5 are 100/90/120/200; the direct Equation (7) helper returns the same suffix-minimum availability when I is interpreted as divertable inventory 70 after reserving the d+1 commitment. A game-level regression also checks that commitments due d+1 and d+2 both affect a new RFQ due d+2. The source does not explicitly define the d+1 reservation in I, so this remains an implementation mapping. The contradictory worked-example tables are not used as regression goldens.
