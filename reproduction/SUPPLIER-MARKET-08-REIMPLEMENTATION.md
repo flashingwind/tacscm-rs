@@ -265,3 +265,8 @@ The helper uses a suffix range-add/minimum segment tree. Exact ties use earlier 
 Complete candidates are requests whose on-date allocation is below q'_r because of capacity. The OnDate partial stays reserved at its due date; only q'_r - x_r is scheduled as additional capacity, while the agent-facing Complete offer remains full q'_r. The existing 2008 reputation-first/equal-tier daily scheduler remains in use.
 
 Regression tests cover later due-date cumulative bottlenecks, reputation weighting, exact ties, input-order independence, six agents with two RFQs each in the production path, and Complete-remainder reservation. CI #150 exposed missing test imports and an inferred budget-array length; these were fixed. CI #152 then exposed a rustfmt-only import-layout difference, fixed in the latest code commit. CI #153 is the verification run for that latest code and must be checked before reporting success.
+
+
+### Allocation performance update (2026-12-05)
+
+The weighted fallback uses an exact-rational BinaryHeap priority queue rather than scanning every request for every unit. Equal next-score candidates are processed as one tie group; a uniquely best candidate is allocated in a batch up to its request limit, the minimum suffix headroom, or the next candidate's score. This preserves the unit-step ordering. A test compares the batched implementation with a unit-step reference on mixed quantities, reputations, and due dates. CI #157 for code HEAD `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0` has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are still running.
