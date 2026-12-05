@@ -293,3 +293,6 @@ A synthetic test now cross-checks the production cumulative-budget representatio
 ### Latest capacity-mapping verification checkpoint
 
 Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending. CI #166 failed at formatting only; corrected in the current HEAD.
+
+
+The fixture horizon is three valid RFQ due offsets (d+2 through d+4): the due-offset supply vector is `[100, 100, 150, 210, 280]`, the cumulative commitment prefixes are `[0, 30, 50, 120, 160]`, and the matching Equation (7) suffix availability is `[90, 90, 120]` for lead-time indices 1–3.
