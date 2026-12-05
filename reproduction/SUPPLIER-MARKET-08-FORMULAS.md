@@ -279,8 +279,8 @@ The source states that (Q_0) is selected uniformly from ([Q_{min},Q_{max}]), (τ
 | Equations (8)–(9), reputation | `game.rs::reputation_ppm` and `SupplierRfqQuantityStages::reputation_exposure` | Integrated; actual `q'_r` from the tier optimizer feeds reputation exposure; zero-quantity probes have zero exposure |
 | Equations (10)–(14), price | `supplier_market_08::candidate_price_available_capacity` and `offer_price`, called from `game.rs::clear_supplier_rfqs` | Integrated in runtime; synthetic formula tests are added. CI #143 (`47407568645`) passed for code HEAD `6760124f567085d724f757dac9129f83f20f5be6`: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all succeeded. This verifies the code/test suite, not full TAC SCM-08 conformance; no conflicting table value is used as a golden expectation |
 | Equations (18)–(21), winning RFQs | `supplier_market_08::select_winning_reserve_price_quantities`, called from `game.rs::clear_supplier_rfqs` | Tier-wise prefix caps plus greedy winning-set exclusion are integrated. A low-reserve group is removed only when its exclusion increases that tier's total q'; a synthetic test covers the Section 4.7.1 RFQ #2/#4 distinction. This is a deterministic local search, not an exhaustive global optimizer; joint exclusions across multiple lead times may be missed |
-| Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` sequential `maximum_cumulative_quantity`; `supplier_market_08::allocate_conflict_set` isolated Eq. (24) helper | Production allocation is ordered by the validated action list (lexicographic agent id), then each agent's RFQ command order. This can decide which request receives scarce on-date capacity; the 2008 reputation-weighted conflict allocation is not integrated, and no multi-request conformance test establishes this order as a supplement |
-| Section 4.7.3, earliest complete | `game.rs::clear_supplier_rfqs` via `residual_daily_capacity` and `supplier_market_08::earliest_complete_days` | Shared daily-capacity scheduler is integrated and has a synthetic priority/equal-tier fixture; exact conflict-set input and residual-capacity construction remain unverified against the worked example |
+| Equations (22)–(24), partial offers | `game.rs::clear_supplier_rfqs` calls `supplier_market_08::allocate_cumulative_budget_fork_fallback`; `supplier_market_08::allocate_conflict_set` remains an isolated Eq. (24) reference helper | Production no longer allocates sequentially by agent/action order. It uses the owner-authorized `fork-derived-fallback`: exact weighted progressive filling under every cumulative due-date budget. The mapping uses 2008 reserve-adjusted q'_r, 2008 reputation and due dates, and the existing 2008 supply/commitment budgets. This is a project-level fallback, not an official 2008 rule. Multi-agent/multi-RFQ, due-date bottleneck, reputation weighting, exact ties and input-order independence have focused tests; latest CI result is recorded below |
+| Section 4.7.3, earliest complete | `game.rs::clear_supplier_rfqs` via `residual_daily_capacity` and `supplier_market_08::earliest_complete_days` | Candidate set is the RFQs whose on-date allocation is below q'_r because of capacity. The scheduler preserves the 2008 reputation-first/equal-tier sharing rule. It reserves existing on-date partial quantities and schedules only the additional completion remainder, while the Complete offer itself retains the full q'_r. This applies the owner-authorized jointly-feasible alternative clarification; it does not import the fork's allocation priority or price rules |
 | Section 4.8, final shipment/payment | `game.rs::final_settlement`; historical terminal factor | Final-day partial shipment now sorts by due day then acceptance ordinal; refund treatment for undelivered down payment remains unspecified by the 2008 report |
 
 
@@ -391,3 +391,35 @@ For Section 4.7.3 earliest-complete alternatives, the fork's jointly-feasible al
 8. Run the Rust workspace test suite and Clippy in GitHub Actions before claiming implementation conformance.
 
 Do not change the production path until the relevant formula tests and source-to-code review pass. Current CI status must be checked for the exact code commit before reporting validation; local Cargo execution is not claimed.
+
+
+## 2026-12-05 implementation checkpoint: cumulative-budget allocation fallback
+
+### Mapping from the 2008 procedure to the authorized fallback
+
+- The 2008 price-selection stage (Section 4.7.1, Equations 18–21) remains unchanged. Only requests with positive reserve-adjusted quantity enter allocation.
+- Each request's fallback quantity is the 2008 reserve-price-adjusted q'_r produced by the existing price stage. The original requested quantity, reserve-price rules, posted 2008 offer price, and RFQ eligibility logic are not replaced by fork rules.
+- The fallback budget at due day t is the existing runtime's 2008 cumulative willing supply less pre-existing commitments, floored at zero: B(t) = max(0, supply(t) - committed(t)). It uses the current 2008 capacity and commitment calculations; no fork capacity equation or rounding rule is imported.
+- An allocation increment for an RFQ due on day d is allowed only if every cumulative budget B(t), for t >= d, remains non-negative after adding that unit. This is the fork v1.1 §10.6 cumulative-budget feasibility condition mapped onto the existing 2008 budget vector.
+- Among feasible increments, the exact rational priority is (x_r + 1) / (q'_r * rho_r^3). Fraction comparisons use checked integer cross multiplication. The production helper uses a suffix range-add/minimum segment tree to enforce all later due-date constraints.
+- Exact ties are resolved by earlier due day and then stable RFQ id. This is a local deterministic tie-break, not a rule stated by the 2008 report and not the fork's random-rank tie-break. It is intentionally not presented as an imported 2026 rule.
+- This is `fork-derived-fallback` for the irreducible production-allocation ambiguity. It is not official TAC SCM-08 behavior. The isolated `allocate_conflict_set` helper still tests the displayed Equation (24), but it is no longer the production allocator.
+
+### Earliest-complete joint feasibility
+
+- A capacity-partial request is a request whose on-date allocation x_r is below q'_r. Reserve-price-only quantity reduction does not create a Complete alternative.
+- The on-date partial allocation remains reserved in the original due-date cumulative budget. For the Complete alternative, only the additional remainder q'_r - x_r is scheduled against residual capacity. The Complete offer presented to the agent is still for the full q'_r.
+- This avoids counting the already reserved partial twice while ensuring that, for each RFQ, either its OnDate partial or its Complete alternative can be selected without exceeding the cumulative capacity plan.
+- The existing 2008 scheduler order—higher reputation first and equal sharing within a tied reputation tier—is retained. The fork's weighted allocation priority is not reused for the Complete stage.
+
+### Code and regression coverage
+
+- `supplier_market_08.rs`: added `allocate_cumulative_budget_fork_fallback`, with exact fraction comparison and suffix cumulative-budget feasibility. The Equation (24) helper remains as a separate source-reference helper.
+- `game.rs::clear_supplier_rfqs`: replaced sequential agent/action-order allocation with the fallback; Complete candidates now schedule only the completion remainder while offers retain full q'_r.
+- Helper tests cover a later due-date bottleneck, reputation weighting, exact-tie stability, and input-order independence.
+- An engine integration test submits two RFQs from each of six agents to one scarce supplier line and checks identical allocations when action input order is reversed, positive allocation to every RFQ, and equal-share behavior for equal requests.
+- A focused Complete test verifies that a 10-unit Complete offer with a 5-unit OnDate reservation schedules only the remaining 5 units on the later available day.
+
+### Exclusions
+
+No fork posted-price mechanism, same-batch price behavior, fork capacity equations/rounding, random rank tie-break, batch protocol, supplier order protocol, or unrelated 2026 rules were imported. No conflicting worked-example Table 1–4 value was used as a regression golden.
