@@ -435,3 +435,8 @@ Current code HEAD: `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`. CI #157 (`4746341
 ### Why the fallback is necessary after the 2008 price stage
 
 Section 4.7.1 explicitly disregards capacity constraints while selecting reserve-price-feasible q'_r. Section 4.7.2 then imposes Equation (22) and gives Equation (23) as an individual capacity cap, but the displayed cap and the Table 4 free-capacity values do not form a coherent executable procedure. Equation (24) gives a clear reputation-weighted reduction formula, but it depends on the unresolved conflict-set/individual-cap result. The owner-authorized fallback therefore begins after the unchanged 2008 price stage and replaces only the production capacity-allocation/conflict-set resolution. It is not a replacement for the price optimizer, and it is not claimed to implement the displayed Equation (24).
+
+
+### Latest verification checkpoint
+
+Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) has passed formatting, Python SDK tests, and frozen baseline generation. Workspace tests are in progress; Clippy is pending. Earlier formatting-only failures are corrected in this code checkpoint.
