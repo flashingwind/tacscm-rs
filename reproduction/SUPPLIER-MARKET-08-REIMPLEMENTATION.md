@@ -288,3 +288,8 @@ Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778
 ### Equation (6)–(7) verification update
 
 A synthetic test now cross-checks the production cumulative-budget representation against the direct Equation (7) helper. It uses physical inventory 100, next-day commitment 30, later commitments 20/70/40, and future willing capacities 50/60/70/80. The runtime prefix budgets for due offsets 2–5 are 100/90/120/200; the direct Equation (7) helper returns the same suffix-minimum availability when I is interpreted as divertable inventory 70 after reserving the d+1 commitment. A game-level regression also checks that commitments due d+1 and d+2 both affect a new RFQ due d+2. The source does not explicitly define the d+1 reservation in I, so this remains an implementation mapping. The contradictory worked-example tables are not used as regression goldens.
+
+
+### Latest capacity-mapping verification checkpoint
+
+Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending. CI #166 failed at formatting only; corrected in the current HEAD.
