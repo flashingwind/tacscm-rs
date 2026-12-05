@@ -1489,6 +1489,38 @@ mod tests {
     }
 
     #[test]
+    fn cumulative_budget_suffix_min_matches_equation_seven_with_next_day_reservations() {
+        let expected_capacity = [0, 50_000, 60_000, 70_000, 80_000];
+        let cumulative_supply =
+            cumulative_willing_supply_by_due_offset(100, &expected_capacity, 20, 0).unwrap();
+        assert_eq!(cumulative_supply, vec![100, 100, 150, 210, 280, 360]);
+
+        // Existing orders due on d+1, d+2, d+3, and d+4 are 30, 20,
+        // 70, and 40 units respectively. The cumulative commitment prefixes
+        // are therefore 30, 50, 120, 160, and 160.
+        let cumulative_committed = [0_u32, 30, 50, 120, 160, 160];
+        let budgets = cumulative_supply
+            .iter()
+            .zip(cumulative_committed)
+            .map(|(supply, committed)| supply.saturating_sub(committed))
+            .collect::<Vec<_>>();
+        let suffix_minimum = (2..budgets.len())
+            .map(|index| *budgets[index..].iter().min().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(suffix_minimum, vec![90, 90, 120, 200]);
+
+        // Equation (7)'s I is the divertable inventory after reserving the
+        // d+1 commitment: 100 physical units - 30 already committed units.
+        let free_capacity = [30_000_i64, -10_000, 30_000, 80_000];
+        let equation_seven = (1..=4)
+            .map(|lead_time| {
+                available_capacity(70_000, &free_capacity, lead_time).unwrap() / 1_000
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(equation_seven, vec![90, 90, 120, 200]);
+    }
+
+    #[test]
     fn candidate_pricing_availability_uses_actual_capacity_and_future_commitments() {
         assert_eq!(
             candidate_price_available_capacity(100, 100, &[0, 0], &[0, 0], 1).unwrap(),
