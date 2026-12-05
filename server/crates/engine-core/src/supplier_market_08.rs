@@ -1628,8 +1628,7 @@ mod tests {
                     let quantities = vec![first, second, third];
                     let rfq_by_lead = [u64::from(first), u64::from(second) + u64::from(third)];
                     let feasible = requests.iter().zip(&quantities).all(|(request, _)| {
-                        let Some(reserve) =
-                            request.max_unit_price.filter(|price| *price > 0)
+                        let Some(reserve) = request.max_unit_price.filter(|price| *price > 0)
                         else {
                             return true;
                         };
