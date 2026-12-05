@@ -1563,6 +1563,30 @@ mod tests {
     }
 
     #[test]
+    fn cumulative_budget_fallback_favors_higher_reputation() {
+        let requests = [
+            AllocationRequest {
+                id: "agent-a/high-reputation".into(),
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                due_day: 10,
+            },
+            AllocationRequest {
+                id: "agent-b/low-reputation".into(),
+                quantity: 100,
+                reputation_ppm: 500_000,
+                due_day: 10,
+            },
+        ];
+        let mut budgets = vec![0_u64; 12];
+        budgets[10] = 50;
+        budgets[11] = 50;
+        let allocated = allocate_cumulative_budget_fork_fallback(&requests, &budgets).unwrap();
+        assert!(allocated[0] > allocated[1]);
+        assert_eq!(allocated[0] + allocated[1], 50);
+    }
+
+    #[test]
     fn cumulative_budget_fallback_is_independent_of_input_order() {
         let first = [
             AllocationRequest {
