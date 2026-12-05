@@ -278,3 +278,8 @@ Let F(t) be current inventory plus cumulative willing capacity through productio
 
 
 The fork's §10.6 score names its request quantity q_r. For this 2008 mapping, that input is q'_r after the unchanged Section 4.7.1 reserve-price adjustment, not the original pre-adjustment RFQ quantity. This preserves the 2008 stage boundary and the 2008 Equation (24) convention of using q'_r in conflict allocation. The same q'_r is the maximum allocation cap.
+
+
+### Latest verification checkpoint
+
+Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) has passed formatting, Python SDK tests, and frozen baseline generation. Workspace tests are in progress; Clippy is pending. Do not claim full verification until both finish.
