@@ -1800,6 +1800,34 @@ mod tests {
     }
 
     #[test]
+    fn cumulative_budget_fallback_batches_equal_scores_only_before_next_priority() {
+        let requests = [
+            AllocationRequest {
+                id: "agent-a/rfq-a".into(),
+                quantity: 20,
+                reputation_ppm: 1_000_000,
+                due_day: 5,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 40,
+                reputation_ppm: 500_000,
+                due_day: 2,
+            },
+            AllocationRequest {
+                id: "agent-c/rfq-c".into(),
+                quantity: 20,
+                reputation_ppm: 1_000_000,
+                due_day: 5,
+            },
+        ];
+        let budgets = [0_u64, 17, 31, 72, 66, 19, 41, 54, 82, 69];
+
+        let allocations = allocate_cumulative_budget_fork_fallback(&requests, &budgets).unwrap();
+        assert_eq!(allocations, vec![9, 2, 8]);
+    }
+
+    #[test]
     fn cumulative_budget_fallback_matches_unit_step_reference() {
         let requests = [
             AllocationRequest {
