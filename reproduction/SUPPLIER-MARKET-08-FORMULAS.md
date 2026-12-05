@@ -358,6 +358,27 @@ The supplement decision does not retroactively make every existing Rust behavior
 
 **Visual verification:** the original 26-page PDF was rendered and inspected page by page. Equations (1)–(27) and Tables 1–7 were checked against their corresponding original page images. Tables 1–4, including column order and intermediate values, match the source transcription. Their values remain reference data only where they conflict with the report's prose/equations; they are not implementation goldens. This verifies the transcription against the PDF, not runtime conformance.
 
+## Fork-derived fallback for irreducible 2008 contradictions (owner decision, 2026-12-05)
+
+The project owner has decided that when (a) the 2008 source is internally contradictory or under-specified, (b) the conflict cannot be resolved from the 2008 source itself, and (c) the current Rust implementation/design/tests do not provide a coherent supplement, the unresolved behavior may be filled **only at the narrow point of conflict** from `rekrevs/tacscm-challenge` v1.1. Do not import the fork's 2026 rules wholesale, and do not replace any unambiguous 2008 rule.
+
+This is a project-level, fork-derived fallback, not a claim that the imported detail is an official TAC SCM-08 rule. Record the exact source section, the 2008 contradiction it addresses, the minimal imported behavior, and the excluded surrounding 2026 mechanics. Keep the imported behavior isolated behind a clearly named rule/helper and add focused tests for the contradiction boundary.
+
+### Classification and scope
+
+- `preserved`: may be used as a strong cross-check for behavior retained from the 2007 rules, subject to consistency with the 2008 source.
+- `clarified`: may supply a narrow missing operational detail where the 2008 text does not settle it.
+- `changed`: not eligible for routine adoption. It may be used only under this explicit irreducible-contradiction exception, and only if that specific changed mechanism is the minimal workable resolution. Label it `fork-derived-fallback`, never `preserved` or `clarified`.
+- `new`: do not import unless a separate project decision explicitly authorizes it.
+
+### Supplier-market application
+
+The fork's `rules/CHANGES.md` classifies supplier allocation as `changed`: deterministic weighted progressive filling by request size and reputation cubed. Its supplier alternatives are classified `preserved, clarified`: a partial offer plus an earliest-complete alternative, jointly feasible. The detailed fallback algorithm is in fork `rules/RULES.md` §§10.6–10.7.
+
+For the unresolved 2008 Section 4.7.2 / Equations (22)–(24) production allocation, the weighted progressive-filling rule is now an authorized **candidate fallback** for the narrow allocation conflict only. It must not import the fork's posted-price mechanism, 2026 capacity equations/rounding, batch timing, random tie-breaking details, order protocol, or other changed/new mechanics unless each is separately shown necessary and separately authorized. Preserve the 2008 price and RFQ-selection stages. The exact mapping from the 2008 conflict-set constraints to the fork's cumulative budget feasibility must be documented before implementation is declared complete.
+
+For Section 4.7.3 earliest-complete alternatives, the fork's jointly-feasible alternative principle may be used as a `clarified` interpretation only for the unresolved candidate/residual-capacity semantics, while retaining all explicit 2008 eligibility, pricing, and due-date rules.
+
 ## 5. Immediate implementation sequence
 
 1. Use synthetic equation-derived fixtures for independently testable formulas. Keep contradictory worked-example values as transcription/reference data, not regression goldens. Where a source contradiction remains, assess the current Rust behavior under the owner-confirmed supplement policy before changing production code.
