@@ -799,3 +799,29 @@ This decision supersedes the earlier blanket instruction not to use 2005–2007 
 - This checkpoint also updates the canonical formula audit, supplier-market reimplementation plan, README, and this handoff to reflect the new production mapping and test coverage.
 - Re-fetch all updated documents after writing and verify that old claims about sequential allocation and the unintegrated helper are no longer described as current.
 - Dropbox/local working-copy synchronization remains unverified.
+
+
+## 2026-12-05 follow-up: CI failures and compile fixes
+
+This section supersedes the earlier note that CI #150 was still in progress.
+
+### Code correction commits
+
+- `f7d206333a52a74a488029811de2a49bf64f0d4e`: imported `AllocationRequest` and `allocate_cumulative_budget_fork_fallback` into the supplier-market test module.
+- `8fe23fa3f4727f490f4491fb800aed5d824ae1b5`: annotated the runtime cumulative budget array as `[u64; DAYS as usize]` after removal of the old helper left its const-generic array length uninferred.
+- `4c41f6ffb352946d6c38a511a56f4f81e0e0a810`: corrected the test-module import ordering/layout reported by rustfmt.
+- Latest code HEAD for the current CI attempt: `4c41f6ffb352946d6c38a511a56f4f81e0e0a810`.
+
+### CI results
+
+- CI #150, run `47462416215`, tested code HEAD `6709e7b89cca08ca89ae9dcaff94a4183a405139`. Formatting, Python SDK tests, and frozen baseline generation passed. Workspace tests failed to compile because the test module lacked imports for the new fallback helper and AllocationRequest, and the runtime budget array needed an explicit length. Clippy was skipped.
+- CI #151, run `47462630536`, was cancelled when a newer push superseded it; no validation result.
+- CI #152, run `47462635713`, tested the next code checkpoint and failed at formatting only. The rustfmt log identified the supplier_market_08.rs test import block; it was corrected in `4c41f6ffb352946d6c38a511a56f4f81e0e0a810`.
+- CI #153, run `47462737607`, was observed in progress for code HEAD `4c41f6ffb352946d6c38a511a56f4f81e0e0a810`. Fetch its final conclusion and job logs before claiming tests passed.
+- No local Cargo/rustfmt/Clippy run was performed. A local git clone attempt failed because the container could not resolve github.com.
+
+### Documentation status
+
+- Formula audit, supplier-market reimplementation plan, README, and this handoff were updated through GitHub after the production fallback and Complete-remainder changes.
+- Re-fetch and check those four documents after this update. Historical dated checkpoints may still describe the state at their own date; the latest implementation checkpoint is authoritative for current code status.
+- Dropbox/local working-copy synchronization remains unverified.
