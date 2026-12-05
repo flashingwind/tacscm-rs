@@ -912,3 +912,30 @@ Latest code HEAD is `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #166 (`474662
 ## 2026-12-05 correction: Equation (7) fixture horizon
 
 CI #168 (`47466427641`) found that the new synthetic test expected six supply entries although `cumulative_willing_supply_by_due_offset` returns one entry per expected-capacity input (five in this fixture). The implementation behavior was correct; the fixture horizon and expected vector were too long. Corrected the test to use due offsets d+2 through d+4 only: cumulative supply `[100, 100, 150, 210, 280]`, cumulative commitments `[0, 30, 50, 120, 160]`, suffix availability `[90, 90, 120]`, matching direct Equation (7) lead-time indices 1–3. CI #169 (`47493734110`) is running for code HEAD `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`; fetch its final result before claiming verification.
+
+
+## 2026-12-05 final verification: CI #169
+
+### Repository state
+
+- Repository: `flashingwind/tacscm-rs`, branch `main` (GitHub default-branch commit history).
+- Latest code HEAD verified by CI: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`.
+- Latest documentation updates are committed separately after this code HEAD; GitHub direct file editing was used. The Dropbox working-copy branch, HEAD, and local git status are not exposed by the connector.
+
+### CI result
+
+- CI #169, run `47493734110`: `success`.
+- All steps completed successfully: formatting, Python SDK tests, frozen baseline generation, Rust workspace tests, and Clippy.
+- The run followed correction of the Equation (7) synthetic fixture horizon. The helper returns one due-offset supply entry per expected-capacity input; the corrected fixture therefore uses five supply entries, not six.
+- Corrected fixture values:
+  - Due-offset supply: `[100, 100, 150, 210, 280]`.
+  - Cumulative commitments: `[0, 30, 50, 120, 160]`.
+  - Suffix availability for due offsets d+2 through d+4: `[90, 90, 120]`.
+  - Direct Equation (7) comparison: lead-time indices 1–3.
+- This is successful code and test-suite validation. It does not establish complete conformity with every TAC SCM-08 rule or resolve the source's remaining internal contradictions.
+
+### Remaining caveats
+
+- The interpretation of Equation (7)'s inventory I as divertable stock after reserving d+1 commitments remains an implementation mapping; the report does not explicitly state this reservation.
+- The source conflicts in Sections 4.2, 4.4, and 4.7.2 remain documented and are not resolved by CI.
+- Dropbox content synchronization after the latest GitHub documentation commits has not yet been checked. Dropbox local Git branch/HEAD/status remain unavailable through the connector.
