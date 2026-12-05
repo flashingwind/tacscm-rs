@@ -1001,6 +1001,81 @@ pub fn allocate_cumulative_budget_fork_fallback(
         }
 
         if tied.len() > 1 {
+            let first = &tied[0];
+            if tied.iter().all(|candidate| {
+                candidate.due_day == first.due_day
+                    && candidate.denominator == first.denominator
+            }) {
+                // Equal-score requests with the same due day and denominator
+                // remain tied after every round. Allocate complete rounds in
+                // one range update, then distribute any residual units in the
+                // same stable tie order as the unit-step algorithm.
+                let due = first.due_day as usize;
+                let headroom = remaining.minimum(due, cumulative_budgets.len() - 1)?;
+                if headroom > 0 {
+                    let group_size = i128::try_from(tied.len())
+                        .map_err(|_| SupplierMarket08Error::Overflow)?;
+                    let min_request_remaining = tied
+                        .iter()
+                        .map(|candidate| {
+                            requests[candidate.index].quantity - allocations[candidate.index]
+                        })
+                        .min()
+                        .unwrap_or(0);
+                    let rounds_by_capacity = headroom / group_size;
+                    let rounds = rounds_by_capacity.min(i128::from(min_request_remaining));
+                    if rounds > 0 {
+                        let rounds = u32::try_from(rounds)
+                            .map_err(|_| SupplierMarket08Error::Overflow)?;
+                        for candidate in &tied {
+                            let index = candidate.index;
+                            allocations[index] = allocations[index]
+                                .checked_add(rounds)
+                                .ok_or(SupplierMarket08Error::Overflow)?;
+                        }
+                        let total = i128::from(rounds)
+                            .checked_mul(group_size)
+                            .ok_or(SupplierMarket08Error::Overflow)?;
+                        remaining.add(due, cumulative_budgets.len() - 1, -total)?;
+
+                        if i128::from(rounds) == rounds_by_capacity {
+                            let mut leftover = headroom - total;
+                            let mut extra = 0_i128;
+                            for candidate in &tied {
+                                if leftover == 0 {
+                                    break;
+                                }
+                                let index = candidate.index;
+                                if allocations[index] < requests[index].quantity {
+                                    allocations[index] = allocations[index]
+                                        .checked_add(1)
+                                        .ok_or(SupplierMarket08Error::Overflow)?;
+                                    leftover -= 1;
+                                    extra += 1;
+                                }
+                            }
+                            if extra > 0 {
+                                remaining.add(due, cumulative_budgets.len() - 1, -extra)?;
+                            }
+                        }
+
+                        for candidate in tied {
+                            let index = candidate.index;
+                            if allocations[index] < requests[index].quantity {
+                                candidates.push(AllocationCandidate {
+                                    numerator: u128::from(allocations[index]) + 1,
+                                    denominator: denominators[index],
+                                    due_day: requests[index].due_day,
+                                    id: requests[index].id.clone(),
+                                    index,
+                                });
+                            }
+                        }
+                        continue;
+                    }
+                }
+            }
+
             for candidate in tied {
                 let index = candidate.index;
                 let due = requests[index].due_day as usize;
