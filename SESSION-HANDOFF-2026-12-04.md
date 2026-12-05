@@ -843,3 +843,10 @@ This section supersedes the earlier note that CI #150 was still in progress.
 - CI #156 (`47463368348`) failed at formatting only. Rustfmt requested two line-layout changes in the batched allocator; both were applied in `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`.
 - CI #157 (`47463411506`) is running for the latest code HEAD. Formatting, Python SDK tests, and frozen baseline generation have passed; workspace tests are in progress and Clippy is pending. Fetch the final result before claiming verification.
 - The batch optimization preserves the unit-step priority order: equal-score candidates are granted one unit each in stable tie order; a uniquely best candidate receives consecutive units only until the next candidate's exact rational score, its own quantity cap, or the minimum suffix capacity headroom binds. A unit-step reference test covers this equivalence.
+
+
+## 2026-12-05 source-mapping clarification: price stage versus capacity stage
+
+The exact source transcription at Section 4.7.1 states that capacity constraints are disregarded while selecting winning RFQs and solving the reserve-price constraints. Therefore the runtime's reserve_adjusted values q'_r are price-adjusted quantities, not quantities already limited by capacity. The new fallback is the first production capacity allocator after the unchanged price stage; it does not double-apply a capacity cap from the price optimizer.
+
+Section 4.4 Equation (7) can be rewritten as the suffix minimum of cumulative free-capacity prefixes: if F(t) = inventory + cumulative willing capacity through t - existing commitments due by t, then C_avl(i) = min_{k >= i} F(k). The runtime's supply(t) - committed(t) is F(t) under the corrected due-offset mapping. Requiring every new cumulative allocation due by t to remain within B(t)=max(0,F(t)) preserves the non-negative suffix availability required by Equation (22). This is the explicit mapping used by the fallback.
