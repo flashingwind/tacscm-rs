@@ -711,7 +711,7 @@
 - Latest documentation commit before this update: `994ab996599e65fbb94217aedcbf301e3cd43377`; code HEAD: `6760124f567085d724f757dac9129f83f20f5be6`.
 - CI #143 (`47407568645`) completed successfully for code HEAD `6760124f567085d724f757dac9129f83f20f5be6`. The job confirms formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all succeeded.
 - Updated README and supplier formula audit to replace stale “CI pending” wording with the verified result. CI success does not establish full TAC SCM-08 conformance.
-- Dropbox copies of `game.rs`, `supplier_market_08.rs`, README, formula audit, reimplementation plan, and this handoff match the GitHub file contents after trimming the additional trailing blank line returned by Dropbox extraction. Local Git status and Dropbox sync state were not inspected.
+- Before the documentation updates in this checkpoint, Dropbox copies of `game.rs`, `supplier_market_08.rs`, README, formula audit, reimplementation plan, and this handoff matched GitHub after trimming the extra trailing blank line returned by Dropbox extraction. The README, formula audit, and handoff were then updated directly through GitHub; their Dropbox copies have not been synchronized or rechecked. The Rust source files were not changed in this checkpoint. Local Git status and Dropbox sync state were not inspected.
 
 ### Upstream v1.1 classification check
 
