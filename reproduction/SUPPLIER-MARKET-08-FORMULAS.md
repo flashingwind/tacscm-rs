@@ -423,3 +423,10 @@ Further production changes must be preceded by source-to-code review and focused
 ### Exclusions
 
 No fork posted-price mechanism, same-batch price behavior, fork capacity equations/rounding, random rank tie-break, batch protocol, supplier order protocol, or unrelated 2026 rules were imported. No conflicting worked-example Table 1–4 value was used as a regression golden.
+
+
+### Allocation performance and equivalence check (2026-12-05)
+
+The production fallback now uses a BinaryHeap priority queue with exact rational ordering, groups requests with identical next-unit scores, and batches consecutive allocations for a uniquely best request until its next score reaches the next candidate or a cumulative budget/request limit binds. This is an optimization of the same unit-step weighted progressive-filling order, not a change to the fallback rule. A focused test compares the batched result against a simple unit-step reference across mixed quantities, reputations, due dates, and cumulative budgets. The suffix range-add/minimum segment tree remains the feasibility guard.
+
+Current code HEAD: `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0`. CI #157 (`47463411506`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress. Do not claim full CI success until workspace tests and Clippy finish.
