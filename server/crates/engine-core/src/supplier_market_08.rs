@@ -1626,10 +1626,7 @@ mod tests {
             for second in 0..=requests[1].quantity {
                 for third in 0..=requests[2].quantity {
                     let quantities = vec![first, second, third];
-                    let rfq_by_lead = [
-                        u64::from(first),
-                        u64::from(second) + u64::from(third),
-                    ];
+                    let rfq_by_lead = [u64::from(first), u64::from(second) + u64::from(third)];
                     let feasible = requests.iter().zip(&quantities).all(|(request, _)| {
                         let Some(reserve) =
                             request.max_unit_price.filter(|price| *price > 0)
@@ -1659,10 +1656,11 @@ mod tests {
                     }
 
                     let total = quantities.iter().map(|quantity| u64::from(*quantity)).sum();
-                    let improves_best = best.as_ref().is_none_or(|(best_total, best_quantities)| {
-                        total > *best_total
-                            || (total == *best_total && quantities > *best_quantities)
-                    });
+                    let improves_best =
+                        best.as_ref().is_none_or(|(best_total, best_quantities)| {
+                            total > *best_total
+                                || (total == *best_total && quantities > *best_quantities)
+                        });
                     if improves_best {
                         best = Some((total, quantities));
                     }
