@@ -102,3 +102,11 @@ GitHub Actionsの[#89](https://github.com/flashingwind/tacscm-rs/actions/runs/47
 ### 2026-12-05 partial allocation fallback status
 
 The production allocation path now uses the owner-authorized fork-derived cumulative-budget fallback. The exact mapping and exclusions are documented in `reproduction/SUPPLIER-MARKET-08-FORMULAS.md`. The Equation (24) helper remains a reference test, not the production allocator. Complete alternatives reserve the OnDate partial and schedule only the remaining quantity; the offered Complete quantity remains q'_r.
+
+
+## 2026-12-05 累積予算割当の追加実装
+
+- 本番割当を、逐次的なagent/action順ではなく、作者が許可した `fork-derived-fallback` に置き換えました。予約価格調整後のq'_r、2008年のレピュテーション・納期、既存の2008年累積供給／コミットメント予算を入力し、全後続納期の累積制約を守る重み付きプログレッシブ・フィリングを行います。これは公式の2008年ルールではありません。
+- Complete alternativeはOnDate部分数量を予約し、追加の完成残量だけを日程化します。提示するComplete数量はq'_r全量です。2008年のレピュテーション優先・同一階層均等配分は維持します。
+- 回帰テストは、後続納期の容量制約、レピュテーション重み、同点・入力順序独立性、6エージェント×各2 RFQの本番経路、Complete残量予約を対象に追加しました。
+- コードHEAD `4c41f6ffb352946d6c38a511a56f4f81e0e0a810` のCI #153（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47462737607)）は、フォーマット、Python SDKテスト、ベースライン生成が成功し、ワークスペーステストを実行中でした。成功はまだ確認できていません。CI #150はコンパイルエラー、CI #152はrustfmt差分で失敗し、いずれもログに基づいて修正しています。
