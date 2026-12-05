@@ -1034,8 +1034,7 @@ pub fn allocate_cumulative_budget_fork_fallback(
                         } else {
                             quotient
                         };
-                        rounds_by_priority =
-                            last_strict_numerator.saturating_sub(first.numerator);
+                        rounds_by_priority = last_strict_numerator.saturating_sub(first.numerator);
                     }
                     let rounds = u128::try_from(rounds_by_capacity)
                         .map_err(|_| SupplierMarket08Error::Overflow)?
