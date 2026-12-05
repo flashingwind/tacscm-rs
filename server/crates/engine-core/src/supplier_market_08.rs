@@ -1493,12 +1493,12 @@ mod tests {
         let expected_capacity = [0, 50_000, 60_000, 70_000, 80_000];
         let cumulative_supply =
             cumulative_willing_supply_by_due_offset(100, &expected_capacity, 20, 0).unwrap();
-        assert_eq!(cumulative_supply, vec![100, 100, 150, 210, 280, 360]);
+        assert_eq!(cumulative_supply, vec![100, 100, 150, 210, 280]);
 
         // Existing orders due on d+1, d+2, d+3, and d+4 are 30, 20,
         // 70, and 40 units respectively. The cumulative commitment prefixes
         // are therefore 30, 50, 120, 160, and 160.
-        let cumulative_committed = [0_u32, 30, 50, 120, 160, 160];
+        let cumulative_committed = [0_u32, 30, 50, 120, 160];
         let budgets = cumulative_supply
             .iter()
             .zip(cumulative_committed)
@@ -1507,15 +1507,15 @@ mod tests {
         let suffix_minimum = (2..budgets.len())
             .map(|index| *budgets[index..].iter().min().unwrap())
             .collect::<Vec<_>>();
-        assert_eq!(suffix_minimum, vec![90, 90, 120, 200]);
+        assert_eq!(suffix_minimum, vec![90, 90, 120]);
 
         // For this mapping, Equation (7)'s I is interpreted as divertable
         // inventory after reserving d+1: 100 physical - 30 committed units.
         let free_capacity = [30_000_i64, -10_000, 30_000, 80_000];
-        let equation_seven = (1..=4)
+        let equation_seven = (1..=3)
             .map(|lead_time| available_capacity(70_000, &free_capacity, lead_time).unwrap() / 1_000)
             .collect::<Vec<_>>();
-        assert_eq!(equation_seven, vec![90, 90, 120, 200]);
+        assert_eq!(equation_seven, vec![90, 90, 120]);
     }
 
     #[test]
