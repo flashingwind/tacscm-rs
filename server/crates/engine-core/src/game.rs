@@ -4443,19 +4443,35 @@ impl GameEngine {
                 .iter()
                 .map(|request| request.id.clone())
                 .collect::<BTreeSet<_>>();
-            let mut shadow = [0_u64; DAYS as usize];
-            let mut allocations = BTreeMap::new();
-            for request in &eligible {
-                let quantity = maximum_cumulative_quantity(
-                    &shadow,
+            // Eq. (22) requires every cumulative due-date capacity
+            // constraint to remain feasible. The 2008 Eq. (23) notation and
+            // worked capacity table do not yield a consistent production
+            // allocator, so the owner-authorized v1.1 fallback is isolated in
+            // this helper. Its inputs are the 2008 reserve-adjusted q'_r,
+            // reputation, requested due day, and this runtime's 2008 budgets.
+            let allocation_requests = eligible
+                .iter()
+                .map(|request| AllocationRequest {
+                    id: request.id.clone(),
+                    quantity: request.quantity,
+                    reputation_ppm: request.reputation_ppm,
+                    due_day: request.due_day,
+                })
+                .collect::<Vec<_>>();
+            let allocation_quantities =
+                supplier_market_08::allocate_cumulative_budget_fork_fallback(
+                    &allocation_requests,
                     &budgets,
-                    request.due_day,
-                    u64::from(request.quantity),
-                );
-                let quantity = u32::try_from(quantity).unwrap();
-                shadow[usize::try_from(request.due_day).unwrap()] += u64::from(quantity);
-                allocations.insert(request.id.clone(), quantity);
-            }
+                )?;
+            let mut shadow = [0_u64; DAYS as usize];
+            let allocations = eligible
+                .iter()
+                .zip(allocation_quantities)
+                .map(|(request, quantity)| {
+                    shadow[usize::try_from(request.due_day).unwrap()] += u64::from(quantity);
+                    (request.id.clone(), quantity)
+                })
+                .collect::<BTreeMap<_, _>>();
             let mut complete_candidates = Vec::new();
             let mut complete_candidate_metadata = Vec::new();
             for (agent, request, engine_rfq) in &requests {
@@ -5623,29 +5639,6 @@ fn valid_id(value: &str) -> bool {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
         })
 }
-fn maximum_cumulative_quantity(
-    by_due: &[u64; DAYS as usize],
-    budgets: &[u64; DAYS as usize],
-    new_due_day: u32,
-    requested: u64,
-) -> u64 {
-    let mut cumulative = 0_u64;
-    let mut available = requested;
-    for day in 0..DAYS {
-        let Some(next) = cumulative.checked_add(by_due[usize::try_from(day).unwrap()]) else {
-            return 0;
-        };
-        cumulative = next;
-        if day >= new_due_day {
-            available =
-                available.min(budgets[usize::try_from(day).unwrap()].saturating_sub(cumulative));
-        } else if day >= 2 && cumulative > budgets[usize::try_from(day).unwrap()] {
-            return 0;
-        }
-    }
-    available
-}
-
 #[allow(clippy::too_many_arguments)]
 fn supplier_offer(
     engine_rfq: &str,
