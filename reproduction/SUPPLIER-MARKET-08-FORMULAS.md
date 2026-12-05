@@ -439,7 +439,7 @@ Section 4.7.1 explicitly disregards capacity constraints while selecting reserve
 
 ### Latest verification checkpoint
 
-Latest code HEAD: `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. CI #163 (`47464778319`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
+Latest code HEAD: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`. CI #169 (`47493734110`) completed successfully: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed. This verifies the implementation and tests, not complete conformance to the 2008 source.
 
 
 ### Equation (6)–(7) capacity mapping clarification
@@ -449,7 +449,7 @@ The production state stores total physical supplier inventory. For the cumulativ
 
 ### Latest Equation (6)–(7) test checkpoint
 
-Latest code HEAD: `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #167 (`47466307673`) has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are in progress and Clippy is pending. CI #166 failed at formatting only; the rustfmt correction is included in the current HEAD.
+Latest code HEAD: `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`. CI #169 (`47493734110`) completed successfully. The corrected Equation (7) fixture uses the helper's five-entry due-offset horizon; formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy all passed.
 
 
 The Equation (7) synthetic fixture uses the helper's actual horizon: expected-capacity input length 5 yields due-offset supply `[100, 100, 150, 210, 280]`. Existing commitments due d+1 through d+4 are `[30, 20, 70, 40]`, giving cumulative commitment prefixes `[0, 30, 50, 120, 160]`. The suffix availability for due offsets 2, 3, and 4 is `[90, 90, 120]`, matching Equation (7) lead-time indices 1, 2, and 3. There is no offset-5 sample in this fixture.
