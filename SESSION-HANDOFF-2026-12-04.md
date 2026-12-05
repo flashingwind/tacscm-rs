@@ -907,3 +907,8 @@ CI #163 (`47464778319`) completed with conclusion `success` for code HEAD `28758
 ## 2026-12-05 CI #167 capacity-mapping verification
 
 Latest code HEAD is `0ae2cee9eca253c4d68f3a0be525e77a89d74963`. CI #166 (`47466214300`) failed only at rustfmt; the requested line-wrap correction is included in this HEAD. CI #167 (`47466307673`) is the current run: formatting, Python SDK tests, and frozen baseline generation passed; workspace tests are in progress; Clippy is pending. Do not report full success until the final two steps complete.
+
+
+## 2026-12-05 correction: Equation (7) fixture horizon
+
+CI #168 (`47466427641`) found that the new synthetic test expected six supply entries although `cumulative_willing_supply_by_due_offset` returns one entry per expected-capacity input (five in this fixture). The implementation behavior was correct; the fixture horizon and expected vector were too long. Corrected the test to use due offsets d+2 through d+4 only: cumulative supply `[100, 100, 150, 210, 280]`, cumulative commitments `[0, 30, 50, 120, 160]`, suffix availability `[90, 90, 120]`, matching direct Equation (7) lead-time indices 1–3. CI #169 (`47493734110`) is running for code HEAD `b45f3190f9f7a6d0a86ada6f0e38aa30f0fc9737`; fetch its final result before claiming verification.
