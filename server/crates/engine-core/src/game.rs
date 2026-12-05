@@ -6930,7 +6930,7 @@ mod tests {
 
     #[test]
     fn supplier_market_complete_date_responds_to_preexisting_commitment() {
-        let run = |committed_quantity: u32| {
+        let run = |committed_quantity: u32, committed_due_day: u32| {
             let mut engine = GameEngine::new(plan()).unwrap();
             let observations = engine.open_day().unwrap().to_vec();
             let supplier = engine.supplier_lines[0].supplier_id.clone();
@@ -6944,7 +6944,7 @@ mod tests {
                     supplier_id: supplier.clone(),
                     component_id: component.clone(),
                     quantity: committed_quantity,
-                    due_day: 2,
+                    due_day: committed_due_day,
                     unit_price: 1,
                     down_payment: 0,
                     delivered: 0,
@@ -6989,9 +6989,11 @@ mod tests {
                 .due_day
         };
 
-        let uncommitted = run(0);
-        let committed = run(5_000);
-        assert!(committed > uncommitted);
+        let uncommitted = run(0, 2);
+        let committed_tomorrow = run(5_000, 1);
+        let committed_same_day = run(5_000, 2);
+        assert!(committed_tomorrow > uncommitted);
+        assert!(committed_same_day > uncommitted);
     }
 
     #[test]
