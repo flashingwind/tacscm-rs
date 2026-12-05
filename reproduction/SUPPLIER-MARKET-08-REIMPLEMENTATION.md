@@ -4,7 +4,7 @@
 - Target source: TAC SCM-08, CMU-ISR-08-117, May 2008, Sections 4.1–4.8
 - Official source PDF: http://reports-archive.adm.cs.cmu.edu/anon/isr2008/CMU-ISR-08-117.pdf
 - Related gap audit: [TAC-SCM-08-GAP-AUDIT.md](TAC-SCM-08-GAP-AUDIT.md)
-- Status: the runtime now integrates Equations (10)–(14) price calculation and the tier-wise reserve-price quantity optimization (18)–(21). Eq. (23)/(24) conflict-set processing and exact Complete candidate construction remain unresolved; the supplier market is still a partial reconstruction.
+- Status: the runtime integrates Equations (10)–(14), the tier-wise reserve-price quantity optimization (18)–(21), and an owner-authorized `fork-derived-fallback` for production allocation under cumulative due-date budgets. Complete alternatives now reserve only the additional remainder beyond the OnDate partial. These are project-level fallback/clarification choices, not official 2008 rules; the supplier market remains a partial reconstruction.
 
 ## Why this subsystem is first
 
@@ -76,8 +76,9 @@ Section 4.7 explicitly orders the work:
    - This is not the current engine's weighted progressive filling rule.
 
 3. **Allocate earliest-complete offers (4.7.3).**
+   - The capacity-partial requests produced by the fallback are the Complete candidates; reserve-price-only reductions do not qualify.
+   - Keep the OnDate partial reserved at its original due date and schedule only the additional remainder (q'_r - x_r) against residual cumulative capacity. The Complete offer itself remains for the full q'_r.
    - Process conflict requests in decreasing reputation order.
-   - Allocate remaining capacity to full quantities at the earliest possible later shipment date.
    - For equal reputation, allocate equal quantities across days with available capacity while requests remain.
    - Keep the unit price from the corresponding partial offer.
    - Do not create earliest-complete offers for partial quantities caused solely by reserve-price constraints.
@@ -240,3 +241,16 @@ The project owner selected the current Rust version of `flashingwind/tacscm-rs`�
 - Older-year specifications are not the default supplement source.
 
 Initial assessment: Eq. (23)'s notation, production conflict-set allocation, and Complete-offer candidate/residual-capacity construction are not currently resolved by the Rust runtime. The runtime's sequential allocation and broad Complete candidate set are documented approximations; the isolated Eq. (24) helper is not called from production. Do not promote those behaviors to supplement rules merely because code exists. Actual-capacity sampling and down-payment refund behavior are unspecified by the 2008 report rather than contradictory, so they remain outside this narrow supplement decision.
+
+
+## 2026-12-05 implementation update: production allocation and Complete alternatives
+
+The production path now calls `supplier_market_08::allocate_cumulative_budget_fork_fallback` instead of sequential `maximum_cumulative_quantity` allocation. This removes the accidental dependence on sorted agent/action order when scarce capacity is allocated. The helper maps the already computed 2008 reserve-adjusted q'_r, reputation, due day, and current 2008 cumulative supply-minus-commitment budgets to the fork v1.1 §10.6 feasibility/priority rule. It does not import fork price eligibility, posted prices, capacity equations, rounding, batch semantics, or random tie ranks.
+
+The fallback enforces every cumulative due-date constraint, not merely the current request's due day. A suffix range-add/minimum segment tree updates all affected future budgets. Exact ties use earlier due date then stable RFQ id as a local deterministic implementation tie-break.
+
+For Complete alternatives, the scheduler now receives only the additional completion remainder beyond the already reserved OnDate partial. The agent-facing Complete offer remains the full q'_r. The 2008 reputation-first/equal-tier daily allocation rule remains in place. This is the narrow jointly-feasible alternative clarification authorized by the owner.
+
+Regression coverage now includes a later due-date cumulative bottleneck, reputation weighting, exact-tie stability and input-order independence, a six-agent/two-RFQ-per-agent production integration test with reversed action input order, and Complete-offer remainder reservation.
+
+CI status for the current code commit must be read from the corresponding GitHub Actions run before claiming verification. The first CI attempt on the initial code commit failed at formatting only; later formatting corrections and the Complete remainder fix are included in the current checkpoint.
