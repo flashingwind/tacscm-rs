@@ -753,8 +753,9 @@ impl SupplierRfqQuantityStages {
     }
 }
 
-/// A request in one TAC SCM-08 conflict set, after reserve-price filtering
-/// and individual-capacity reduction (q'_r).
+/// A capacity-scheduler request. For Equation (24), quantity is the pre-conflict
+/// q'_r; for earliest-complete scheduling, quantity is the additional remainder
+/// q'_r - x_r beyond the already reserved OnDate partial.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct PartialOfferRequest {
     pub quantity: u32,
@@ -1729,6 +1730,78 @@ mod tests {
             .map(|(r, q)| (r.id.clone(), q))
             .collect::<std::collections::BTreeMap<_, _>>();
         assert_eq!(first_by_id, second_by_id);
+    }
+
+    #[test]
+    fn cumulative_budget_fallback_matches_unit_step_reference() {
+        let requests = [
+            AllocationRequest {
+                id: "agent-a/rfq-a".into(),
+                quantity: 8,
+                reputation_ppm: 1_000_000,
+                due_day: 2,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 8,
+                reputation_ppm: 1_000_000,
+                due_day: 3,
+            },
+            AllocationRequest {
+                id: "agent-c/rfq-c".into(),
+                quantity: 10,
+                reputation_ppm: 700_000,
+                due_day: 3,
+            },
+            AllocationRequest {
+                id: "agent-d/rfq-d".into(),
+                quantity: 7,
+                reputation_ppm: 900_000,
+                due_day: 4,
+            },
+        ];
+        let budgets = [0_u64, 0, 5, 8, 11, 12, 12];
+
+        let actual = allocate_cumulative_budget_fork_fallback(&requests, &budgets).unwrap();
+        let mut expected = vec![0_u32; requests.len()];
+        let mut used = vec![0_u64; budgets.len()];
+        loop {
+            let mut best: Option<usize> = None;
+            for index in 0..requests.len() {
+                if expected[index] >= requests[index].quantity {
+                    continue;
+                }
+                let due = requests[index].due_day as usize;
+                if (due..budgets.len()).any(|day| used[day] >= budgets[day]) {
+                    continue;
+                }
+                let Some(current) = best else {
+                    best = Some(index);
+                    continue;
+                };
+                let left = (u128::from(expected[index]) + 1)
+                    * (u128::from(requests[current].quantity)
+                        * u128::from(requests[current].reputation_ppm).pow(3));
+                let right = (u128::from(expected[current]) + 1)
+                    * (u128::from(requests[index].quantity)
+                        * u128::from(requests[index].reputation_ppm).pow(3));
+                let ordering = left
+                    .cmp(&right)
+                    .then_with(|| requests[index].due_day.cmp(&requests[current].due_day))
+                    .then_with(|| requests[index].id.cmp(&requests[current].id));
+                if ordering.is_lt() {
+                    best = Some(index);
+                }
+            }
+            let Some(index) = best else {
+                break;
+            };
+            expected[index] += 1;
+            for value in used.iter_mut().skip(requests[index].due_day as usize) {
+                *value += 1;
+            }
+        }
+        assert_eq!(actual, expected);
     }
 
     #[test]
