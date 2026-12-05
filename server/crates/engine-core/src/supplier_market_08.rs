@@ -124,8 +124,8 @@ pub fn free_capacity(
         .ok_or(SupplierMarket08Error::Overflow)
 }
 
-/// Candidate transcription of Equations (11)-(14), pending independent PDF
-/// glyph and summation-limit verification. Do not integrate before that check.
+/// Equations (11)-(14), checked against the original CMU-ISR-08-117 PDF
+/// (printed page 10; see the supplier-market formula audit).
 ///
 /// The slices are indexed by production lead time: index 0 is j=1, the first
 /// future production day. RFQ quantities are the current day's offers under
@@ -1578,6 +1578,101 @@ mod tests {
                 .unwrap(),
             vec![61, 21]
         );
+    }
+
+    #[test]
+    fn reserve_price_optimizer_matches_exhaustive_small_integer_oracle() {
+        // The oracle enumerates every integer quantity vector and checks the
+        // reserve-price constraints directly. The optimized vector must
+        // maximize total quantity; equal totals prefer earlier due dates.
+        let requests = [
+            ReservePriceRequest {
+                quantity: 3,
+                reputation_ppm: 1_000_000,
+                lead_time: 1,
+                max_unit_price: Some(60_000_000),
+            },
+            ReservePriceRequest {
+                quantity: 3,
+                reputation_ppm: 1_000_000,
+                lead_time: 2,
+                max_unit_price: Some(60_000_000),
+            },
+            ReservePriceRequest {
+                quantity: 3,
+                reputation_ppm: 1_000_000,
+                lead_time: 2,
+                max_unit_price: Some(70_000_000),
+            },
+        ];
+        let actual_capacity = 10;
+        let inventory = 0;
+        let committed_by_lead = [1, 0];
+        let base_microcredits = 100_000_000;
+        let discount_ppb = 500_000_000;
+
+        let optimized = optimize_reserve_price_quantities(
+            &requests,
+            actual_capacity,
+            inventory,
+            &committed_by_lead,
+            base_microcredits,
+            discount_ppb,
+        )
+        .unwrap();
+
+        let mut best: Option<(u64, Vec<u32>)> = None;
+        for first in 0..=requests[0].quantity {
+            for second in 0..=requests[1].quantity {
+                for third in 0..=requests[2].quantity {
+                    let quantities = vec![first, second, third];
+                    let rfq_by_lead = [
+                        u64::from(first),
+                        u64::from(second) + u64::from(third),
+                    ];
+                    let feasible = requests.iter().zip(&quantities).all(|(request, _)| {
+                        let Some(reserve) =
+                            request.max_unit_price.filter(|price| *price > 0)
+                        else {
+                            return true;
+                        };
+                        let available = candidate_price_available_capacity(
+                            actual_capacity,
+                            inventory,
+                            &rfq_by_lead,
+                            &committed_by_lead,
+                            request.lead_time,
+                        )
+                        .unwrap();
+                        offer_price(
+                            base_microcredits,
+                            discount_ppb,
+                            available,
+                            u32::try_from(request.lead_time).unwrap(),
+                            actual_capacity,
+                        )
+                        .unwrap()
+                            <= reserve
+                    });
+                    if !feasible {
+                        continue;
+                    }
+
+                    let total = quantities.iter().map(|quantity| u64::from(*quantity)).sum();
+                    let improves_best = best.as_ref().is_none_or(|(best_total, best_quantities)| {
+                        total > *best_total
+                            || (total == *best_total && quantities > *best_quantities)
+                    });
+                    if improves_best {
+                        best = Some((total, quantities));
+                    }
+                }
+            }
+        }
+
+        let (_, oracle) = best.expect("zero quantities must be feasible for this fixture");
+        assert_eq!(optimized, oracle);
+        assert_eq!(optimized, vec![1, 2, 0]);
     }
 
     #[test]
