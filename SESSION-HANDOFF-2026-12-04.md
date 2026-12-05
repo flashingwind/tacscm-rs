@@ -855,3 +855,8 @@ Section 4.4 Equation (7) can be rewritten as the suffix minimum of cumulative fr
 ## 2026-12-05 upstream §10.6 quantity mapping
 
 The inspected upstream v1.1 rules define the progressive-filling denominator using the fork's RFQ request quantity q_r. In the 2008 runtime, the capacity stage begins after the unchanged Section 4.7.1 reserve-price adjustment, so the fallback maps the fork's q_r input to 2008 q'_r (the post-reserve-price quantity), not the original pre-adjustment RFQ quantity. The same q'_r caps the allocation. This is an explicit mapping choice: it preserves the 2008 stage boundary and the 2008 Equation (24) use of q'_r, while borrowing only the fork's progressive-filling allocation procedure.
+
+
+## 2026-12-05 Dropbox content synchronization check
+
+This section supersedes earlier statements that Dropbox synchronization was unverified. The Dropbox copies under `/novel-mirai-kosen/worldbuilding/systems/surimi-scm/tacscm-rs/` were fetched and compared with GitHub main for: AGENTS.md, README.md, reproduction/SUPPLIER-MARKET-08-FORMULAS.md, reproduction/SUPPLIER-MARKET-08-REIMPLEMENTATION.md, SESSION-HANDOFF-2026-12-04.md, server/crates/engine-core/src/game.rs, and server/crates/engine-core/src/supplier_market_08.rs. The text matches after normalizing the additional trailing newline; supplier_market_08.rs also required normalizing a Dropbox extraction mojibake of the section sign (§). Thus content synchronization for these files is verified. The Dropbox connector does not expose local Git metadata, so the Dropbox working-copy branch, HEAD, and git status remain unverified. GitHub direct editing was used because a local Git working tree could not be inspected or executed in this environment.
