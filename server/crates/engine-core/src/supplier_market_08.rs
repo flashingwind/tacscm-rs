@@ -1502,7 +1502,7 @@ mod tests {
         let budgets = cumulative_supply
             .iter()
             .zip(cumulative_committed)
-            .map(|(supply, committed)| supply.saturating_sub(committed))
+            .map(|(supply, committed)| supply.saturating_sub(u64::from(committed)))
             .collect::<Vec<_>>();
         let suffix_minimum = (2..budgets.len())
             .map(|index| *budgets[index..].iter().min().unwrap())
