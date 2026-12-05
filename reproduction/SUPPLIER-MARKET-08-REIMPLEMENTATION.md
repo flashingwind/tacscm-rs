@@ -270,3 +270,8 @@ Regression tests cover later due-date cumulative bottlenecks, reputation weighti
 ### Allocation performance update (2026-12-05)
 
 The weighted fallback uses an exact-rational BinaryHeap priority queue rather than scanning every request for every unit. Equal next-score candidates are processed as one tie group; a uniquely best candidate is allocated in a batch up to its request limit, the minimum suffix headroom, or the next candidate's score. This preserves the unit-step ordering. A test compares the batched implementation with a unit-step reference on mixed quantities, reputations, and due dates. CI #157 for code HEAD `03e9d6bf55f960643aa8fb26d9bd0e4cf37dbfd0` has passed formatting, Python SDK tests, and frozen baseline generation; workspace tests are still running.
+
+
+### Explicit mapping to 2008 Equation (7)
+
+Let F(t) be current inventory plus cumulative willing capacity through production day t, less existing commitments due by shipment day t. The runtime's supply(t) - committed(t) is this cumulative free-capacity prefix under its existing due-offset mapping. Equation (7) can be rewritten as C_avl(i) = min over k >= i of F(k): available capacity for a due date is the suffix minimum of the cumulative free-capacity prefixes. The fallback's cumulative-budget feasibility check tests every F(t) from the request's due day onward, so a new allocation cannot make any such suffix minimum negative. The budget clamp B(t) = max(0, F(t)) follows the narrow fork fallback; it does not import the fork's capacity-generation equations or rounding.
