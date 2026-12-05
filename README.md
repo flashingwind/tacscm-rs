@@ -126,3 +126,6 @@ The production allocation path now uses the owner-authorized fork-derived cumula
 ### 最新の容量計算テスト状態
 
 最新コードHEAD `0ae2cee9eca253c4d68f3a0be525e77a89d74963` のCI #167（[実行結果](https://github.com/flashingwind/tacscm-rs/actions/runs/47466307673)）は、format、Python SDKテスト、ベースライン生成が成功し、workspace testsを実行中です。Clippyは未実行です。CI #166のformat失敗は修正済みです。
+
+
+- 式(7)の合成テストの対象範囲をdue offset d+2〜d+4に修正しました。期待値は `[90, 90, 120]` で、offset 5の値を含めないテスト範囲です。
