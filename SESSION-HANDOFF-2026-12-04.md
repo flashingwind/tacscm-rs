@@ -886,3 +886,19 @@ Dropbox content synchronization was rechecked after the equal-score batch correc
 ## 2026-12-05 final verification: CI #163
 
 CI #163 (`47464778319`) completed with conclusion `success` for code HEAD `2875871cfc4566ae8abe18670b2849b81d6c4d5e`. All workflow steps passed: formatting, Python SDK tests, frozen baseline generation, Rust workspace tests (including the supplier allocation reference and boundary tests), and Clippy. This is the first fully successful CI run for the new production allocation fallback and its batch optimization.
+
+
+## 2026-12-05 follow-up: Equation (6)–(7) capacity mapping
+
+### Source and runtime findings
+
+- Section 4.4 Equation (4) recurrence and Equation (5) willingness rule are already implemented. Tests cover the 99/1 expected-capacity recurrence, the 20-day full-willingness horizon, the 0.5% daily decline, and due offset 2 using the first future production day.
+- `open_day()` runs `supplier_fulfillment()` before agents submit RFQs. At RFQ clearing, `supplier_lines[].inventory` is total physical stock after that day's shipments. Outstanding orders due on d+1 remain in the order list and must be reserved before diverting inventory to new RFQs.
+- The production cumulative prefix is `F(t) = total physical inventory + cumulative willing future capacity - outstanding commitments due on or before t`. Its suffix minimum is the availability in Equation (7) when the source's I is interpreted as divertable inventory after reserving the d+1 commitment (`I = physical inventory - C_cm(d,0)`). The report states that I is computed after today's shipments but does not explicitly spell out this reservation; keep this as an implementation mapping, not an unqualified source fact.
+
+### Tests added
+
+- `supplier_market_08.rs::cumulative_budget_suffix_min_matches_equation_seven_with_next_day_reservations` compares the cumulative budgets with the direct Equation (7) helper. Synthetic fixture: physical inventory 100; existing commitments due d+1/d+2/d+3/d+4 = 30/20/70/40; future willing capacity d+1/d+2/d+3/d+4 = 50/60/70/80; resulting suffix availability for new due dates d+2 through d+5 = 90/90/120/200. The negative free-capacity day makes the suffix minimum bind.
+- `game.rs::supplier_market_complete_date_responds_to_preexisting_commitment` now checks both a pre-existing d+1 order and a d+2 order against a new RFQ due d+2.
+- Code commits: `af6f27a30c6767169e2be55da0a4e6dab1ef8e86` (game-level next-day commitment regression), `cb2d5240fe376fbbbee26da329db6b2f1e973c2b` (Equation 7 synthetic equivalence test), `9724d30bf50b2a0632f7c29ec660074fc6f5cb3b` (comment clarifies this is an interpretation).
+- Latest code HEAD: `9724d30bf50b2a0632f7c29ec660074fc6f5cb3b`. CI #166 (`47466214300`) is pending; fetch its final result before claiming verification.
