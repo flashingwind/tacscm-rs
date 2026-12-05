@@ -751,3 +751,51 @@ The owner clarified that if a 2008 contradiction cannot be resolved from the sou
 - Before coding, write down the minimal mapping from 2008 conflict-set constraints to the fork's cumulative-budget feasibility, then implement behind a clearly named helper and add focused multi-agent/multi-RFQ regression tests.
 
 This decision supersedes the earlier blanket instruction not to use 2005–2007 rules as a supplement source only for these explicitly irreducible contradictions; it does not make the 2007/2026 fork the default source of truth.
+
+
+## 2026-12-05 implementation checkpoint: supplier cumulative-budget allocation
+
+### Repository and code state
+
+- Repository: `flashingwind/tacscm-rs`, branch `main`.
+- Code commits in this checkpoint:
+  - `ef31b9edba7a783d9adc3607c8f1be5006eda594`: add cumulative-budget fallback helper and focused helper tests.
+  - `d5bacb325d8f2dcecaa1e04e5712cab964502a28`: connect fallback to `game.rs::clear_supplier_rfqs`; remove sequential `maximum_cumulative_quantity`.
+  - `578a6cf4cacf7f2eb20b35752dffe5c36c015c58`: six-agent/two-RFQ-per-agent input-order integration test.
+  - `3d924759dad027d0234c8dead6dce37da6d390c0`: rustfmt corrections after CI #145.
+  - `5bb1d455d1b175563a559c0997041e9ccafa4bd8`: reputation-weighting regression test.
+  - `bce423f6debad9247343706483f6e32d6d9a454a`: Complete candidate schedules only the remainder beyond its reserved OnDate partial.
+  - `6709e7b89cca08ca89ae9dcaff94a4183a405139`: Complete remainder regression test.
+- Latest code HEAD at this checkpoint: `6709e7b89cca08ca89ae9dcaff94a4183a405139`. GitHub files were re-fetched after each write. Dropbox/local working-copy synchronization was not checked.
+
+### Source-to-code mapping
+
+- The 2008 price and reserve-price stages remain unchanged. The fallback receives only positive reserve-adjusted requests.
+- `AllocationRequest.quantity` maps to 2008 q'_r after reserve-price adjustment; reputation and due day come from the existing 2008 runtime.
+- `cumulative_budgets[t]` maps to the current 2008 runtime's remaining cumulative supply after existing commitments, floored at zero. The fallback checks every day t >= request due day before granting one more unit.
+- The progressive-filling score is the fork v1.1 §10.6 score (x_r + 1)/(q'_r * rho_r^3), compared by exact checked integer cross multiplication. A suffix range-add/minimum segment tree updates all cumulative constraints affected by each allocation.
+- Exact ties use earlier due day, then stable RFQ id. This is a local deterministic tie-break; the fork's random-rank tie-break was not imported.
+- The production fallback is explicitly `fork-derived-fallback`, not an official 2008 rule. It does not import fork posted-price eligibility, price calculation, capacity equations/rounding, batch timing, order protocol, or unrelated 2026 mechanics.
+- The Equation (24) proportional-reduction helper remains isolated and tested as a source-reference helper; production now uses the authorized fallback because the source's Eq. (23)/conflict-set capacity treatment does not yield a coherent production procedure.
+- Complete candidates are capacity-partial requests only. The scheduler keeps the OnDate partial reserved and allocates only q'_r - x_r as additional capacity; the agent-facing Complete offer remains q'_r. The existing 2008 reputation-first and equal-sharing scheduler remains unchanged.
+
+### Regression coverage added
+
+- Later due-date cumulative budget bottleneck.
+- Reputation-weighted progressive filling.
+- Exact tie stability and request input-order independence.
+- Six agents submitting two RFQs each to the same scarce supplier line; reversed action input order must yield identical per-RFQ allocations, all 12 requests receive positive quantities, and equal requests differ by at most one unit.
+- Complete alternative reserves only the remainder beyond an OnDate partial and completes on the first later day with sufficient capacity.
+
+### CI status
+
+- CI #145, run `47462138542`, was triggered for initial production integration commit `d5bacb325d8f2dcecaa1e04e5712cab964502a28`. It failed at `cargo fmt --all -- --check`; Python SDK tests, baseline generation, workspace tests, and Clippy were skipped. The log showed formatting differences only.
+- Rustfmt formatting corrections and subsequent tests/fixes are included through code HEAD `6709e7b89cca08ca89ae9dcaff94a4183a405139`.
+- CI #150, run `47462416215`, was observed in progress for HEAD `6709e7b89cca08ca89ae9dcaff94a4183a405139` at the time this handoff was written. Do not claim success until its conclusion and job logs are fetched.
+- No local Cargo, rustfmt, or Clippy run was performed; the local container could not resolve GitHub to clone the repository.
+
+### Documentation follow-up
+
+- This checkpoint also updates the canonical formula audit, supplier-market reimplementation plan, README, and this handoff to reflect the new production mapping and test coverage.
+- Re-fetch all updated documents after writing and verify that old claims about sequential allocation and the unintegrated helper are no longer described as current.
+- Dropbox/local working-copy synchronization remains unverified.
