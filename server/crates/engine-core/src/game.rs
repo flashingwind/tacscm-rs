@@ -6863,6 +6863,66 @@ mod tests {
     }
 
     #[test]
+    fn supplier_market_multi_agent_multi_rfq_allocation_is_input_order_independent() {
+        let run = |reverse_inputs: bool| {
+            let mut engine = GameEngine::new(plan()).unwrap();
+            let observations = engine.open_day().unwrap().to_vec();
+            let supplier = engine.supplier_lines[0].supplier_id.clone();
+            let component = engine.supplier_lines[0].component_id.clone();
+            let mut inputs = observations
+                .iter()
+                .map(|observation| {
+                    ActionInput::Accepted(GameActionSet::empty(
+                        &observation.agent_id,
+                        &observation.id,
+                        0,
+                        1,
+                    ))
+                })
+                .collect::<Vec<_>>();
+            for input in &mut inputs {
+                let ActionInput::Accepted(action) = input else {
+                    unreachable!()
+                };
+                for request_index in 0..2 {
+                    action.supplier_rfqs.push(SupplierRfqCommand {
+                        command_id: format!("{}-command-{request_index}", action.agent_id),
+                        rfq_id: format!("rfq-{request_index}"),
+                        supplier_id: supplier.clone(),
+                        component_id: component.clone(),
+                        quantity: 20_000,
+                        due_day: 2,
+                        max_unit_price: None,
+                    });
+                }
+            }
+            if reverse_inputs {
+                inputs.reverse();
+            }
+            engine.commit_day(inputs).unwrap();
+            engine
+                .supplier_lines
+                .iter()
+                .find(|line| line.supplier_id == supplier && line.component_id == component)
+                .unwrap()
+                .offers
+                .iter()
+                .filter(|offer| offer.kind == SupplierOfferKind::OnDate)
+                .map(|offer| (offer.rfq_id.clone(), offer.quantity))
+                .collect::<BTreeMap<_, _>>()
+        };
+
+        let forward = run(false);
+        let reversed = run(true);
+        assert_eq!(forward, reversed);
+        assert_eq!(forward.len(), 12);
+        assert!(forward.values().all(|quantity| *quantity > 0));
+        let minimum = forward.values().copied().min().unwrap();
+        let maximum = forward.values().copied().max().unwrap();
+        assert!(maximum - minimum <= 1);
+    }
+
+    #[test]
     fn supplier_market_complete_date_responds_to_preexisting_commitment() {
         let run = |committed_quantity: u32| {
             let mut engine = GameEngine::new(plan()).unwrap();
