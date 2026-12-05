@@ -1051,8 +1051,7 @@ pub fn allocate_cumulative_budget_fork_fallback(
             } else {
                 quotient.saturating_sub(1)
             };
-            priority_limit = last_allowed_numerator
-                .saturating_sub(u128::from(allocations[index]));
+            priority_limit = last_allowed_numerator.saturating_sub(u128::from(allocations[index]));
         }
 
         let batch = u128::from(request_remaining)
@@ -1063,11 +1062,7 @@ pub fn allocate_cumulative_budget_fork_fallback(
         allocations[index] = allocations[index]
             .checked_add(batch)
             .ok_or(SupplierMarket08Error::Overflow)?;
-        remaining.add(
-            due,
-            cumulative_budgets.len() - 1,
-            -i128::from(batch),
-        )?;
+        remaining.add(due, cumulative_budgets.len() - 1, -i128::from(batch))?;
 
         if allocations[index] < requests[index].quantity {
             candidates.push(AllocationCandidate {
