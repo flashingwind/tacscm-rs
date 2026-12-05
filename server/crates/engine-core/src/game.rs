@@ -4349,7 +4349,7 @@ impl GameEngine {
                     .map(|order| u64::from(order.quantity - order.delivered))
                     .sum();
             }
-            let budgets =
+            let budgets: [u64; DAYS as usize] =
                 std::array::from_fn(|index| supply[index].saturating_sub(committed[index]));
             let mut committed_by_lead = vec![0_u64; horizon];
             for order in &self.supplier_lines[line_index].orders {
