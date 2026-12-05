@@ -311,3 +311,14 @@ The code currently applies the strictest positive reserve among all RFQs at the 
 - The winning-set local search is now explicitly scoped to competing reserve classes at the same reputation tier and due lead time. It tests excluding the lowest-reserve group only if at least two distinct reserve classes exist; cross-lead subset selection is not searched. This is an approximation, not a proof of global optimality.
 - Source policy remains: prefer prose/displayed equations over conflicting Table 1–4 values; do not use those table values as golden regression expectations. Eq. (23)'s q'_r notation and Eq. (23)/(24) conflict-set integration remain unresolved.
 - Equation (3) daily capacity transition is implemented; initial distribution, uniform draw interpretation and integer truncation remain local assumptions as documented in the formula audit.
+
+
+## 2026-12-05 reserve-price optimizer oracle and cross-lead winning-set follow-up
+
+- Added a small exhaustive integer oracle for `optimize_reserve_price_quantities`. It verifies the maximum feasible total q' and earlier-due tie priority for a fixed selected RFQ set with an existing commitment. It does not independently validate Equations (10)–(14) or solve the winning-set selection problem.
+- Replaced the same-lead-only exclusion search with cumulative positive-reserve threshold exclusions at each lead time, evaluated individually and in pairs across distinct lead times. Equal totals are compared by earlier-due quantity priority.
+- A synthetic regression fixture proves the pairwise search resolves a case where either single exclusion leaves total q' at 3, while the joint cross-lead exclusion yields 5.
+- Remaining limitation: the search is not exhaustive. It does not explore combinations across three or more distinct lead times or exclusions of unconstrained RFQs. The exact Section 4.7.1 global winning-set optimum therefore remains unproven.
+- The source-derived price availability comment now records that Equations (11)–(14) were checked against the original PDF, printed page 10; the former pending-verification wording was stale.
+- CI #172 (`47511906431`) passed the exhaustive fixed-set oracle test and all workflow steps. CI #174 (`47512955536`) passed the cross-lead winning-set regression and all workflow steps: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy.
+- Latest code HEAD: `2c3d3db6d06599805872e3e6ec861f67bd047b22`. These checks verify code and tests, not full TAC SCM-08 conformance.
