@@ -1812,8 +1812,14 @@ mod tests {
                 due_day: 2,
             },
             AllocationRequest {
-                id: "agent-b/rfq-b".into(),
+                id: "agent-e/rfq-e".into(),
                 quantity: 8,
+                reputation_ppm: 1_000_000,
+                due_day: 2,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 7,
                 reputation_ppm: 1_000_000,
                 due_day: 3,
             },
