@@ -787,7 +787,13 @@ impl RangeAddMinTree {
         Ok(tree)
     }
 
-    fn build(&mut self, node: usize, left: usize, right: usize, values: &[u64]) -> Result<(), SupplierMarket08Error> {
+    fn build(
+        &mut self,
+        node: usize,
+        left: usize,
+        right: usize,
+        values: &[u64],
+    ) -> Result<(), SupplierMarket08Error> {
         if left == right {
             self.minimum[node] = i128::from(values[left]);
             return Ok(());
@@ -800,8 +806,12 @@ impl RangeAddMinTree {
     }
 
     fn apply(&mut self, node: usize, delta: i128) -> Result<(), SupplierMarket08Error> {
-        self.minimum[node] = self.minimum[node].checked_add(delta).ok_or(SupplierMarket08Error::Overflow)?;
-        self.lazy[node] = self.lazy[node].checked_add(delta).ok_or(SupplierMarket08Error::Overflow)?;
+        self.minimum[node] = self.minimum[node]
+            .checked_add(delta)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        self.lazy[node] = self.lazy[node]
+            .checked_add(delta)
+            .ok_or(SupplierMarket08Error::Overflow)?;
         Ok(())
     }
 
@@ -822,7 +832,15 @@ impl RangeAddMinTree {
         self.add_inner(1, 0, self.len - 1, start, end, delta)
     }
 
-    fn add_inner(&mut self, node: usize, left: usize, right: usize, start: usize, end: usize, delta: i128) -> Result<(), SupplierMarket08Error> {
+    fn add_inner(
+        &mut self,
+        node: usize,
+        left: usize,
+        right: usize,
+        start: usize,
+        end: usize,
+        delta: i128,
+    ) -> Result<(), SupplierMarket08Error> {
         if start <= left && right <= end {
             return self.apply(node, delta);
         }
@@ -845,7 +863,14 @@ impl RangeAddMinTree {
         self.minimum_inner(1, 0, self.len - 1, start, end)
     }
 
-    fn minimum_inner(&mut self, node: usize, left: usize, right: usize, start: usize, end: usize) -> Result<i128, SupplierMarket08Error> {
+    fn minimum_inner(
+        &mut self,
+        node: usize,
+        left: usize,
+        right: usize,
+        start: usize,
+        end: usize,
+    ) -> Result<i128, SupplierMarket08Error> {
         if start <= left && right <= end {
             return Ok(self.minimum[node]);
         }
@@ -921,9 +946,14 @@ pub fn allocate_cumulative_budget_fork_fallback(
             };
             let left_num = u128::from(allocations[index]) + 1;
             let right_num = u128::from(allocations[current_best]) + 1;
-            let left_cross = left_num.checked_mul(denominators[current_best]).ok_or(SupplierMarket08Error::Overflow)?;
-            let right_cross = right_num.checked_mul(denominators[index]).ok_or(SupplierMarket08Error::Overflow)?;
-            let ordering = left_cross.cmp(&right_cross)
+            let left_cross = left_num
+                .checked_mul(denominators[current_best])
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            let right_cross = right_num
+                .checked_mul(denominators[index])
+                .ok_or(SupplierMarket08Error::Overflow)?;
+            let ordering = left_cross
+                .cmp(&right_cross)
                 .then_with(|| requests[index].due_day.cmp(&requests[current_best].due_day))
                 .then_with(|| requests[index].id.cmp(&requests[current_best].id));
             if ordering.is_lt() {
@@ -934,8 +964,14 @@ pub fn allocate_cumulative_budget_fork_fallback(
         let Some(index) = best else {
             break;
         };
-        allocations[index] = allocations[index].checked_add(1).ok_or(SupplierMarket08Error::Overflow)?;
-        remaining.add(requests[index].due_day as usize, cumulative_budgets.len() - 1, -1)?;
+        allocations[index] = allocations[index]
+            .checked_add(1)
+            .ok_or(SupplierMarket08Error::Overflow)?;
+        remaining.add(
+            requests[index].due_day as usize,
+            cumulative_budgets.len() - 1,
+            -1,
+        )?;
     }
     Ok(allocations)
 }
@@ -1502,38 +1538,84 @@ mod tests {
     #[test]
     fn cumulative_budget_fallback_respects_later_due_date_bottlenecks() {
         let requests = [
-            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 10 },
-            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 11 },
+            AllocationRequest {
+                id: "agent-a/rfq-a".into(),
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                due_day: 10,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                due_day: 11,
+            },
         ];
         let mut budgets = vec![0_u64; 13];
         budgets[10] = 100;
         budgets[11] = 30;
         budgets[12] = 100;
         let allocated = allocate_cumulative_budget_fork_fallback(&requests, &budgets).unwrap();
-        assert_eq!(allocated.iter().map(|value| u64::from(*value)).sum::<u64>(), 30);
+        assert_eq!(
+            allocated.iter().map(|value| u64::from(*value)).sum::<u64>(),
+            30
+        );
     }
 
     #[test]
     fn cumulative_budget_fallback_is_independent_of_input_order() {
         let first = [
-            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 100, reputation_ppm: 1_000_000, due_day: 10 },
-            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 200, reputation_ppm: 500_000, due_day: 11 },
-            AllocationRequest { id: "agent-c/rfq-c".into(), quantity: 100, reputation_ppm: 900_000, due_day: 11 },
+            AllocationRequest {
+                id: "agent-a/rfq-a".into(),
+                quantity: 100,
+                reputation_ppm: 1_000_000,
+                due_day: 10,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 200,
+                reputation_ppm: 500_000,
+                due_day: 11,
+            },
+            AllocationRequest {
+                id: "agent-c/rfq-c".into(),
+                quantity: 100,
+                reputation_ppm: 900_000,
+                due_day: 11,
+            },
         ];
         let second = [first[2].clone(), first[0].clone(), first[1].clone()];
         let budgets = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 60, 60];
         let first_alloc = allocate_cumulative_budget_fork_fallback(&first, &budgets).unwrap();
         let second_alloc = allocate_cumulative_budget_fork_fallback(&second, &budgets).unwrap();
-        let first_by_id = first.iter().zip(first_alloc).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>();
-        let second_by_id = second.iter().zip(second_alloc).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>();
+        let first_by_id = first
+            .iter()
+            .zip(first_alloc)
+            .map(|(r, q)| (r.id.clone(), q))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let second_by_id = second
+            .iter()
+            .zip(second_alloc)
+            .map(|(r, q)| (r.id.clone(), q))
+            .collect::<std::collections::BTreeMap<_, _>>();
         assert_eq!(first_by_id, second_by_id);
     }
 
     #[test]
     fn cumulative_budget_fallback_breaks_exact_ties_stably() {
         let first = [
-            AllocationRequest { id: "agent-a/rfq-a".into(), quantity: 10, reputation_ppm: 1_000_000, due_day: 10 },
-            AllocationRequest { id: "agent-b/rfq-b".into(), quantity: 10, reputation_ppm: 1_000_000, due_day: 10 },
+            AllocationRequest {
+                id: "agent-a/rfq-a".into(),
+                quantity: 10,
+                reputation_ppm: 1_000_000,
+                due_day: 10,
+            },
+            AllocationRequest {
+                id: "agent-b/rfq-b".into(),
+                quantity: 10,
+                reputation_ppm: 1_000_000,
+                due_day: 10,
+            },
         ];
         let second = [first[1].clone(), first[0].clone()];
         let mut budgets = vec![0_u64; 12];
@@ -1543,8 +1625,16 @@ mod tests {
         let b = allocate_cumulative_budget_fork_fallback(&second, &budgets).unwrap();
         assert_eq!(a[0] + a[1], 5);
         assert_eq!(
-            first.iter().zip(a).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>(),
-            second.iter().zip(b).map(|(r, q)| (r.id.clone(), q)).collect::<std::collections::BTreeMap<_, _>>()
+            first
+                .iter()
+                .zip(a)
+                .map(|(r, q)| (r.id.clone(), q))
+                .collect::<std::collections::BTreeMap<_, _>>(),
+            second
+                .iter()
+                .zip(b)
+                .map(|(r, q)| (r.id.clone(), q))
+                .collect::<std::collections::BTreeMap<_, _>>()
         );
     }
 
