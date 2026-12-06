@@ -1427,7 +1427,7 @@ Remaining external verification:
 - Root cause was a test-literal typo, not the NFC predicate implementation: the assertion contained two literal backslash characters before `u{301}`. Rust therefore treated that sequence as escaped backslash plus ordinary text, not as U+0301 COMBINING ACUTE ACCENT. The test supplied NFC ASCII text to `is_nfc`.
 - Corrected the assertion to use the actual Rust Unicode escape `"e\\u{301}"` in `server/crates/engine-core/src/cbor.rs`.
 - Fix committed to `main`: `5ec802bf36418af18bd2f9fe24daeb5591244e09` (`test: fix decomposed Unicode NFC literal`).
-- CI run #198 for that commit: `47654636300`, currently `in_progress`. Do not claim Rust tests or Clippy pass until the run completes.
+- CI run #198 for that commit: `47654636300`, completed successfully; see the final verification entry below.
 - The code fix changes only the regression test input; the NFC implementation, wire format, protocol schema, and game rules are unchanged.
 
 - CI run #198 (`47654636300`) for code fix commit `5ec802bf36418af18bd2f9fe24daeb5591244e09` completed successfully on 2026-12-06.
