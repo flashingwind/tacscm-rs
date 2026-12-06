@@ -81,16 +81,16 @@ def request(value: DayObservation) -> Message:
 class CborNormalizationTests(unittest.TestCase):
     def test_encoder_rejects_non_nfc_text(self) -> None:
         with self.assertRaises(CborError):
-            dumps("e\\u0301")
+            dumps("e\u0301")
 
     def test_decoder_rejects_non_nfc_text(self) -> None:
         with self.assertRaises(CborError):
-            loads(b"\\x63e\\xcc\\x81")
+            loads(bytes([0x63, ord("e"), 0xcc, 0x81]))
 
     def test_precomposed_nfc_text_round_trips(self) -> None:
         value = "é"
         encoded = dumps(value)
-        self.assertEqual(encoded, b"\\x63\\xc3\\xa9")
+        self.assertEqual(encoded, bytes([0x63, 0xc3, 0xa9]))
         self.assertEqual(loads(encoded), value)
 
 
