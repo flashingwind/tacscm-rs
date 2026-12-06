@@ -1311,3 +1311,13 @@ Remaining external verification:
 - sdk/PROTOCOL.md: 770c035f81f23d6c62f8dfff970bdd606cac50d3.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 33198a8a6c1fac2d56553306890407a4e35e6215.
 - SESSION-HANDOFF-2026-12-04.md: 99598e504af44a669273f28b380036998f83dba3.
+
+
+## 2026-12-06 continuation: recovered AgentWare client evidence
+
+- Park (2010), §4, p. 4287, documents DAUTAC2008 using TAC SCM AgentWare, Java 1.4+, scmaw.jar, aw.conf, and local scmserver.jar. Figure 8 shows localhost:6582. The paper does not name the AgentWare version.
+- The public chadac/tacscm2015 mirror at commit ed0b18008a4649fa8f454731d1248f29cff88997 is AgentWare 0.9.6 beta with TAC05 support, source updated in 2005. It is not proven to be the 2008 tournament package.
+- 0.9.6 beta client code sends an 8-byte TACT header and 4-byte big-endian int-length frames containing BinaryTransport messages. Main defaults to localhost:6502 but allows serverPort override, so the paper's 6582 does not by itself prove a different version.
+- The client sends AdminContent.AUTH with name/password/client.version and registers the SCM Transportable set in SCMInfo. SCMAgent supplies market/order/inventory/factory/bank/daily lifecycle callbacks.
+- Exact 2008 AgentWare archive/version, official User Guide/Javadoc, and server-side registry remain unverified. No code or tests changed.
+- Detailed record: surimi-scm/research/agentware-2008-documentation-audit.md.
