@@ -370,7 +370,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 
 - The runtime calculates each RFQ penalty as quantity × reserve price × sampled percentage / 100 (game.rs lines 3187–3210). CMU-ISR-08-117 says that a penalty is sampled uniformly from [Ψ_min, Ψ_max], while Table 7 describes the range as 5–15% of customer reserve price per day. The 2008 text does not explicitly show whether quantity multiplies this amount. The quantity multiplier is supported by the separate SICS TAC SCM Server 0.8.18 (2006) source audit: flashingwind/surimi-scm/research/sics-0.8.18-source-audit.md lines 81–96, where DefaultCustomer.java uses quantity × reservePricePerUnit × penaltyPercentage / 100. That audit explicitly warns that the 2008 MinneTAC implementation may differ. Therefore the multiplier is documented as a cross-version carry-over in the current runtime, not as a proven TAC SCM-08 rule. No code change was made.
 - The runtime suppresses customer RFQs whose sampled due day exceeds day 219 (game.rs lines 3211–3212), and offers submitted on day 219 are rejected because they cannot be awarded on a following game day (lines 3871–3878). Section 5.1 describes daily RFQ issuance but does not spell out this terminal-window suppression. This is a local end-of-game boundary choice.
-- The runtime requires a delivery line to match the entire order quantity (game.rs lines 2489–2493). Section 5.2 explicitly requires bids for the entire order, but Section 5.3 does not explicitly state whether post-award partial shipments are permitted. The runtime's full-quantity delivery constraint is therefore recorded as implementation behavior, not an additional source rule.
+- The runtime requires one delivery line to match the entire order quantity (game.rs lines 2489–2493). Section 3.2 says a delivery schedule specifies products and quantities and is processed sequentially until all shipments are made or finished-PC inventory is exhausted. It does not unambiguously define whether a customer order may be partially shipped. Section 5.2 requires a full-quantity bid but does not settle post-award shipment granularity. The runtime's one-line/full-quantity rule is therefore a stricter local protocol contract, not a proven 2008 rule.
 - The first late penalty is charged when current_day > due_day, i.e. from the day after the due date (game.rs lines 2757–2765). Section 5.3 says penalties are charged daily when an agent defaults on a promised delivery date but does not define the first charge boundary with this exact comparison. The runtime uses the day-after interpretation; this boundary remains an implementation interpretation.
 - No mismatch was found between the current normative summary in rules/RULES.md and the source for the qualifying-bid conditions, lowest-price award, tie handling, next-day notification, daily penalties, five-day cancellation, and payment timing. rules/PROFILE.md records the Table 7 penalty range without claiming the quantity multiplier is specified by the 2008 source. No normative rule text was changed.
 
@@ -418,3 +418,44 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - The source transcription, current RULES.md/PROFILE.md, game.rs, and historical.rs paths were re-fetched. The calculations for the two endpoint daily storage rates were checked from the documented root conversion.
 - The current bank recurrence matches the 2008 equations at the formula level. This does not establish exact server parity for rate sampling, rounding, storage conversion, or phase timing.
 - The remaining audits are production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
+
+
+## 2026-12-06 production and factory source-to-code follow-up
+
+### Source and runtime scope
+
+- Primary source: CMU-ISR-08-117 (May 2008), Sections 3.1–3.2, 4.3–4.4, 5.3, Tables 5–7. The repository transcription is flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md, especially lines 99, 121–139, 237–239, 269–280, and 675–719.
+- Runtime inspected at code HEAD 2c3d3db6d06599805872e3e6ec861f67bd047b22: server/crates/engine-core/src/game.rs, blob 6460327f20ee32d7f892d0ff32069e6add3389a9. Relevant code: FACTORY_CYCLES and product/component catalogs (lines 28–196), open_day phase order (1407–1418), supplier_fulfillment (2309–2472), factory_execution (2474–2747), inventory_close (3411–3471), and action schedule validation (3912–3975).
+
+### Source-to-code matches
+
+- The manufacturer assembly cell has a fixed capacity of 2,000 cycles per day. The runtime constant is 2,000.
+- All 16 product BOMs match Table 5: each product uses one CPU, one compatible motherboard, one memory SKU, and one disk SKU. Required cycles and Low/Mid/High segment assignments match all rows in the source table.
+- The ten component variants, their base prices, and their supplier mappings match Table 6.
+- The runtime consumes one unit of each of a product's four components for each PC and multiplies the product's assembly-cycle requirement by the requested quantity. It checks the full line against both remaining cycles and all four component inventories.
+- A production schedule committed on day d is executed in the following day's factory phase. Produced PCs are staged in pending_pcs and transferred to finished-goods inventory by inventory_close; they cannot be shipped in that same factory phase. This matches Section 3.1's end-of-day inventory availability for shipment on a subsequent day.
+- Supplier deliveries are staged in pending_components and moved into usable component inventory at inventory_close. The source explicitly states that delivered components can be used for production on the day following delivery (transcription line 99); the runtime's next-day availability matches.
+- Delivery schedules are executed before production schedules. They use only finished PCs already in inventory, and a shipment scheduled on day d arrives at the customer on day d+1. This matches the source's inventory-only shipping and one-day arrival delay.
+- The source's 2,000-cycle factory capacity, BOM, component catalog, next-day use of delivered components, end-of-day availability of newly produced PCs, and next-day customer arrival are represented in RULES.md and PROFILE.md.
+
+### Local protocol behavior not specified by the source
+
+- Both delivery and production schedule arrays are sorted by ascending (priority, line_id), not processed in raw submission order. The source says schedules are processed sequentially but does not define a priority field or this tie-break. This is a local protocol ordering rule.
+- A production line is atomic: all requested PCs are produced only if the entire line's cycle requirement and all component requirements are available. Otherwise the whole line is rejected; the engine continues to later lines. The source says to produce PCs for which components are available and process the schedule sequentially until capacity is exhausted, but does not explicitly define partial execution of a schedule line or the failure behavior when a line does not fit. This atomicity/continue behavior is local.
+- A delivery line is also atomic and must equal the order's full quantity; insufficient finished-PC inventory rejects the whole line. Section 3.2 describes product quantities and sequential processing until inventory is exhausted, but does not unambiguously define whether a customer order can be partially shipped. Section 5.2 requires a full-quantity bid, which does not by itself determine post-award shipment granularity. The local protocol's one-full-quantity-line-per-order rule is stricter than a possible partial-shipment reading and must not be presented as a confirmed 2008 rule.
+- The local protocol uses a maximum of 256 production lines and 4,096 delivery lines, and only one delivery line per customer order. These are adapter/engine limits, not values specified in Sections 3.1–3.2.
+- The engine rejects day-219 production and delivery actions because they cannot enter a later usable inventory/shipment day. This is a terminal-day runtime boundary; the source does not spell out the same action cutoff in these terms.
+
+### Documentation changes
+
+- sdk/PROTOCOL.md now documents the local priority/line_id ordering, atomic production and delivery lines, the delivery-before-production phase order, and next-day inventory availability.
+- README.md records the matching BOM/capacity and distinguishes local schedule semantics from source rules.
+- The customer-market audit paragraph above was refined to include Section 3.2's sequential shipment wording and its ambiguity about partial customer orders.
+- rules/RULES.md and rules/PROFILE.md were not changed in this pass because their source-level descriptions of capacity, BOM, sequential schedules, and inventory timing were already aligned.
+
+### Verification and limits
+
+- This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
+- The source transcription, current RULES.md/PROFILE.md, PROTOCOL.md, and game.rs paths were re-fetched. All 16 product BOM rows and all 10 component catalog entries were compared against the code definitions.
+- This confirms source-level values and the documented runtime contract; it does not establish equivalence with the original Java factory implementation.
+- The remaining audits are RNG/reproducibility, protocol compatibility beyond the local adapter contract, and scoring/finalization.
