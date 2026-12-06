@@ -42,6 +42,8 @@ accept, and an agent must also tolerate arguments it does not know:
 | `--instance-id ID` | the seat's instance name in the schedule |
 | `--block-index N` | the game's root index in the series (a seed source) |
 
+`--block-index` is only identified here as a seed source. The mapping from campaign/block index to the engine's 32-byte root seed is outside this agent wire contract and is not specified by this document.
+
 The agent learns its own id (`agent-a` .. `agent-f`, by seat) from the
 messages. Seats are anonymous: nothing tells an agent who its opponents are.
 
