@@ -1078,3 +1078,58 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - README.md: e49223fad82ac9fb4615a032fee75f93db645952.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 9afe5ea494491af74de07174cbca67583d91fd20.
 - SESSION-HANDOFF-2026-12-04.md: 315408bda61adf28cae56547447f0f735dff1c4c.
+
+
+## 2026-12-06 continuation: finance and storage source-to-code audit
+
+### Repository and source state
+- Repository: flashingwind/tacscm-rs, branch main.
+- Code HEAD audited: 2c3d3db6d06599805872e3e6ec861f67bd047b22.
+- Primary source: CMU-ISR-08-117 (May 2008), Sections 3.3–3.4 and Table 7. Source transcription: flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md, lines 137–163 and 763–765.
+- No Rust code was changed.
+
+### Code paths inspected
+- game.rs blob 6460327f20ee32d7f892d0ff32069e6add3389a9:
+  - GamePlan::materialize: lines 221–245.
+  - open_day: lines 1407–1418.
+  - finance_open: lines 2200–2258.
+  - storage_open: lines 2260–2307.
+  - inventory_value_microcredits: lines 3367–3409.
+  - inventory_close: lines 3411–3471.
+  - final-day transition and final_settlement: lines 1442–1478 and 4693 onward.
+- historical.rs blob 0855831098acc5aba6a54b45576c145368efc980:
+  - loan/storage percent mappings: lines 48–76.
+  - daily bank balance rounding/update: lines 90–113.
+  - storage daily charge and precision bounds: lines 115–190.
+
+### Confirmed source alignment
+- Negative opening balances use the daily loan-interest recurrence \(b_{d+1}=(1+\alpha/E)b_d+credits_d-debits_d\); positive balances use the deposit-interest recurrence with \(\alpha'\). E is 220 simulated days.
+- Runtime applies interest to the opening balance before the day's storage charge, supplier deliveries, customer settlements, and other same-day credits/debits. This matches the source recurrence's order: interest on b_d, then credits_d and debits_d.
+- Deposit rate is exactly half the loan rate, as in Table 7. Negative balances are permitted.
+- Storage value includes component inventory at component base prices and finished PCs at the sum of the base prices of their four BOM components. This matches the source's component-base-price valuation basis.
+- Table 7 parameter ranges are represented: loan rate 6–12%, deposit rate 0.5 × loan rate, storage rate 25–50%.
+
+### Runtime-specific assumptions and unresolved boundaries
+1. **Whole-credit interest rounding:** historical_finance_balance rounds the resulting balance to whole credits using floor(x + 0.5)-style behavior; negative half ties move toward zero. The source gives the daily recurrence but no rounding/precision rule.
+2. **Rate distribution:** loan sampling uses an integer sample 0..=11 mapped to [6,7,7,8,8,9,9,10,10,11,11,12]%. Storage sampling uses 0..=49 mapped to [25,26,26,27,27,...,49,49,50]%. Deposit rate is loan_rate/2. The source gives the ranges but not the discrete mapping or endpoint weights.
+3. **Storage daily formula:** runtime uses r=(1+S)^(1/220)-1, not S/220. Daily rates at 25% and 50% annual storage are approximately 0.001014803434523334 and 0.001844722629823463. The source says annual storage cost over 220 days but does not specify the conversion formula. Treat the root conversion as a runtime assumption.
+4. **Storage rounding:** daily charges are rounded to whole credits with half-up rounding and directed 24-decimal bounds. A precision ambiguity is returned if the bounds do not agree. The source does not define this.
+5. **Storage timing:** storage_open runs before supplier_fulfillment and factory_execution. It values inventory already present at day opening, i.e. stock from the previous inventory close. Current-day receipts and production enter inventory at inventory_close and are charged at the next day's opening. The source says to charge inventory held at the end of every day; the runtime assesses the prior close at the next open. There is no storage_open after final-day inventory_close, so terminal closing stock is not charged. The source does not explicitly define this terminal boundary.
+
+### Documentation changes
+- rules/RULES.md now includes the end-of-day inventory storage basis and bank Equations (1) and (2) with E=220.
+- rules/PROFILE.md was not changed because its Table 7 ranges and source/runtime distinction were already correct.
+- README.md records the runtime-specific sampling, rounding, storage conversion, and timing choices without promoting them to official 2008 rules.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md contains the detailed source-to-code audit.
+- No author rule decision occurred; no decision ledger change was made.
+
+### Verification
+- Re-fetched the source transcription, rules, profile, game.rs, and historical.rs sections. The daily storage root values at 25% and 50% were independently recalculated from the runtime formula.
+- No Rust source or tests were changed or run. This is a documentation update, not a CI or conformance result.
+- Yomiyasu lint/check was not run; the English technical documents were edited directly. Dropbox/local working-copy state was not inspected.
+
+### Next audit sequence
+1. Production: factory capacity, BOM/cycle requirements, sequential production, component availability and next-day use, delivery schedule ordering.
+2. RNG/reproducibility: distribution sampling, random draw boundaries, named-stream design, symmetry/tie behavior, seed and participant identity.
+3. Protocol compatibility: local CBOR/stdio/TCP adapter versus the original AgentWare interface.
+4. Scoring/finalization: final bank balance, inventory valuation, final-day deliveries, penalties, and terminal settlement.
