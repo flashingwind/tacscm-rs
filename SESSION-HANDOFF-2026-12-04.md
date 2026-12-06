@@ -1305,3 +1305,9 @@ Remaining external verification:
 - Eriksson, Finne, and Janson (AI Communications 19(1), 2006), Section 4.2, p. 7, describes Java AgentWare and says the compact-binary Internet protocol remains unspecified: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7.
 - SourceForge describes a Java-based server and agent library, but the Browse Code endpoint was inaccessible. A later 0.9.2 API-doc page was not treated as proof of the exact 2008 API.
 - The exact 2008 wire mapping remains unverified; no AgentWare source was inspected.
+
+
+### Commit record for the external AgentWare reference clarification
+- sdk/PROTOCOL.md: 770c035f81f23d6c62f8dfff970bdd606cac50d3.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 33198a8a6c1fac2d56553306890407a4e35e6215.
+- SESSION-HANDOFF-2026-12-04.md: 99598e504af44a669273f28b380036998f83dba3.
