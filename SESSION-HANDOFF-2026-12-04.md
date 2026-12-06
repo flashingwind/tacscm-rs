@@ -1297,3 +1297,11 @@ Remaining external verification:
 ### Commit record for the consolidated audit status
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 1119f945f6378914b374559d22903a798a8dfbf8.
 - SESSION-HANDOFF-2026-12-04.md: 2d7854eb3b91a0190a3bfc7063c3bd1b4e48460e.
+
+
+### External AgentWare reference check
+- The 2008 source transcription says message formats/content are in the software documentation (line 722), but does not include the wire schema.
+- The AAAI-08 page confirms a TCP-based agent-programming interface: https://www.aiinternational.org/Conferences/AAAI/2008/aaai08trading.php.
+- Eriksson, Finne, and Janson (AI Communications 19(1), 2006), Section 4.2, p. 7, describes Java AgentWare and says the compact-binary Internet protocol remains unspecified: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7.
+- SourceForge describes a Java-based server and agent library, but the Browse Code endpoint was inaccessible. A later 0.9.2 API-doc page was not treated as proof of the exact 2008 API.
+- The exact 2008 wire mapping remains unverified; no AgentWare source was inspected.
