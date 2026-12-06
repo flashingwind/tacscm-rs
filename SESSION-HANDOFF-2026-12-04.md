@@ -1424,7 +1424,7 @@ Remaining external verification:
 ### NFC predicate test failure and correction (2026-12-06)
 - CI run #197 (`47652625360`) completed with failure on commit `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`.
 - Formatting, Python SDK tests (19 tests), and frozen baseline generation passed. `cargo test --workspace --locked` failed only in `cbor::tests::nfc_predicate_distinguishes_precomposed_and_decomposed_text`: 93 passed, 1 failed. Clippy was skipped because the workspace test step failed.
-- Root cause was a test-literal typo, not the NFC predicate implementation: the assertion used `"e\\\\u{301}"` in Rust source, which represents the literal backslash-u sequence rather than `e` followed by U+0301 COMBINING ACUTE ACCENT. The test therefore supplied NFC ASCII text to `is_nfc`.
+- Root cause was a test-literal typo, not the NFC predicate implementation: the assertion contained two literal backslash characters before `u{301}`. Rust therefore treated that sequence as escaped backslash plus ordinary text, not as U+0301 COMBINING ACUTE ACCENT. The test supplied NFC ASCII text to `is_nfc`.
 - Corrected the assertion to use the actual Rust Unicode escape `"e\\u{301}"` in `server/crates/engine-core/src/cbor.rs`.
 - Fix committed to `main`: `5ec802bf36418af18bd2f9fe24daeb5591244e09` (`test: fix decomposed Unicode NFC literal`).
 - CI run #198 for that commit: `47654636300`, currently `in_progress`. Do not claim Rust tests or Clippy pass until the run completes.
