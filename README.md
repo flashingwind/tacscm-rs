@@ -79,6 +79,7 @@ GitHub Actionsは `server/` 以下の変更に対して、フォーマット、�
 - runtimeの生産・出荷スケジュールはpriority、line_idの昇順で処理し、各行を全量実行または全量拒否します。これはローカルプロトコルの実行契約であり、原典は行単位のatomicityやpriority／line_idの並べ替えを明示していません。詳細はsdk/PROTOCOL.mdに記録しています。
 - 乱数はrunnerから別途渡されるroot seed（32 bytes）・profile ID・名前付きstreamから決定論的に生成します。stream keyはHMAC-SHA256、出力はChaCha20です。一様整数抽選はrejection sampling、Poisson抽選はQ448固定小数点の逆CDFを使います。planned runnerではROOT_SEED_HEXとagentへ渡すblock-indexは別引数です。原典はPRNG・seed方式を指定していないため、これはローカル実装であり公式サーバーとの乱数列一致は主張しません。
 - 動的な乱数イベントはstream名・ordinal・raw u64・結果を記録し、状態スナップショットには未終了stream位置と終了済みstreamのSHA-256 commitment/countを保持します。初期パラメーターと初期supplier capacityの抽選は個別random-drawイベントにはせず、plan値・初期状態・stream commitmentで追跡します。
+- 最終スコアは終局精算後の銀行残高のみです。GameFinishedは各agent_idとcash_microcreditsを返し、agent_id順に並べます。runnerは勝者や同点順位を決めず、原典にも同点時の規則はありません。
 - サプライヤーRFQはサプライヤー・部品の組合せごとに1日最大5件で、数量0の価格照会もこの上限に含みます。
 - 最終日の未出荷注文は、納期の早い注文を優先し、同一納期では受注順に部分出荷します。未出荷残量に対する前払金返金の有無は原典に明記されておらず、現行の返金なし処理はローカル実装上の仮定です。
 - runnerのセマンティックID・ブートストラップIDは08専用です。CBOR/stdioおよび任意のTCPトランスポートはローカル開発アダプターであり、元のJava AgentWare通信インターフェースとの互換性を示しません。
