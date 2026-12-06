@@ -459,3 +459,36 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - The source transcription, current RULES.md/PROFILE.md, PROTOCOL.md, and game.rs paths were re-fetched. All 16 product BOM rows and all 10 component catalog entries were compared against the code definitions.
 - This confirms source-level values and the documented runtime contract; it does not establish equivalence with the original Java factory implementation.
 - The remaining audits are RNG/reproducibility, protocol compatibility beyond the local adapter contract, and scoring/finalization.
+
+
+## 2026-12-06 RNG and reproducibility source-to-code follow-up
+
+### Source boundary
+
+- CMU-ISR-08-117 specifies random variables and distributions for customer demand, supplier capacity, and tie decisions (including Sections 4.3, 5.1–5.2, Equations (3), (25)–(27), and Table 7). It does not prescribe a PRNG algorithm, seed derivation, stream partitioning, or a replay protocol.
+- The local engine's caller supplies a 32-byte root seed to GamePlan::materialize. The profile id is tac-scm-08. sdk/PROTOCOL.md identifies --block-index as a seed source but does not specify how campaign/block index is mapped to the 32-byte engine root seed. That mapping remains outside the agent protocol and unverified here.
+
+### Runtime RNG contract
+
+- Each named stream key is derived as HMAC-SHA256(root_seed, profile_id || NUL || stream_name). The stream then uses ChaCha20 with a zero 96-bit nonce and a counter derived from its byte position. Each stream is independent; advancing or rejecting draws in one named stream does not advance another.
+- uniform_u64 samples an inclusive integer range using rejection sampling over the 64-bit raw output. Values outside the largest multiple of the requested range width are rejected before modulo reduction, avoiding modulo bias. Rejected raw draws are retained in the draw trace.
+- uniform_i64 maps the same inclusive sampler to signed integer ranges.
+- Poisson demand uses an inverse-CDF sampler based on directed Q448 fixed-point intervals for exp(-lambda), with no floating-point value deciding game state. The mean is represented in nanounits.
+- uniform_permutation sorts candidate identifiers and selects ranks through independent named streams. This makes tie selection replayable and independent of input candidate order; each selection records the candidate list, selected index, and winner.
+- Dynamic random-draw events record stream name, ordinal, raw_u64, and derived result. Tie-selection events additionally record the candidates, selected index, and winner. State snapshots retain active stream byte positions plus a SHA-256 commitment and count for retired streams.
+- Setup draws (loan/storage percentages, initial customer means, and supplier initial capacities) are consumed during plan materialization/engine initialization rather than emitted as individual random-draw events. The materialized values and initial supplier state are in the plan/state, while the root-seed commitment and retired-stream commitment preserve deterministic trace identity.
+
+### Source distributions versus local quantization
+
+- Customer Q0 is described as uniform within the segment's Q bounds. Runtime samples inclusive integer means (Low/High 25–100, Mid 30–120).
+- The daily customer trend perturbation is described as random within [-0.01,+0.01]. Runtime samples integer nanounits from -10,000,000 through +10,000,000 (1e-9 steps).
+- Customer daily RFQ counts are Poisson; runtime uses the fixed-point inverse-CDF sampler. Product selection, quantity, lead time, reserve percentage, and penalty percentage use separate named streams and inclusive integer samplers over their configured ranges.
+- Supplier initial capacity is described as typically Cnom ±35% without a distribution. Runtime uses inclusive integer samples 357..=743 for nominal capacity 550. The daily random-walk term random(-0.05,+0.05) is mapped from a raw u64 and truncated toward zero before the lower bound; the source does not define its distribution or fractional-to-integer rounding. These supplier assumptions were already recorded in the supplier formula audit and remain local.
+- Customer bid ties are described as random in the source; runtime uses a uniform seeded permutation. The exact original server tie-breaking PRNG is unspecified.
+
+### Replay and conformance limits
+
+- The same 32-byte root seed, profile id, engine semantics, and configuration reproduce the same named-stream values and game state. The configuration identity includes the root-seed commitment, profile, participants, day count, factory capacity, materialized rates/means, stream-pattern registry, and engine identity.
+- Random stream positions and retired-stream commitments are part of the engine state snapshot. This supports deterministic replay and state comparison, but it does not establish the original Java server's random sequence.
+- Existing tests cover standard HMAC/ChaCha vectors, a named-stream vector, Poisson boundary cases, deterministic permutation replay, and exchangeability across roots. No tests were run during this documentation-only audit.
+- No Rust source or tests were changed. The deterministic named-stream design is a local reproducibility contract, not a TAC SCM-08 rule or a claim of original server RNG parity.
