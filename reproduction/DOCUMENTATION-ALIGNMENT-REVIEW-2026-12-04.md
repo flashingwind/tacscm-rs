@@ -379,3 +379,42 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
 - The customer-market behavior above was checked against the current code snapshot and source transcription; this does not establish identity with the original 2008 MinneTAC server.
 - The remaining audits are finance, production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
+
+
+## 2026-12-06 finance and storage source-to-code follow-up
+
+### Source and runtime scope
+
+- Primary source: CMU-ISR-08-117 (May 2008), Sections 3.3–3.4 and Table 7. The repository transcription is flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md, especially lines 137–163 and 763–765.
+- Runtime inspected at code HEAD 2c3d3db6d06599805872e3e6ec861f67bd047b22:
+  - server/crates/engine-core/src/game.rs, blob 6460327f20ee32d7f892d0ff32069e6add3389a9: GamePlan::materialize (lines 221–245), open_day (1407–1418), finance_open (2200–2258), storage_open (2260–2307), inventory_value_microcredits (3367–3409), inventory_close (3411–3471), and final-day transition/final_settlement (1442–1478).
+  - server/crates/engine-core/src/historical.rs, blob 0855831098acc5aba6a54b45576c145368efc980: rate sampling maps (48–76), bank balance update (90–113), and storage charge (115–190).
+
+### Source-to-code matches
+
+- The bank update uses the opening balance for the day's interest. Negative balances use the annual loan rate and Equation (1); positive balances use the annual deposit rate and Equation (2). The daily factor is 1 + annual_rate/220. The runtime calls finance_open before storage and the day's supplier/customer transactions, so same-day credits and debits are applied after interest, matching the recurrence's order.
+- The deposit rate is exactly half the loan rate, matching Table 7. Negative balances are permitted. The account balance is included in the daily observation.
+- Storage value includes component inventory valued at each component's base price and finished-PC inventory valued at the sum of the four BOM component base prices. Both inventory classes are included, matching Section 3.3's component-base-price valuation basis.
+- The standard parameter ranges match Table 7: annual loan rate 6–12%, deposit rate 0.5 × loan rate, and annual storage rate 25–50%.
+
+### Runtime choices not specified by the 2008 source
+
+- **Interest rounding:** historical_finance_balance rounds the resulting balance to whole credits using floor(x + 0.5)-style behavior; negative half ties move toward zero. The source gives the recurrence but does not specify currency precision or rounding. This is a runtime representation choice.
+- **Rate sampling:** GamePlan::materialize draws a uniform integer sample in 0..=11 for loan rate and maps it to [6,7,7,8,8,9,9,10,10,11,11,12] percent. Storage uses a uniform integer sample in 0..=49 and maps it to [25,26,26,27,27,...,49,49,50] percent. The deposit rate is then loan_rate/2. The source specifies the ranges and half-rate relationship but not this discrete integer distribution or endpoint weighting. These mappings are local assumptions.
+- **Storage daily conversion:** historical_storage_charge uses the compound annualization rate \(r=(1+S)^{1/220}-1\), not the simple division \(S/220\). For S=25%, the daily rate is approximately 0.001014803434523334; for S=50%, it is approximately 0.001844722629823463. The source says the rate is annual and applied over 220 game days, but does not provide a daily conversion formula. The root-based conversion is therefore a runtime interpretation, not a proven 2008 rule.
+- **Storage rounding and precision:** the runtime rounds the daily charge to whole credits using half-up rounding and directed 24-decimal bounds; if the bounds do not prove the same rounded result, it returns a precision-ambiguity error. The source does not specify this precision strategy.
+- **Storage assessment timing:** open_day calls finance_open, then storage_open, then supplier_fulfillment and factory_execution. storage_open values inventory already present at the start of the day, which is the stock carried over from the previous inventory close. Components delivered and PCs produced during the current day enter inventory at inventory_close and are assessed at the next day's opening. The source says storage is applied to inventory held at the end of every day; this runtime phase mapping assesses the prior day's closing stock at the next opening. The final day has no following storage_open, so terminal closing inventory is not assessed. The source does not explicitly define the terminal-day charge. Keep this as a runtime boundary rather than asserting exact server equivalence.
+
+### Documentation changes
+
+- rules/RULES.md now includes the source's end-of-day inventory storage basis and both bank recurrences, with E=220.
+- rules/PROFILE.md remains unchanged: it already records the Table 7 ranges and explicitly separates source parameters from runtime assertions.
+- README.md now records the runtime's whole-credit rounding, discrete rate sampling, compound storage conversion, and storage assessment timing as implementation details.
+- No rule was added for the unspecified storage conversion, rounding, or terminal-day assessment.
+
+### Verification and limits
+
+- This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
+- The source transcription, current RULES.md/PROFILE.md, game.rs, and historical.rs paths were re-fetched. The calculations for the two endpoint daily storage rates were checked from the documented root conversion.
+- The current bank recurrence matches the 2008 equations at the formula level. This does not establish exact server parity for rate sampling, rounding, storage conversion, or phase timing.
+- The remaining audits are production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
