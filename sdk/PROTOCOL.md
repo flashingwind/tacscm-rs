@@ -24,13 +24,14 @@ do, prices, capacities, penalties) is in `rules/`.
 Identifiers: message schema `tac-scm-message/3` version `[3, 0, 0]`; event schema `tac-scm-event/4`; transport
 `tac-scm-framed-cbor-stdio/1`. The runner in `server/` is the reference implementation of this local adapter.
 
-## 1. One process per game
+## 1. Local stdio mode (one process per game)
 
-The runner starts each of the six agents as an executable, once per game. It
-writes messages to the agent's standard input and reads the agent's messages
-from its standard output. Standard error is captured (up to 64 KiB) and
-otherwise discarded; it is the place for logging. The agent never opens a
-network connection and keeps no state between games.
+In this local stdio mode, the runner starts each of the six agents as an
+executable, once per game. It writes messages to the agent's standard input
+and reads the agent's messages from its standard output. Standard error is
+captured (up to 64 KiB) and otherwise discarded; it is the place for logging.
+The agent does not open a network connection in this mode and keeps no state
+between games.
 
 The runner may pass these arguments, which an agent may use or ignore but must
 accept, and an agent must also tolerate arguments it does not know:
@@ -195,7 +196,11 @@ with the same frames inside a session protocol (`tac-scm-session/1`): the
 first frame authenticates a seat with a per-seat token, later frames wrap one
 `tac-scm-message/3` item each, with the same 2 MiB bound on the agent's
 frames. A non-loopback bind requires TLS terminated in front of the server.
-This optional remote adapter and its reconnect policy are local harness
-features, not claims about the original TAC SCM-08 communication protocol.
-The challenge runs every agent as a local process (section 1), so an entrant
-does not need this.
+The server also accepts one read-only spectator using a separate token; it
+receives event frames but cannot submit actions. On agent reconnect, the server
+replays the bootstrap, latest committed action, current observation, and the
+retained receipt while an action window is open. The authentication frame is
+limited to 4 KiB. These remote authentication, spectator, and recovery features
+are local harness behavior, not claims about the original TAC SCM-08
+communication protocol. The challenge runs every agent as a local process
+(section 1), so an entrant does not need this.
