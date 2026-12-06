@@ -1183,3 +1183,10 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - Compared all 16 BOM rows and ten component catalog entries against the code.
 - No Rust code or tests were changed or run. This is not a claim of original Java factory equivalence.
 - Next: RNG/reproducibility, protocol compatibility beyond the local adapter contract, then scoring/finalization.
+
+
+### Commit record for the production/factory documentation update
+- sdk/PROTOCOL.md: 6e919e2bae278f3650ef7f4ad77b933e4299b35b.
+- README.md: c9849da1e929521513e3511b9cf004f83d692cb3.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 9d4ca9e3ddfd822f50d39102abe1a12f68d49329.
+- SESSION-HANDOFF-2026-12-04.md: 4cf7fd05ae52af6c57f67c604d2505ab15483f40.
