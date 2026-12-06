@@ -1133,3 +1133,11 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 2. RNG/reproducibility: distribution sampling, random draw boundaries, named-stream design, symmetry/tie behavior, seed and participant identity.
 3. Protocol compatibility: local CBOR/stdio/TCP adapter versus the original AgentWare interface.
 4. Scoring/finalization: final bank balance, inventory valuation, final-day deliveries, penalties, and terminal settlement.
+
+
+### Commit record for the finance/storage documentation update
+- rules/RULES.md (end-of-day storage basis and bank equations): 30607fc018dc7f93dbf506ac669fa07e0e5440f6.
+- rules/RULES.md (interest-rate disclosure sentence): a6a578df1ea733670eb322b60a4a96c18d5c7182.
+- README.md: 2eff64248d6d6048e80f0735883d71cdb13fc69b.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 8daa0a0a1aa4fda45b30efe2f07d343e0097c0f1.
+- SESSION-HANDOFF-2026-12-04.md: f10e7dc7da983f59d29709b8be8fe5c4d2338cb9.
