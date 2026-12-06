@@ -59,11 +59,25 @@ A delivery schedule submitted on day d causes shipment to the customer on day d+
 
 ### 3.3 Inventory storage
 
-Components not used in production and finished PCs not shipped remain in inventory. Both incur daily storage costs. The storage rate is selected at the start of the game, disclosed to agents, and remains fixed for the game. It is expressed as an annual rate over the 220-day game.
+Components not used in production and finished PCs not shipped remain in inventory. Both incur daily storage costs. The daily charge is applied to inventory held at the end of each day. The storage rate is selected at the start of the game, disclosed to agents, and remains fixed for the game. It is expressed as an annual rate over the 220-day game.
 
 ### 3.4 Bank
 
-Each agent starts with a zero bank balance. Customer payments increase the balance; supplier payments and customer penalties decrease it. A negative balance is permitted and incurs daily interest. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
+Each agent starts with a zero bank balance. Customer payments increase the balance; supplier payments and customer penalties decrease it. A negative balance is permitted and incurs daily interest. Let \(b_d\) be the opening balance on day \(d\), \(E=220\) the game length in simulated days, \(\alpha\) the annual loan interest rate, and \(\alpha'\) the annual deposit interest rate. For a negative balance, the daily update is:
+
+\[
+b_{d+1}=\left(1+\frac{\alpha}{E}\right)b_d+credits_d-debits_d
+\tag{1}
+\]
+
+For a positive balance, the daily update is:
+
+\[
+b_{d+1}=\left(1+\frac{\alpha'}{E}\right)b_d+credits_d-debits_d
+\tag{2}
+\]
+
+The bank notifies each agent of its balance daily. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
 
 ## 4. Suppliers
 
