@@ -1253,3 +1253,17 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - sdk/PROTOCOL.md: 51bf9a1c4cdbd6a097079d1b192c1971f535ed64.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 1bed064d2b5fe81d8c7e22eed9ec751429bcedd9.
 - SESSION-HANDOFF-2026-12-04.md: 1141e4850d031f680a6ffe97e6689b3de3dc5790.
+
+
+## 2026-12-06 continuation: scoring and finalization audit
+
+### Findings
+- Source Sections 2 and 7 declare the winner as the agent with the highest bank balance at game end; no tie-break is specified.
+- Runtime scores are post-final_settlement agent cash only. No inventory or other economic-summary metrics are added.
+- GameFinished and GameResult expose six cash_microcredits entries sorted by agent_id, not by score. The runner does not choose a winner or break ties.
+- Section 5.3 explicitly requires all remaining penalties, up to five days, to be charged to pending customer orders after the last day. Runtime does this and cancels on the fifth penalty.
+- Section 4.4 explicitly requires suppliers to ship as much as possible for late unshipped orders on the final day. Runtime allocates remaining inventory by due_day then ordinal; ordinal is a local tie-break.
+- Runtime retains supplier down payments even if no quantity is delivered. The source does not specify refund behavior for unshipped orders; no-refund remains a local assumption already noted.
+- Runtime's normal customer settlement pays on the later of due day and delivery day. A final-settlement fallback pays any remaining DeliveredPending order; under standard day/action limits, valid shipments should already settle by day 219.
+- Final-day closing inventory is not charged by a later storage_open; this terminal storage boundary is already documented as unresolved.
+- Updated RULES.md, sdk/PROTOCOL.md, README.md, and DOCUMENTATION-ALIGNMENT-REVIEW. No code or tests changed.
