@@ -5,15 +5,22 @@ not the original TAC SCM-08 tournament agent protocol. It is an implementation
 transport used to exercise the current reconstructed engine. The original
 2008 interface still requires separate source verification and implementation.
 
-The original SICS AgentWare implementation is Java, and the 2008
-competition page confirms that agents communicate with the TAC SCM server
-through a TCP-based agent-programming interface. The 2008 rules refer readers
-to the AgentWare software documentation for exact message details. The
-compact-binary-protocol note comes from the 2006 SICS paper and is not a
-complete 2008 wire specification. This Rust CBOR/stdio/TCP interface is a
-local development adapter; its TCP transport does not establish compatibility
-with the original AgentWare framing or message schema. Exact mapping remains
-unverified until the 2008 software documentation/source is available.
+The 2008 source says that the format and content of agent/server messages are
+available in the software documentation, but it does not include that wire
+schema in the game specification. The AAAI-08 competition page confirms a
+TCP-based agent-programming interface. Separately, the 2006 SICS paper
+identifies the Java AgentWare API as the TAC SCM agent API and says the actual
+compact-binary Internet protocol remains unspecified. These references
+establish the historical interface context, not the exact 2008 wire format.
+This Rust CBOR/stdio/TCP interface is a local development adapter; its TCP
+transport does not establish compatibility with the original AgentWare
+framing or message schema. Exact mapping remains unverified until the
+2008 software documentation/source is available.
+
+Historical references:
+- AAAI-08 Trading Agent Competition page: https://www.aiinternational.org/Conferences/AAAI/2008/aaai08trading.php (states that agents communicate with the TAC SCM server through a TCP-based agent-programming interface).
+- Eriksson, Finne, and Janson, “The Trading Agent Competition — The Game,” AI Communications 19(1), 2006, Section 4.2, p. 7: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7 (describes Java AgentWare and says the compact-binary Internet protocol remains unspecified).
+- TAC SCM SourceForge project page: https://sourceforge.net/projects/tacscm/ (describes a Java-based game server and agent-development library; the code-browse endpoint was not accessible during this audit).
 
 How an agent talks to this local runner, in enough detail to write an agent in
 any language. The Python SDK in this directory implements it
