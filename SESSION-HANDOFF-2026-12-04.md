@@ -1218,3 +1218,10 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - Existing unit tests cover HMAC/ChaCha vectors, a named-stream vector, Poisson boundaries, permutation replay, and exchangeability across roots. No tests were run during this documentation-only audit.
 - No Rust source or tests were changed. Deterministic replay for the local engine is not proof of original Java server RNG parity.
 - Next audit: protocol compatibility against the original AgentWare interface, then scoring/finalization.
+
+
+### Runner seed boundary clarification
+- game-runner planned mode takes ROOT_SEED_HEX separately from BLOCK; the block index is passed to agents as --block-index and is not used to derive the engine root seed in that path.
+- The seed manifest publishes SHA-256(root_seed), seed_reference=runner-secret, derivation_id=hmac-sha256-named-stream/v1, prng_id=chacha20-rfc8439/v1, and sampler IDs. The raw root seed is not in the public manifest.
+- batch mode derives local seeds as SHA-256(ordinal.to_be_bytes()).
+- This narrows the earlier open question: the planned runner does not map block-index to root_seed; the engine root seed is an independent explicit input.
