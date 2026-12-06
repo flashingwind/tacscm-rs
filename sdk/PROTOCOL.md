@@ -137,7 +137,7 @@ runner closes the agent's standard input; the agent exits
   its cause (`agent-submission`, or the default's cause: `timeout`,
   `process-exit`, `resource-limit`, `transport-error`, `missing`) and, for
   every command and line, whether it was accepted or rejected and why.
-- **game-finished**: termination status and the six final scores.
+- **game-finished**: termination status and the six final scores. Each score entry contains agent_id and cash_microcredits, the final bank balance after terminal settlement. Entries are sorted by agent_id, not by score. The runner reports all balances; it does not select a winner or apply a tie-break.
 
 A command that is well formed but economically impossible (an expired offer,
 too few components, too few cycles) is rejected alone; the rest of the action
