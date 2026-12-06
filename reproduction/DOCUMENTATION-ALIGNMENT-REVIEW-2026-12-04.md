@@ -322,3 +322,16 @@ The code currently applies the strictest positive reserve among all RFQs at the 
 - The source-derived price availability comment now records that Equations (11)–(14) were checked against the original PDF, printed page 10; the former pending-verification wording was stale.
 - CI #172 (`47511906431`) passed the exhaustive fixed-set oracle test and all workflow steps. CI #174 (`47512955536`) passed the cross-lead winning-set regression and all workflow steps: formatting, Python SDK tests, frozen baseline generation, workspace tests, and Clippy.
 - Latest code HEAD: `2c3d3db6d06599805872e3e6ec861f67bd047b22`. These checks verify code and tests, not full TAC SCM-08 conformance.
+
+
+## 2026-12-06 README/runtime alignment follow-up
+
+The latest README implementation summary was checked against `server/crates/engine-core/src/game.rs` and `server/crates/engine-core/src/supplier_market_08.rs` at code HEAD `2c3d3db6d06599805872e3e6ec861f67bd047b22`.
+
+- The previous README current-state section still said the joint reserve-price optimizer was unimplemented and runtime assumed (q'_r=q_r). This was stale: `clear_supplier_rfqs` calls `select_winning_reserve_price_quantities`, and the optimizer plus pairwise cross-lead threshold-exclusion search are integrated.
+- README now records the Equation (10)–(14) price path, Equation (18)–(21) tier optimizer, fixed-selected-set exhaustive small-integer oracle, pairwise cross-lead search, and the remaining bounded-search limitations.
+- README also retains the distinction between the integrated pricing/winning-set stage and the owner-authorized `fork-derived-fallback` used only for the unresolved Equation (22)–(24) production-capacity stage.
+- CI #174 (run `47512955536`) for code HEAD `2c3d3db6d06599805872e3e6ec861f67bd047b22` passed formatting, Python SDK tests, frozen-baseline generation, Rust workspace tests, and Clippy.
+- Documentation commit: README `bae4c6e94e95f4de787c5ca347c6c3cac932f8c9`; handoff update: `5efbad21740058c992dafb651faa236fb89f20e4`.
+
+This is a documentation-status correction, not a new game-rule decision and not a claim of full TAC SCM-08 runtime conformance.
