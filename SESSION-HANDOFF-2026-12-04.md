@@ -1409,3 +1409,13 @@ Remaining external verification:
 2. If CI passes, add/retain a cross-language fixture test that sends the exact same set of valid and invalid CBOR byte vectors through both decoders, not just the shared NFC positive vector.
 3. Keep the distinction between RFC 8949 requirements and this application's NFC restriction explicit. NFC is an application-profile restriction, not a general RFC 8949 requirement.
 4. The Rust `Value::Encoded` variant still represents pre-encoded canonical subtrees by invariant; its construction sites should continue to be restricted to bytes produced by the canonical encoder or validated before use.
+
+
+### Follow-up verification correction (after the initial NFC handoff entry)
+- The first corrected-format CI attempt was run #195 and passed formatting but failed in the Python SDK tests: the expected CBOR text header for the UTF-8 string `é` was written as `0x63`, but the UTF-8 payload is 2 bytes and the correct definite text header is `0x62`. This was a test-vector expectation error, not a codec failure.
+- Corrected the shared positive vector in both languages to `62 c3 a9`:
+  - Python test commit: `15663d8fcc466f7e1c2883c3c5692aadd0f65ab2`.
+  - Rust test commit: `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`.
+- The preceding formatting-only correction is `6414ea3e922c9135b6565a08208c510c08a3e906`.
+- CI run #197 for Rust commit `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`: formatting, Python SDK tests, and frozen baseline generation have passed. At the time of this handoff update, `cargo test --workspace --locked` is still in progress and Clippy has not started. Do not claim the complete workflow has passed.
+- The current main HEAD at this update is `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`.
