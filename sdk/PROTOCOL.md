@@ -20,6 +20,16 @@ framing or message schema. Exact mapping remains unverified until the
 Historical references:
 - AAAI-08 Trading Agent Competition page: https://www.aiinternational.org/Conferences/AAAI/2008/aaai08trading.php (states that agents communicate with the TAC SCM server through a TCP-based agent-programming interface).
 - Eriksson, Finne, and Janson, “The Trading Agent Competition — The Game,” AI Communications 19(1), 2006, Section 4.2, p. 7: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7 (describes Java AgentWare and says the compact-binary Internet protocol remains unspecified).
+- Park, “Development of Automated Trading Agent in Real-Time Supply Chain Environment,” 2010, §4, p. 4287: https://koreascience.or.kr/article/JAKO201008054533120.pdf (documents DAUTAC2008 using the organizer-provided AgentWare, Java 1.4+, scmaw.jar, aw.conf, and a local server; it does not identify the AgentWare version).
+- Public mirror of SICS AgentWare for Java 0.9.6 beta (fixed commit ed0b18008a4649fa8f454731d1248f29cff88997): https://github.com/chadac/tacscm2015/tree/ed0b18008a4649fa8f454731d1248f29cff88997 (source updated in 2005 and README says TAC05 support; useful as a recoverable client implementation, not proof of the 2008 release).
+
+### Closest inspectable client implementation (not a 2008 release identification)
+
+The 0.9.6 beta mirror's ServerConnection.java sends an 8-byte TACT header, then exchanges 4-byte big-endian int lengths followed by BinaryTransport payloads. The payload contains a Message envelope (sender, receiver, content) and Transportable objects; BinaryTransport is a tag-based compact-binary encoding, not CBOR. Main.java defaults to localhost:6502 and allows serverPort configuration. Park's DAUTAC2008 screenshot shows localhost:6582; because the port is configurable, this does not by itself prove a version difference.
+
+SimClient authenticates with AdminContent.AUTH fields name, password, and client.version=0.9.6, then negotiates server.version capabilities. SCMInfo registers the SCM Transportable types, including ActiveOrders and Ping. SCMAgent supplies the market, order, inventory, factory, bank, and daily lifecycle callbacks. The mirror's SICS headers state noncommercial-use conditions; the mirror is not an unrestrictedly redistributable official 2008 package.
+
+The exact 2008 AgentWare archive, version, official User Guide/Javadoc, and matching server-side registry remain unverified. See the detailed repository research note in surimi-scm: research/agentware-2008-documentation-audit.md.
 - TAC SCM SourceForge project page: https://sourceforge.net/projects/tacscm/ (describes a Java-based game server and agent-development library; the code-browse endpoint was not accessible during this audit).
 
 How an agent talks to this local runner, in enough detail to write an agent in
