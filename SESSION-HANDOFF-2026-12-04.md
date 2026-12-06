@@ -1000,3 +1000,16 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 1. Continue Section 4.7.1 winning-set search assessment without overstating its completeness.
 2. Audit supplier reputation precision and Section 4.8 delivery/payment edge cases against code and the 2008 source.
 3. Continue source-to-code checks for customer market, finance, production, RNG, protocol, and scoring; update the relevant normative/implementation documents and this handoff as discrepancies are confirmed.
+
+
+## 2026-12-06 follow-up: reputation and supplier payment code audit
+
+### Source/code comparison
+- Compared CMU-ISR-08-117 Section 4.5 (source transcription lines 297–328) with `supplier_market_08.rs::reputation_ppm`, `SupplierRfqQuantityStages::reputation_exposure`, and `game.rs::reputation_ppm` / reputation update path.
+- Equation (8) order ratio and Equation (9) normalization are represented as integer parts-per-million arithmetic. Runtime uses initial offered/purchased endowment 2,000 each, daily recovery 100 each, and acceptable purchase ratios 0.75 for single-source components and 0.45 for multi-source components (Table 7). Reputation is capped at 1.0. The source's equations do not prescribe fixed-point precision or integer truncation; ppm flooring is an implementation representation, not a separate source rule.
+- Reputation exposure uses the maximum of capacity-limited partial quantity, accepted Complete quantity, and 20% of reserve-adjusted (q'_r), matching Section 4.5. Regression tests cover each alternative and reject an accepted Complete quantity above (q'_r).
+- Compared Section 4.8 with `game.rs::final_settlement` and `historical.rs::historical_supplier_final_settlement`. Orders are settled by due date and then acceptance ordinal; the supplier delivers as much as available on the final day. The implementation retains the original down payment, charges the delivered balance, and does not refund the down payment on the undelivered remainder. Section 4.8 says the supplier bills a portion immediately and the remainder when shipped, but does not explicitly define a refund for the undelivered remainder. The no-refund behavior therefore remains a local implementation assumption, not a source-confirmed rule.
+- `rules/RULES.md` and `README.md` do not claim that ppm precision or the no-refund behavior is specified by the source. The README explicitly labels no-refund as a local assumption. No confirmed source/document mismatch was found in these two areas; no normative rule text was changed.
+
+### Remaining audit boundary
+- This was a focused audit of reputation and supplier payment/final settlement. It does not complete the remaining customer-market, finance, production, RNG, protocol, or scoring source-to-code review.
