@@ -500,3 +500,34 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - The runner's seed manifest exposes SHA-256(root_seed) as root_seed_commitment and labels the actual seed reference runner-secret. It identifies the derivation as hmac-sha256-named-stream/v1 and the PRNG as chacha20-rfc8439/v1, with explicit sampler IDs. The raw root seed is not included in the public manifest.
 - The batch runner derives each local batch seed as SHA-256(ordinal.to_be_bytes()). This is a runner-specific reproducibility convention, not a TAC SCM-08 rule.
 - Accordingly, --block-index is an agent-side seed coordinate in the SDK contract, while the engine's root seed is supplied separately by the runner. The earlier statement that the block-index-to-root-seed mapping was unverified is narrowed: the planned runner does not perform such a mapping.
+
+
+## 2026-12-06 local protocol and AgentWare compatibility audit
+
+### Original interface boundary
+
+- The 2008 source directs agent authors to the AgentWare software documentation for exact message details. The SICS AgentWare implementation is Java. The compact-binary-protocol reference cited by the local protocol document is from the 2006 SICS paper and is not a complete 2008 wire specification.
+- The local Rust runner therefore does not claim AgentWare compatibility. No original 2008 AgentWare message schema, Java class mapping, or framing implementation was found in the inspected repository sources. The mapping remains unverified and is not implemented.
+
+### Local protocol implementation checked against documentation
+
+- Local process mode starts six executables, one per agent per game, and communicates over stdin/stdout. Standard error is captured with a 64 KiB default limit. The process mode does not require an agent network connection.
+- The local wire format is a 4-byte unsigned big-endian frame length followed by one canonical CBOR data item. The message schema is tac-scm-message/3 version [3,0,0], the event schema is tac-scm-event/4, and the stdio transport identifier is tac-scm-framed-cbor-stdio/1. The parser rejects non-canonical CBOR, floating-point values, unknown/missing map keys, and schema/version mismatches.
+- The default agent-to-runner frame cap is 2 MiB; the protocol permits at most 16 frames per action window. The default startup grace is 250 ms and the action deadline is 15 seconds. The runner does not configure a separate local cap for runner-to-agent observations; the SDK reader accepts up to 32 MiB. These values match sdk/PROTOCOL.md and rules/TIMING.md.
+- The message sequence is game-bootstrap, one day-observation per agent/day, one or more day-action-set revisions with action-receipt responses, one action-committed result, and game-finished. The runner enforces message identity, sender sequence, message-id uniqueness, action revisions, final_submission, timeout defaults, and schema validation as documented.
+- Structurally invalid action sets are rejected as a whole candidate; economically impossible commands are rejected individually by the engine while the remaining valid commands in the action set still count. This matches the protocol's distinction between schema-level rejection and economic command rejection.
+- Optional remote mode uses a separate tac-scm-session/1 wrapper around tac-scm-message/3 frames over TCP. It authenticates agent seats with per-seat tokens and also supports one read-only spectator with a separate token. Non-loopback binding requires TLS termination. Reconnect recovery replays the bootstrap, latest committed action, current observation, and retained receipt when the action window is open.
+- The SDK's --block-index is passed to agents as an agent-side seed coordinate. The planned runner receives ROOT_SEED_HEX separately for the engine; the block index is not used to derive the engine root seed.
+
+### Documentation outcome
+
+- sdk/PROTOCOL.md already correctly distinguished the local CBOR/stdio/TCP adapter from original AgentWare; its section 1 was clarified to scope the no-network statement to local stdio mode, and the remote section now records the spectator and reconnect behavior implemented by remote.rs.
+- README.md already states that local CBOR/stdio and optional TCP do not establish compatibility with original Java AgentWare.
+- No AgentWare compatibility claim was added. Exact 2008 wire-level compatibility remains unverified until the 2008 AgentWare documentation/source can be inspected.
+
+### Verification and limits
+
+- Re-fetched sdk/PROTOCOL.md, game-runner lib.rs, remote.rs, the source transcription, and rules/TIMING.md.
+- Compared schema identifiers, framing, limits, action sequencing, local process behavior, remote session wrapper, authentication, spectator, and reconnect behavior.
+- No Rust source or tests were changed or run. This is a documentation audit of the local runner, not an interoperability test against AgentWare.
+- The remaining audit is scoring/finalization.
