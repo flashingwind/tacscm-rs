@@ -1237,7 +1237,7 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 ## 2026-12-06 continuation: local protocol and AgentWare boundary audit
 
 ### Findings
-- The 2008 source refers agents to AgentWare software documentation for exact message details. The original SICS AgentWare implementation is Java; the 2006 compact-binary-protocol reference is not a complete 2008 wire specification.
+- The 2008 source says message formats/content are available in the software documentation, but does not include the wire schema. Separately, the 2006 SICS paper identifies Java AgentWare and says the compact-binary Internet protocol remains unspecified; the AAAI-08 page confirms a TCP-based agent-programming interface.
 - The local Rust runner's CBOR/stdio/TCP protocol is not an AgentWare implementation. No original AgentWare message schema, Java API mapping, or framing source was found in the inspected repository. Exact interoperability remains unverified.
 - Local stdio mode starts six agent processes, one per game, and communicates through stdin/stdout. The no-network statement applies only to this mode.
 - The local frame is a 4-byte big-endian length plus canonical CBOR. Schema IDs, 2 MiB agent-to-runner limit, 16 frames/window, 250 ms startup grace, 15 s action deadline, 64 KiB stderr capture, message sequence, receipts, revisions, defaults, and schema/economic rejection split match sdk/PROTOCOL.md and rules/TIMING.md.
