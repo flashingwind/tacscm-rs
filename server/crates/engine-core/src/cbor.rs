@@ -209,13 +209,13 @@ mod tests {
 
     #[test]
     fn text_encoding_rejects_non_nfc_values() {
-        let value = Value::Text("e\\u{301}".into());
+        let value = Value::Text("e\u{301}".into());
         assert!(std::panic::catch_unwind(|| value.encode()).is_err());
     }
 
     #[test]
     fn map_key_encoding_rejects_non_nfc_keys() {
-        let value = Value::Map(vec![("e\\u{301}".into(), Value::Null)]);
+        let value = Value::Map(vec![("e\u{301}".into(), Value::Null)]);
         assert!(std::panic::catch_unwind(|| value.encode()).is_err());
     }
 
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn precomposed_nfc_text_round_trips() {
-        let value = Value::Text("\\u{e9}".into());
+        let value = Value::Text("é".into());
         let encoded = value.encode();
         assert_eq!(encoded, vec![0x63, 0xc3, 0xa9]);
         let (decoded, consumed) = decode_one(&encoded).unwrap();
