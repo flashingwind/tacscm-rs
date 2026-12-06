@@ -2829,6 +2829,9 @@ impl Decoder<'_> {
                 let length = usize::try_from(self.argument(add)?).map_err(|_| "cbor-length")?;
                 let text =
                     std::str::from_utf8(self.take(length)?).map_err(|_| "schema-invalid: utf8")?;
+                if !tac_scm_engine_core::cbor::is_nfc(text) {
+                    return Err("schema-invalid: non-nfc-text".into());
+                }
                 Ok(Value::Text(text.into()))
             }
             4 => {
@@ -3430,6 +3433,9 @@ mod tests {
         assert_eq!(decode_canonical(&value.encode()).unwrap(), value);
         assert!(decode_canonical(&[0x18, 0x01]).is_err());
         assert!(decode_canonical(&[0xbf, 0xff]).is_err());
+        // Decomposed "e" + COMBINING ACUTE ACCENT is valid UTF-8 but not NFC.
+        assert!(decode_canonical(&[0x63, b'e', 0xcc, 0x81]).is_err());
+        assert!(decode_canonical(&[0xa1, 0x63, b'e', 0xcc, 0x81, 0xf6]).is_err());
     }
 
     /// Commits `action` for slot 0 (the other five default) on day 0 of a
