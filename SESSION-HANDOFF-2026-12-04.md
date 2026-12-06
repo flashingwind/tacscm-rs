@@ -1190,3 +1190,31 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - README.md: c9849da1e929521513e3511b9cf004f83d692cb3.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 9d4ca9e3ddfd822f50d39102abe1a12f68d49329.
 - SESSION-HANDOFF-2026-12-04.md: 4cf7fd05ae52af6c57f67c604d2505ab15483f40.
+
+
+## 2026-12-06 continuation: RNG and reproducibility audit
+
+### Source and code
+- Source: CMU-ISR-08-117 Sections 4.3, 5.1–5.2, Equations (3), (25)–(27), Table 7. It defines random variables/distributions but no PRNG, seed derivation, or replay protocol.
+- Code: engine-core random.rs blob 0be322dbdfd98b45e7d260ddceeed0a6619d0273; crypto.rs blob 5c437cf5df9a8f4b10a234e18398c1ccd02fc648; game.rs blob 6460327f20ee32d7f892d0ff32069e6add3389a9.
+- Root seed is a caller-supplied 32-byte value to GamePlan::materialize. Profile ID is tac-scm-08. sdk/PROTOCOL.md only describes --block-index as a seed source; the mapping to root_seed is not specified in that protocol.
+
+### Confirmed implementation
+- Named stream keys use HMAC-SHA256(root_seed, profile_id || NUL || stream_name), with ChaCha20 output and a zero 96-bit nonce. Each stream has its own key and byte position.
+- Inclusive uniform integer ranges use rejection sampling, avoiding modulo bias. Signed ranges are mapped through the same sampler.
+- Poisson counts use inverse-CDF sampling with directed Q448 fixed-point intervals and no floating-point state.
+- Uniform permutations sort candidate IDs and use independent rank streams. Tie selection traces include candidates, selected index, and winner.
+- Dynamic random-draw events include stream name, ordinal, raw u64, and result. State snapshots include active stream byte positions and retired-stream SHA-256 commitment/count.
+- Initial plan and supplier capacity draws are consumed during setup and are not emitted as individual random-draw events; materialized parameters, initial supplier state, seed commitment, and retired-stream commitment preserve deterministic state identity.
+
+### Source/runtime differences
+- The source does not prescribe PRNG or seed algorithms; ChaCha20/HMAC-SHA256 named streams are local implementation.
+- Q0 source intervals are sampled as inclusive integer means by runtime; trend epsilon is quantized to integer nanounits at 1e-9 steps.
+- RFQ attributes use separate named streams and inclusive integer samplers. Supplier initial capacity uses inclusive 357..=743 for nominal 550 although the source only says typically ±35%. Supplier daily capacity random(-0.05,+0.05) uses raw-u64 mapping and truncation toward zero; distribution/rounding are unspecified by source and already recorded in the supplier formula audit.
+- Customer ties are uniform seeded permutations; source only says random selection.
+- --block-index to 32-byte root seed derivation remains outside the local agent protocol and was not verified.
+
+### Verification and limits
+- Existing unit tests cover HMAC/ChaCha vectors, a named-stream vector, Poisson boundaries, permutation replay, and exchangeability across roots. No tests were run during this documentation-only audit.
+- No Rust source or tests were changed. Deterministic replay for the local engine is not proof of original Java server RNG parity.
+- Next audit: protocol compatibility against the original AgentWare interface, then scoring/finalization.
