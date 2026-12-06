@@ -42,7 +42,7 @@ accept, and an agent must also tolerate arguments it does not know:
 | `--instance-id ID` | the seat's instance name in the schedule |
 | `--block-index N` | the game's root index in the series (a seed source) |
 
-`--block-index` is only identified here as a seed source. The mapping from campaign/block index to the engine's 32-byte root seed is outside this agent wire contract and is not specified by this document.
+`--block-index` is an agent-side seed coordinate. In the runner's planned mode, `ROOT_SEED_HEX` is supplied as a separate argument and `--block-index` is passed separately to each agent; the runner does not derive the engine root seed from the block index.
 
 The agent learns its own id (`agent-a` .. `agent-f`, by seat) from the
 messages. Seats are anonymous: nothing tells an agent who its opponents are.
