@@ -1225,3 +1225,10 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - The seed manifest publishes SHA-256(root_seed), seed_reference=runner-secret, derivation_id=hmac-sha256-named-stream/v1, prng_id=chacha20-rfc8439/v1, and sampler IDs. The raw root seed is not in the public manifest.
 - batch mode derives local seeds as SHA-256(ordinal.to_be_bytes()).
 - This narrows the earlier open question: the planned runner does not map block-index to root_seed; the engine root seed is an independent explicit input.
+
+
+### Commit record for the RNG/reproducibility documentation update
+- sdk/PROTOCOL.md (agent block index versus engine root seed): 85649d0116ca5ba4f615363bff8c7c0e8d0b9e8b.
+- README.md: d14d21bcc9faae5853472eceaf981d93329c8c1a.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 6e4598f74195e0557d22bacd915b9680c66433e4.
+- SESSION-HANDOFF-2026-12-04.md: c24b1233553f1eba8fcf0334da54279f6e5b02a2.
