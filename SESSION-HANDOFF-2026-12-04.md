@@ -1247,3 +1247,9 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 
 ### Next audit
 - Scoring and finalization: final bank balance, inventory valuation, terminal customer/supplier orders, final-day penalty and storage boundaries, score ordering, and any tie-break.
+
+
+### Commit record for the local protocol/AgentWare boundary audit
+- sdk/PROTOCOL.md: 51bf9a1c4cdbd6a097079d1b192c1971f535ed64.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 1bed064d2b5fe81d8c7e22eed9ec751429bcedd9.
+- SESSION-HANDOFF-2026-12-04.md: 1141e4850d031f680a6ffe97e6689b3de3dc5790.
