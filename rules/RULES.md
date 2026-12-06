@@ -77,7 +77,7 @@ b_{d+1}=\left(1+\frac{\alpha'}{E}\right)b_d+credits_d-debits_d
 \tag{2}
 \]
 
-The bank notifies each agent of its balance daily. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
+The interest rates are provided to agents at the start of the game, and the bank notifies each agent of its balance daily. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
 
 ## 4. Suppliers
 
