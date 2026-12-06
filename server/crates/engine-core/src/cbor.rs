@@ -208,6 +208,12 @@ mod tests {
     use crate::crypto::hex;
 
     #[test]
+    fn nfc_predicate_distinguishes_precomposed_and_decomposed_text() {
+        assert!(super::is_nfc("é"));
+        assert!(!super::is_nfc("e\\u{301}"));
+    }
+
+    #[test]
     fn text_encoding_rejects_non_nfc_values() {
         let value = Value::Text("e\u{301}".into());
         assert!(std::panic::catch_unwind(|| value.encode()).is_err());
