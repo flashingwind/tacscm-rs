@@ -507,7 +507,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 ### Original interface boundary
 
 - The 2008 source says the format and content of agent/server messages are available in the software documentation, but does not include that wire schema in the game specification. The AAAI-08 competition page confirms a TCP-based agent-programming interface. Separately, the 2006 SICS paper identifies the Java AgentWare API as the TAC SCM agent API and says the actual compact-binary Internet protocol remains unspecified. These sources establish historical interface context, not the exact 2008 wire format. The SourceForge project page describes a Java-based game server and agent-development library, but its code-browse endpoint was not accessible during this audit.
-- The local Rust runner therefore does not claim AgentWare compatibility. No original 2008 AgentWare message schema, Java class mapping, or framing implementation was found in the inspected repository sources. The mapping remains unverified and is not implemented.
+- The local Rust runner therefore does not claim AgentWare compatibility. No 2008-release-specific AgentWare message schema, Java class mapping, or framing document has been verified. A public mirror of the older 0.9.6 beta client does expose a Java class mapping and client-side framing implementation, but it is dated 2005, identifies TAC05 support, and is not proven to be the 2008 tournament package. The exact 2008 mapping remains unverified and is not implemented.
 
 ### Local protocol implementation checked against documentation
 
@@ -577,3 +577,27 @@ Outstanding external boundary: the original 2008 AgentWare software documentatio
 - Eriksson, Finne, and Janson (AI Communications 19(1), 2006), Section 4.2, page 7, describes the Java AgentWare API and explicitly says the actual compact-binary Internet protocol remains unspecified: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7.
 - The SourceForge TAC SCM project page describes a Java-based game server and agent-development library: https://sourceforge.net/projects/tacscm/. Its Browse Code endpoint was inaccessible in this audit, so no AgentWare source was inspected. A separate 0.9.2 API-doc page was found but is not treated as proof of the exact 2008 API.
 - This external check supports the compatibility boundary but does not resolve the exact 2008 wire-level mapping.
+
+
+## 2026-12-06 follow-up: recovered AgentWare client implementation evidence
+
+### 2008 usage evidence
+- The TAC SCM-08 specification (Section 7) says message format/content are in separate software documentation, but the game specification does not include that schema.
+- Park (2010), §4, p. 4287, documents DAUTAC2008 as a 2008 competitor using the organizer-provided TAC SCM AgentWare, Java 2 Edition 1.4+, scmaw.jar, and aw.conf. The local server package is scmserver.jar; the paper's Figure 8 shows a connection to localhost:6582. It does not state the AgentWare release/version.
+- The 2008 MinneTAC architecture paper describes the organizer-provided AgentWare as the communication layer but does not provide a version or wire schema.
+- The 2006 SICS paper describes the Java AgentWare API and SCMAgent framework, while saying the actual compact-binary Internet protocol is unspecified in that publication.
+
+### 0.9.6 beta source mirror
+- The public chadac/tacscm2015 mirror at fixed commit ed0b18008a4649fa8f454731d1248f29cff88997 identifies itself as TAC SCM AgentWare for Java 0.9.6 beta and says it improves TAC05 support. Source headers are dated 2005; SimClient declares client version 0.9.6. This is an inspectable client implementation, not proof of the 2008 tournament release.
+- ServerConnection sends an 8-byte TACT header (ASCII TACT + four zero bytes). Each message is framed by a 4-byte big-endian Java int length and a BinaryTransport payload. Incoming frames use readInt/readFully; outgoing frames use writeInt/payload/flush.
+- The payload is a Message envelope (sender, receiver, content) containing Transportable values. BinaryTransport uses tag-based compact-binary nodes/tables/primitive/string/alias values; it is not CBOR.
+- Main defaults to localhost:6502 and supports serverPort override. Park's screenshot shows localhost:6582; since the port is configurable, this alone does not establish a different AgentWare version.
+- SimClient sends AdminContent.AUTH with name, password, and client.version=0.9.6, then handles server.version capability negotiation. SCMInfo registers ActiveOrders, Ping, Alert, BankStatus, BOMBundle, ComponentCatalog, DeliveryNotice, DeliverySchedule, FactoryStatus, InventoryStatus, MarketReport, OfferBundle, OrderBundle, PriceReport, ProductionSchedule, RFQBundle, SimulationStatus, StartInfo, and ServerConfig.
+- SCMAgent provides the base callbacks and bookkeeping for customer RFQs/orders, supplier offers/deliveries, factory and bank state, price/market reports, and daily simulation status.
+- Source headers carry SICS noncommercial-use conditions. Do not infer unrestricted redistribution rights from the public mirror.
+
+### Compatibility assessment
+- The 2010 participant paper establishes that AgentWare was used in a 2008 competition entry, but not which release was used.
+- The 0.9.6 beta source makes one client implementation's transport reconstructable, but does not prove that the 2008 package used the same header, framing, registry, or callbacks.
+- The exact 2008 AgentWare archive/JAR, release number, official User Guide/Javadoc, and matching server-side Transportable registry remain unverified. Do not promote 0.9.6 beta behavior to normative TAC SCM-08 protocol rules.
+- Detailed evidence is recorded in surimi-scm/research/agentware-2008-documentation-audit.md.
