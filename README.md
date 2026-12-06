@@ -77,7 +77,7 @@ GitHub Actionsは `server/` 以下の変更に対して、フォーマット、�
 - 保管費の評価は各日の開始時に行い、前日の在庫締め後に残った在庫を対象とします。当日中に納入・生産された在庫は翌日の評価対象となり、最終日の在庫締め後には次の評価処理がありません。原典は毎日の終了時点の在庫を対象としますが、日次処理境界と最終日の評価方法は明示していません。
 - 製品16種のBOM・必要サイクル・市場区分、部品10種の構成と基準価格、およびメーカー工場の2,000サイクル／日容量はTable 5〜7と一致します。部品納入・当日生産品を在庫締めで反映し、翌日から使用可能にする順序も原典の記述に対応します。
 - runtimeの生産・出荷スケジュールはpriority、line_idの昇順で処理し、各行を全量実行または全量拒否します。これはローカルプロトコルの実行契約であり、原典は行単位のatomicityやpriority／line_idの並べ替えを明示していません。詳細はsdk/PROTOCOL.mdに記録しています。
-- 乱数はroot seed（32 bytes）・profile ID・名前付きstreamから決定論的に生成します。stream keyはHMAC-SHA256、出力はChaCha20です。一様整数抽選はrejection sampling、Poisson抽選はQ448固定小数点の逆CDFを使います。原典はPRNG・seed方式を指定していないため、これはローカル実装であり公式サーバーとの乱数列一致は主張しません。
+- 乱数はrunnerから別途渡されるroot seed（32 bytes）・profile ID・名前付きstreamから決定論的に生成します。stream keyはHMAC-SHA256、出力はChaCha20です。一様整数抽選はrejection sampling、Poisson抽選はQ448固定小数点の逆CDFを使います。planned runnerではROOT_SEED_HEXとagentへ渡すblock-indexは別引数です。原典はPRNG・seed方式を指定していないため、これはローカル実装であり公式サーバーとの乱数列一致は主張しません。
 - 動的な乱数イベントはstream名・ordinal・raw u64・結果を記録し、状態スナップショットには未終了stream位置と終了済みstreamのSHA-256 commitment/countを保持します。初期パラメーターと初期supplier capacityの抽選は個別random-drawイベントにはせず、plan値・初期状態・stream commitmentで追跡します。
 - サプライヤーRFQはサプライヤー・部品の組合せごとに1日最大5件で、数量0の価格照会もこの上限に含みます。
 - 最終日の未出荷注文は、納期の早い注文を優先し、同一納期では受注順に部分出荷します。未出荷残量に対する前払金返金の有無は原典に明記されておらず、現行の返金なし処理はローカル実装上の仮定です。
