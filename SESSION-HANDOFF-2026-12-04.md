@@ -1321,3 +1321,9 @@ Remaining external verification:
 - The client sends AdminContent.AUTH with name/password/client.version and registers the SCM Transportable set in SCMInfo. SCMAgent supplies market/order/inventory/factory/bank/daily lifecycle callbacks.
 - Exact 2008 AgentWare archive/version, official User Guide/Javadoc, and server-side registry remain unverified. No code or tests changed.
 - Detailed record: surimi-scm/research/agentware-2008-documentation-audit.md.
+
+
+### Commit record for the recovered AgentWare client evidence
+- sdk/PROTOCOL.md: 47a9bbf307e8eadc17fbc4213e4073109c6982ea.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 8b70d8565a09f6e2364cea84ac2dc6a5a332f758.
+- SESSION-HANDOFF-2026-12-04.md: a0c3f6875d50c38b2d4576d81f3663e1b30bd3e3.
