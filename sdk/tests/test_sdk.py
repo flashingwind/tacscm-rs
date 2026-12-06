@@ -89,7 +89,9 @@ class CborNormalizationTests(unittest.TestCase):
 
     def test_precomposed_nfc_text_round_trips(self) -> None:
         value = "é"
-        self.assertEqual(loads(dumps(value)), value)
+        encoded = dumps(value)
+        self.assertEqual(encoded, b"\\x63\\xc3\\xa9")
+        self.assertEqual(loads(encoded), value)
 
 
 class MessageThreeTests(unittest.TestCase):
