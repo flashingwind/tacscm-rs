@@ -1267,3 +1267,11 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - Runtime's normal customer settlement pays on the later of due day and delivery day. A final-settlement fallback pays any remaining DeliveredPending order; under standard day/action limits, valid shipments should already settle by day 219.
 - Final-day closing inventory is not charged by a later storage_open; this terminal storage boundary is already documented as unresolved.
 - Updated RULES.md, sdk/PROTOCOL.md, README.md, and DOCUMENTATION-ALIGNMENT-REVIEW. No code or tests changed.
+
+
+### Commit record for the scoring/finalization documentation update
+- rules/RULES.md: fab99f2357fb1947007b07cd10e9bab41b107f0e.
+- sdk/PROTOCOL.md: 7c4aeccebab48c7d1ab264e3e83d18106e78489d.
+- README.md: bb4c00786f173f3d0545265364fc128a70834979.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 138def0f5a45e05f5e295465c929c5cbebd6c0d0.
+- SESSION-HANDOFF-2026-12-04.md: 83c63646b9ed333276aa61f36aafbcb6577a95da.
