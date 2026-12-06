@@ -1360,3 +1360,52 @@ Remaining external verification:
 - Inspected Python CBOR encoder/decoder and Rust CBOR encoder/runner decoder source.
 - No local build, cargo tests, Python tests, Clippy, or interoperability tests were run in this documentation-only update.
 - Remaining next step: implement and test the Rust-side NFC policy (or explicitly remove that application restriction from the shared profile and align both SDKs); then add cross-language CBOR vectors covering preferred encodings, map ordering, duplicate keys, UTF-8/NFC, forbidden types, and frame boundaries. Separately continue TAC SCM-08 game-rule conformance work.
+
+
+## 2026-12-06 continuation: Rust/Python NFC enforcement
+
+### Purpose and decision boundary
+- This was an implementation follow-up to the already documented local RFC 8949 deterministic CBOR profile.
+- The profile's NFC text restriction was retained. No game rule, TAC SCM-08 interpretation, message schema, or wire format was changed.
+- This repository has no decision-register convention/file; this work is a technical conformance fix, not a new game-design author decision.
+
+### Changes
+- Added exact dependency `unicode-normalization = 0.1.25` to `server/crates/engine-core/Cargo.toml`.
+- Updated `server/Cargo.lock` with the locked `unicode-normalization 0.1.25`, `tinyvec 1.11.0`, and `tinyvec_macros 0.1.1` packages and checksums.
+- `server/crates/engine-core/src/cbor.rs`:
+  - Added public `is_nfc(&str)` using Unicode NFC iteration.
+  - Encoder fails fast if a `Value::Text` or text map key is not NFC.
+  - `decode_one` rejects non-NFC text values and map keys.
+  - Added tests for NFC predicate, text-value and map-key encoding rejection, text-value and map-key decoding rejection, and precomposed UTF-8 vector `63 c3 a9`.
+- `server/crates/game-runner/src/lib.rs`:
+  - The inbound runner decoder now calls the shared `is_nfc` predicate and rejects non-NFC text, including map keys.
+  - Extended the canonical decoder test with decomposed-text value and map-key cases.
+- `sdk/tests/test_sdk.py`:
+  - Added Python regression tests for rejecting non-NFC text on encode/decode and accepting the precomposed `é` vector.
+- `sdk/PROTOCOL.md`: removed the earlier Rust NFC gap statement and documented matching serialization-boundary enforcement.
+- Python and Rust share the same positive byte vector for precomposed `é`: CBOR text `63 c3 a9`.
+
+### Relevant commits
+- Dependency manifest: `2bc4e30aef14589daecade10b0d4840620142970`.
+- Lockfile: `80da1093ee9f97ab8510c07657f3dc4940496e8f`.
+- Engine CBOR codec: `c39a6b918081e37640fba341750e98fd539c1b63`.
+- Runner inbound decoder: `11b0cb4d1645d7a24ccedf293f1f03e4cf8a3510`.
+- Python SDK regression tests: `5b5e385ea8f4ebe8dd5122e9a081784f0d45eac9`.
+- Protocol conformance text: `2c5869fcb0c3405206965f3b0fadb77eb086631e`.
+- Shared positive-vector assertion: engine `f04e5530bf4f706ec33299555349423bb8d16ffb`; Python `a348ad7b4710913a62cd078c5ca19e0476f266e3`.
+- Corrected test literals and added predicate/map-key coverage: final engine commit `7a42b0312d6e914c4d74a9ecfc3a828403ec833b`; final Python test commit `154c16ba5e4b202c6fd6a74676aadd78978d7707`.
+- The current main HEAD at this handoff update is `7a42b0312d6e914c4d74a9ecfc3a828403ec833b`.
+
+### Verification status
+- Re-fetched the changed Rust source, Python tests, Cargo manifest/lockfile, and protocol text from GitHub and checked the resulting contents.
+- Confirmed the Rust and Python regression cases use actual decomposed Unicode input and the same precomposed CBOR byte vector.
+- The repository workflow `.github/workflows/rust.yml` runs Python SDK unittest discovery, frozen baseline generation, `cargo fmt --check`, `cargo test --workspace --locked`, and Clippy.
+- GitHub Actions runs for intermediate server commits were cancelled by subsequent pushes. A workflow run was not returned for final engine commit `7a42b0312d6e914c4d74a9ecfc3a828403ec833b` at the time of this check. Therefore no CI pass is claimed.
+- No local Rust build, Cargo test, Clippy, or Python unittest execution was performed in this session. These remain unverified until a non-cancelled CI run completes.
+- No runtime interoperability test between an independently running Python SDK agent and Rust runner was performed.
+
+### Remaining work
+1. Obtain a non-cancelled CI result for the current main HEAD and resolve any build, lockfile, formatting, Python, or test failures.
+2. If CI passes, add/retain a cross-language fixture test that sends the exact same set of valid and invalid CBOR byte vectors through both decoders, not just the shared NFC positive vector.
+3. Keep the distinction between RFC 8949 requirements and this application's NFC restriction explicit. NFC is an application-profile restriction, not a general RFC 8949 requirement.
+4. The Rust `Value::Encoded` variant still represents pre-encoded canonical subtrees by invariant; its construction sites should continue to be restricted to bytes produced by the canonical encoder or validated before use.
