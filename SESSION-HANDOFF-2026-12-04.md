@@ -965,3 +965,38 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - Continue the Section 4.7.1 audit: assess whether a bounded search beyond pairs is warranted without unacceptable runtime cost, and keep any remaining non-exhaustiveness explicit.
 - Then continue source-to-code audits of supplier reputation precision, Section 4.8 delivery/payment edge cases, and the remaining customer-market, finance, production, RNG, protocol, and scoring rules.
 - Work is prohibited; Dropbox is prohibited. Use GitHub only. Do not stop unless explicit user permission or a decision is genuinely required.
+
+
+## 2026-12-06 continuation: documentation aligned with reserve-price runtime
+
+### Repository state
+- Repository: `flashingwind/tacscm-rs`, branch `main`.
+- Code HEAD audited: `2c3d3db6d06599805872e3e6ec861f67bd047b22`.
+- Documentation update commit: `bae4c6e94e95f4de787c5ca347c6c3cac932f8c9` (README).
+- Latest verified GitHub Actions run for that code HEAD: CI #174, run `47512955536`, conclusion `success`.
+
+### Code/documentation comparison
+- Inspected `server/crates/engine-core/src/supplier_market_08.rs` and `server/crates/engine-core/src/game.rs` at the current main branch.
+- `game.rs::clear_supplier_rfqs` calls `select_winning_reserve_price_quantities`; the runtime no longer assumes `q'_r=q_r` for price-eligible RFQs.
+- The selector applies the tier-wise prefix optimizer and cumulative low-reserve threshold exclusions individually and in pairs across distinct lead times.
+- `reserve_price_optimizer_matches_exhaustive_small_integer_oracle` checks the fixed-selected-set quantity optimizer against exhaustive integer enumeration for a small fixture. `winning_set_search_finds_cross_lead_pair_exclusion` checks a pair-only cross-lead improvement.
+- The search remains bounded: combinations spanning three or more distinct lead times and exclusions of unconstrained RFQs are not searched. Global Section 4.7.1 winning-set optimality remains unproven.
+- Equations (10)–(14) pricing and the Equation (18)–(21) optimizer are integrated. The production capacity allocator remains the owner-authorized `fork-derived-fallback` for the unresolved Equation (22)–(24) conflict-set/individual-cap ambiguity; this is not an official 2008 rule. The Equation (24) helper remains a reference helper, not the production allocator.
+- The Complete alternative scheduler reserves the OnDate partial and schedules only the remaining quantity; the Complete offer remains for full (q'_r) and retains the OnDate unit price.
+
+### Documentation change
+- `README.md` previously contained stale current-state claims that the joint reserve-price optimizer was not implemented and that runtime still assumed `q'_r=q_r`. Those statements no longer matched the code and were removed from the current implementation summary.
+- Replaced the README implementation summary with the current code mapping, bounded-search limitations, project-level capacity fallback caveat, known Equation (7) inventory interpretation, and local-adapter boundary.
+- Added CI #174 as the latest verified code/test checkpoint. Older detailed CI checkpoints were removed from README's current-status section; the chronological handoff retains the historical record.
+- Re-fetched README after the update and confirmed the new implementation summary is present.
+
+### Verification and limits
+- CI #174 for code HEAD `2c3d3db6d06599805872e3e6ec861f67bd047b22` passed formatting, Python SDK tests, frozen-baseline generation, Rust workspace tests, and Clippy.
+- No Rust code was changed in this documentation update; no new code test run was needed.
+- This check does not prove global winning-set optimality or full TAC SCM-08 server conformance.
+- GitHub was the editing surface. Local Dropbox working-copy branch/HEAD/status were not inspected and no synchronization claim is made.
+
+### Next audit targets
+1. Continue Section 4.7.1 winning-set search assessment without overstating its completeness.
+2. Audit supplier reputation precision and Section 4.8 delivery/payment edge cases against code and the 2008 source.
+3. Continue source-to-code checks for customer market, finance, production, RNG, protocol, and scoring; update the relevant normative/implementation documents and this handoff as discrepancies are confirmed.
