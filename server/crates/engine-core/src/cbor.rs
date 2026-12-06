@@ -225,6 +225,7 @@ mod tests {
     fn precomposed_nfc_text_round_trips() {
         let value = Value::Text("\\u{e9}".into());
         let encoded = value.encode();
+        assert_eq!(encoded, [0x63, 0xc3, 0xa9]);
         let (decoded, consumed) = decode_one(&encoded).unwrap();
         assert_eq!(decoded, value);
         assert_eq!(consumed, encoded.len());
