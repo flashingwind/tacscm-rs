@@ -506,7 +506,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 
 ### Original interface boundary
 
-- The 2008 source directs agent authors to the AgentWare software documentation for exact message details. The SICS AgentWare implementation is Java. The compact-binary-protocol reference cited by the local protocol document is from the 2006 SICS paper and is not a complete 2008 wire specification.
+- The 2008 source says the format and content of agent/server messages are available in the software documentation, but does not include that wire schema in the game specification. The AAAI-08 competition page confirms a TCP-based agent-programming interface. Separately, the 2006 SICS paper identifies the Java AgentWare API as the TAC SCM agent API and says the actual compact-binary Internet protocol remains unspecified. These sources establish historical interface context, not the exact 2008 wire format. The SourceForge project page describes a Java-based game server and agent-development library, but its code-browse endpoint was not accessible during this audit.
 - The local Rust runner therefore does not claim AgentWare compatibility. No original 2008 AgentWare message schema, Java class mapping, or framing implementation was found in the inspected repository sources. The mapping remains unverified and is not implemented.
 
 ### Local protocol implementation checked against documentation
@@ -568,3 +568,12 @@ This is a documentation-status correction, not a new game-rule decision and not 
 The source-to-code documentation passes recorded in this review now cover customer market, supplier market, finance/storage, production/factory, RNG/reproducibility, local protocol/AgentWare boundary, and scoring/finalization. The earlier “planned follow-up” lines are historical checkpoints and are phrased as such above.
 
 Outstanding external boundary: the original 2008 AgentWare software documentation/source was not available in the inspected repository, so exact wire-level interoperability remains unverified. No code or tests were changed/run during these documentation passes. Yomiyasu lint/check and Dropbox synchronization were not verified.
+
+
+### External reference check for the AgentWare boundary
+
+- The 2008 source transcription states that message format/content are available in the software documentation (source transcription line 722); it does not include the wire schema in the game specification.
+- The AAAI-08 competition page states that agents communicate with the TAC SCM server through a TCP-based agent-programming interface: https://www.aiinternational.org/Conferences/AAAI/2008/aaai08trading.php.
+- Eriksson, Finne, and Janson (AI Communications 19(1), 2006), Section 4.2, page 7, describes the Java AgentWare API and explicitly says the actual compact-binary Internet protocol remains unspecified: https://citeseerx.ist.psu.edu/document?doi=6bf53da509fe789d460643a64bb4a89ecdd7a436&repid=rep1&type=pdf#page=7.
+- The SourceForge TAC SCM project page describes a Java-based game server and agent-development library: https://sourceforge.net/projects/tacscm/. Its Browse Code endpoint was inaccessible in this audit, so no AgentWare source was inspected. A separate 0.9.2 API-doc page was found but is not treated as proof of the exact 2008 API.
+- This external check supports the compatibility boundary but does not resolve the exact 2008 wire-level mapping.
