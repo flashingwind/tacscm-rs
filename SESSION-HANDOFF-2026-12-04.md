@@ -1429,3 +1429,8 @@ Remaining external verification:
 - Fix committed to `main`: `5ec802bf36418af18bd2f9fe24daeb5591244e09` (`test: fix decomposed Unicode NFC literal`).
 - CI run #198 for that commit: `47654636300`, currently `in_progress`. Do not claim Rust tests or Clippy pass until the run completes.
 - The code fix changes only the regression test input; the NFC implementation, wire format, protocol schema, and game rules are unchanged.
+
+- CI run #198 (`47654636300`) for code fix commit `5ec802bf36418af18bd2f9fe24daeb5591244e09` completed successfully on 2026-12-06.
+- All workflow steps passed: formatting, Python SDK tests, frozen Python baseline generation, `cargo test --workspace --locked`, and `cargo clippy --workspace --all-targets --locked -- -D warnings`.
+- This confirms the corrected NFC predicate regression test and the Rust workspace checks pass. Run URL: https://github.com/flashingwind/tacscm-rs/actions/runs/47654636300.
+- The handoff-only documentation update does not change code and is not part of the tested code commit.
