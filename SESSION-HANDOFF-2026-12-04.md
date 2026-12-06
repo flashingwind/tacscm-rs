@@ -1232,3 +1232,18 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - README.md: d14d21bcc9faae5853472eceaf981d93329c8c1a.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 6e4598f74195e0557d22bacd915b9680c66433e4.
 - SESSION-HANDOFF-2026-12-04.md: c24b1233553f1eba8fcf0334da54279f6e5b02a2.
+
+
+## 2026-12-06 continuation: local protocol and AgentWare boundary audit
+
+### Findings
+- The 2008 source refers agents to AgentWare software documentation for exact message details. The original SICS AgentWare implementation is Java; the 2006 compact-binary-protocol reference is not a complete 2008 wire specification.
+- The local Rust runner's CBOR/stdio/TCP protocol is not an AgentWare implementation. No original AgentWare message schema, Java API mapping, or framing source was found in the inspected repository. Exact interoperability remains unverified.
+- Local stdio mode starts six agent processes, one per game, and communicates through stdin/stdout. The no-network statement applies only to this mode.
+- The local frame is a 4-byte big-endian length plus canonical CBOR. Schema IDs, 2 MiB agent-to-runner limit, 16 frames/window, 250 ms startup grace, 15 s action deadline, 64 KiB stderr capture, message sequence, receipts, revisions, defaults, and schema/economic rejection split match sdk/PROTOCOL.md and rules/TIMING.md.
+- Optional remote mode uses tac-scm-session/1 over TCP, per-seat authentication, one read-only spectator, TLS for non-loopback binds, and replay of bootstrap/last commit/current observation/receipt on reconnect. These are local harness features.
+- sdk/PROTOCOL.md was clarified so the no-network statement is scoped to local stdio mode and remote spectator/recovery behavior is documented.
+- No code or tests changed; no AgentWare interoperability test was performed.
+
+### Next audit
+- Scoring and finalization: final bank balance, inventory valuation, terminal customer/supplier orders, final-day penalty and storage boundaries, score ordering, and any tie-break.
