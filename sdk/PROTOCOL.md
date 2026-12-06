@@ -140,6 +140,13 @@ A command that is well formed but economically impossible (an expired offer,
 too few components, too few cycles) is rejected alone; the rest of the action
 still counts, and the rejection is reported in `action-committed`.
 
+### Schedule execution
+
+- Delivery lines execute before production lines. Each schedule is ordered by ascending \`(priority, line_id)\`.
+- A delivery line is atomic: it executes only when the referenced order is open, the quantity equals the order's full quantity, and enough finished PCs are already in inventory. Otherwise the entire line is rejected; the engine does not ship a partial quantity.
+- A production line is also atomic. It executes only when all four required components are available for the full requested quantity and the complete cycle requirement fits in the remaining 2,000-cycle daily capacity. If not, the entire line is rejected and later lines are still considered.
+- PCs produced during the day and components delivered by suppliers during the day enter usable inventory at inventory close. They cannot be used for a shipment or production earlier in that same day's factory execution; they are available on the following day.
+
 ## 6. Deadlines and defaults
 
 - The runner starts all six agents, sends the bootstrap, waits a short
