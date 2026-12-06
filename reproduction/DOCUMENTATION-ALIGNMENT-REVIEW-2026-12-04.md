@@ -492,3 +492,11 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - Random stream positions and retired-stream commitments are part of the engine state snapshot. This supports deterministic replay and state comparison, but it does not establish the original Java server's random sequence.
 - Existing tests cover standard HMAC/ChaCha vectors, a named-stream vector, Poisson boundary cases, deterministic permutation replay, and exchangeability across roots. No tests were run during this documentation-only audit.
 - No Rust source or tests were changed. The deterministic named-stream design is a local reproducibility contract, not a TAC SCM-08 rule or a claim of original server RNG parity.
+
+
+### Runner seed boundary clarification
+
+- The game-runner planned command accepts ROOT_SEED_HEX as a separate 32-byte input and BLOCK as a separate campaign coordinate. inspect_campaign_agent_specs passes --block-index to each agent; the engine root seed is not derived from that block index in this path.
+- The runner's seed manifest exposes SHA-256(root_seed) as root_seed_commitment and labels the actual seed reference runner-secret. It identifies the derivation as hmac-sha256-named-stream/v1 and the PRNG as chacha20-rfc8439/v1, with explicit sampler IDs. The raw root seed is not included in the public manifest.
+- The batch runner derives each local batch seed as SHA-256(ordinal.to_be_bytes()). This is a runner-specific reproducibility convention, not a TAC SCM-08 rule.
+- Accordingly, --block-index is an agent-side seed coordinate in the SDK contract, while the engine's root seed is supplied separately by the runner. The earlier statement that the block-index-to-root-seed mapping was unverified is narrowed: the planned runner does not perform such a mapping.
