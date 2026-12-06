@@ -101,12 +101,11 @@ Maps are closed: an unknown or missing key makes a message invalid. A key
 whose value is absent is written explicitly as `null` where the schema
 allows it, never omitted, except the optional envelope keys below.
 
-The Python SDK rejects non-NFC text and non-deterministic encodings. The Rust
-runner verifies deterministic round-trip encoding and rejects duplicate keys,
-but its current text decoder does not independently check NFC normalization.
-That is a known implementation-conformance gap; messages sent to the runner
-must still use NFC text. Do not treat the profile as fully enforced by both
-implementations until this check is added and tested.
+The Python SDK rejects non-NFC text during encoding and decoding. The Rust
+engine encoder fails fast if asked to encode non-NFC text, and both the engine
+CBOR decoder and the runner's inbound decoder reject non-NFC text, including
+map keys. The Rust and Python implementations therefore enforce the same NFC
+restriction at their serialization boundaries.
 
 `digest(x)` is SHA-256 of the canonical encoding of `x`.
 
