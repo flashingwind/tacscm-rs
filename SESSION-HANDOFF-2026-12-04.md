@@ -1419,3 +1419,13 @@ Remaining external verification:
 - The preceding formatting-only correction is `6414ea3e922c9135b6565a08208c510c08a3e906`.
 - CI run #197 for Rust commit `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`: formatting, Python SDK tests, and frozen baseline generation have passed. At the time of this handoff update, `cargo test --workspace --locked` is still in progress and Clippy has not started. Do not claim the complete workflow has passed.
 - The current main HEAD at this update is `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`.
+
+
+### NFC predicate test failure and correction (2026-12-06)
+- CI run #197 (`47652625360`) completed with failure on commit `a1dcb1aef9004c1cdfd036f754ce5cc36c6df44f`.
+- Formatting, Python SDK tests (19 tests), and frozen baseline generation passed. `cargo test --workspace --locked` failed only in `cbor::tests::nfc_predicate_distinguishes_precomposed_and_decomposed_text`: 93 passed, 1 failed. Clippy was skipped because the workspace test step failed.
+- Root cause was a test-literal typo, not the NFC predicate implementation: the assertion used `"e\\\\u{301}"` in Rust source, which represents the literal backslash-u sequence rather than `e` followed by U+0301 COMBINING ACUTE ACCENT. The test therefore supplied NFC ASCII text to `is_nfc`.
+- Corrected the assertion to use the actual Rust Unicode escape `"e\\u{301}"` in `server/crates/engine-core/src/cbor.rs`.
+- Fix committed to `main`: `5ec802bf36418af18bd2f9fe24daeb5591244e09` (`test: fix decomposed Unicode NFC literal`).
+- CI run #198 for that commit: `47654636300`, currently `in_progress`. Do not claim Rust tests or Clippy pass until the run completes.
+- The code fix changes only the regression test input; the NFC implementation, wire format, protocol schema, and game rules are unchanged.
