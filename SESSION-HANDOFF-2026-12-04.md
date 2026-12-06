@@ -1013,3 +1013,8 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 
 ### Remaining audit boundary
 - This was a focused audit of reputation and supplier payment/final settlement. It does not complete the remaining customer-market, finance, production, RNG, protocol, or scoring source-to-code review.
+
+
+### README notation cleanup
+- Replaced accidental parenthesized variable notation in the README with code-formatted `I` and `q'_r`; no semantic change.
+- Commit: `34bd31093f0aca7e1adf75d695cfab31d7aaf2b4`.
