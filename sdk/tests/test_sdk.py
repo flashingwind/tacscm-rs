@@ -12,7 +12,7 @@ import sys
 import unittest
 
 from tac_scm_sdk import ContractError, DayActionSet, DayObservation, TransportError, read_frame, write_frame
-from tac_scm_sdk.cbor import dumps
+from tac_scm_sdk.cbor import CborError, dumps, loads
 from tac_scm_sdk.contracts import (
     MESSAGE_SCHEMA_ID,
     MESSAGE_SCHEMA_VERSION,
@@ -76,6 +76,20 @@ def request(value: DayObservation) -> Message:
         MESSAGE_SCHEMA_ID, MESSAGE_SCHEMA_VERSION, "game/1", "message/engine/1", "engine", "engine",
         value.agent_id, "observation", 1, hashlib.sha256(dumps(payload)).digest(), value, value.day,
     )
+
+
+class CborNormalizationTests(unittest.TestCase):
+    def test_encoder_rejects_non_nfc_text(self) -> None:
+        with self.assertRaises(CborError):
+            dumps("e\\u0301")
+
+    def test_decoder_rejects_non_nfc_text(self) -> None:
+        with self.assertRaises(CborError):
+            loads(b"\\x63e\\xcc\\x81")
+
+    def test_precomposed_nfc_text_round_trips(self) -> None:
+        value = "é"
+        self.assertEqual(loads(dumps(value)), value)
 
 
 class MessageThreeTests(unittest.TestCase):
