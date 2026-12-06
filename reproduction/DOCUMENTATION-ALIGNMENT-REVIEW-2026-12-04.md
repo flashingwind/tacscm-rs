@@ -344,3 +344,6 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - No confirmed source/document mismatch was found in these two areas. No normative rule text was changed. This focused pass does not complete the remaining market, finance, production, RNG, protocol, or scoring audits.
 - Detailed code paths and source line references are recorded in the 2026-12-06 supplier reputation/payment audit section of `SESSION-HANDOFF-2026-12-04.md`.
 - Handoff update commit: `13620a5aa2eb40a2dba1e43188a5e81cf4184a0c`.
+
+
+- Follow-up notation-only README cleanup: `34bd31093f0aca7e1adf75d695cfab31d7aaf2b4`; no semantic change.
