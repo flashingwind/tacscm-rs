@@ -1275,3 +1275,20 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 - README.md: bb4c00786f173f3d0545265364fc128a70834979.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 138def0f5a45e05f5e295465c929c5cbebd6c0d0.
 - SESSION-HANDOFF-2026-12-04.md: 83c63646b9ed333276aa61f36aafbcb6577a95da.
+
+
+## 2026-12-06 consolidated documentation audit status
+
+Completed source-to-code documentation areas:
+- Customer market and RFQ bidding/penalties/payment.
+- Supplier market capacity, allocation, pricing, reputation, and settlement.
+- Finance, interest, and storage-cost timing.
+- Production BOM, component availability, factory capacity, and shipment scheduling.
+- RNG/reproducibility and seed provenance.
+- Local protocol implementation and the boundary with original AgentWare.
+- Scoring and terminal settlement.
+
+Remaining external verification:
+- Original 2008 AgentWare software documentation/source was not available in the inspected repository; exact wire-level interoperability remains unverified.
+- No Rust code or tests were changed/run in these documentation passes.
+- Yomiyasu lint/check and Dropbox synchronization were not verified.
