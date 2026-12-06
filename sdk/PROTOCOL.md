@@ -5,6 +5,13 @@ not the original TAC SCM-08 tournament agent protocol. It is an implementation
 transport used to exercise the current reconstructed engine. The original
 2008 interface still requires separate source verification and implementation.
 
+The wire representation uses **RFC 8949 (2020), the current CBOR standard**, as
+its normative CBOR base. This is a deliberately restricted application profile
+using deterministic encoding; it is not an implementation of every CBOR data
+type or feature. It is a newly specified local protocol, not a reconstruction
+of the 2008 AgentWare wire format, and no AgentWare interoperability is
+required or claimed.
+
 The 2008 source says that the format and content of agent/server messages are
 available in the software documentation, but it does not include that wire
 schema in the game specification. The AAAI-08 competition page confirms a
@@ -76,16 +83,30 @@ other delimiter, header or padding.
 | agent to runner | 2 MiB per frame (local runner limit; this size limit is not specified in CMU-ISR-08-117). A longer frame ends the agent's game (section 6). |
 | runner to agent | no separate local runner frame-size cap is configured for this direction. An observation grows with the agent's open positions; the SDK reads frames up to 32 MiB, far above any observation seen in a 220-day game. A reader in another language should not impose a smaller limit. |
 
-## 3. Canonical CBOR
+## 3. RFC 8949 deterministic CBOR profile
 
-Every item is deterministic CBOR (RFC 8949 section 4.2.1): definite lengths,
-the shortest integer encoding, map keys sorted by their encoded bytes, no
-duplicate keys, NFC-normalised UTF-8 text, and no floating-point values. Money
-is an integer number of microcredits (1 credit = 1,000,000 microcredits);
-fractions of a million (ppm) or a billion (ppb) are integers. Maps are closed:
-an unknown or missing key makes a message invalid. A key whose value is absent
-is written explicitly as `null` where the schema allows it, never omitted,
-except the optional envelope keys below.
+Every item uses deterministic encoding as defined by RFC 8949
+section 4.2.1. This application profile permits only definite-length items,
+preferred (shortest) integer and length arguments, byte strings, NFC-normalised
+UTF-8 text strings, arrays, text-keyed maps, booleans, and null. Map keys are
+ordered by encoded-key length first and then bytewise lexicographic order.
+Duplicate map keys, tags, indefinite-length items, floating-point values, and
+unsupported simple values are forbidden. NFC normalization is an additional
+application-profile restriction; it is not a requirement imposed by RFC 8949
+itself.
+
+Money is an integer number of microcredits (1 credit = 1,000,000
+microcredits); fractions of a million (ppm) or a billion (ppb) are integers.
+Maps are closed: an unknown or missing key makes a message invalid. A key
+whose value is absent is written explicitly as `null` where the schema
+allows it, never omitted, except the optional envelope keys below.
+
+The Python SDK rejects non-NFC text and non-deterministic encodings. The Rust
+runner verifies deterministic round-trip encoding and rejects duplicate keys,
+but its current text decoder does not independently check NFC normalization.
+That is a known implementation-conformance gap; messages sent to the runner
+must still use NFC text. Do not treat the profile as fully enforced by both
+implementations until this check is added and tested.
 
 `digest(x)` is SHA-256 of the canonical encoding of `x`.
 
