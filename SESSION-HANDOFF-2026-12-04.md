@@ -1327,3 +1327,36 @@ Remaining external verification:
 - sdk/PROTOCOL.md: 47a9bbf307e8eadc17fbc4213e4073109c6982ea.
 - reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md: 8b70d8565a09f6e2364cea84ac2dc6a5a332f758.
 - SESSION-HANDOFF-2026-12-04.md: a0c3f6875d50c38b2d4576d81f3663e1b30bd3e3.
+
+
+## 2026-12-06 continuation: RFC 8949 protocol direction and CBOR implementation check
+
+### Author direction confirmed in conversation
+- The project needs a clearly specified client/server communication standard and a game that can execute the 2008 TAC SCM rules. Historical AgentWare wire compatibility is not a requirement.
+- The current CBOR standard is acceptable. The local agent protocol is therefore an independently specified modern protocol; it is not intended to reproduce the 2008 AgentWare wire protocol.
+- This is a project direction confirmed by the author in this conversation. No separate decision-register file exists in this repository (the earlier handoff's repository survey also found none); no new decision-register convention was introduced.
+
+### Existing design and source files inspected
+- Main before this documentation update: `21c1a9f68a12bd16ae0c2186c03dc19670bfa956`.
+- `sdk/PROTOCOL.md` already specified deterministic CBOR under RFC 8949 §4.2.1, 4-byte big-endian framing, and a local stdio/TCP adapter distinct from AgentWare.
+- `sdk/tac_scm_sdk/cbor.py` encodes preferred integer/length arguments, sorts map keys by encoded length then bytes, and rejects non-NFC text, duplicate/out-of-order map keys, indefinite/reserved arguments, tags, floats, unsupported simple values, and trailing bytes.
+- `server/crates/engine-core/src/cbor.rs` emits preferred integer/length arguments and deterministic length-first map-key order. The runner's `decode_canonical` re-encodes and compares the full item, and rejects duplicate map keys.
+- Implementation gap found: the Rust text encoder/decoder does not independently enforce NFC normalization, while the Python SDK does. The protocol's NFC rule is an application-profile restriction, not a requirement of RFC 8949 itself. The Rust-side NFC check remains to be implemented and tested; until then, do not claim full cross-implementation enforcement of the stated profile.
+- The CDDL schema remains the normative message shape; the CBOR profile and application schema are separate layers. No AgentWare compatibility work is required for this project goal.
+
+### Documentation changes
+- `sdk/PROTOCOL.md`: renamed the CBOR section to an RFC 8949 deterministic CBOR profile; clarified that RFC 8949 is the normative base, the profile is a restricted application subset, map-key order is length-first then bytewise, and NFC is an application restriction. Recorded the Rust NFC enforcement gap explicitly.
+- `README.md`: stated that the agent transport is an independently specified local protocol based on RFC 8949, not a reconstruction of the 2008 AgentWare protocol.
+- No game rules, engine behavior, schema IDs, message fields, framing, or wire encoding were changed.
+- No Rust or Python source files were changed.
+
+### Commits
+- `sdk/PROTOCOL.md`: `c24e9cf468fb5e673123935a91e63173611264c9`.
+- `README.md`: e65f177514f2ee2ed18f7966c36fde180d61914a.
+- This handoff update is being committed after the two documentation updates.
+
+### Verification and limits
+- Re-fetched the protocol and README after their updates to verify the committed wording.
+- Inspected Python CBOR encoder/decoder and Rust CBOR encoder/runner decoder source.
+- No local build, cargo tests, Python tests, Clippy, or interoperability tests were run in this documentation-only update.
+- Remaining next step: implement and test the Rust-side NFC policy (or explicitly remove that application restriction from the shared profile and align both SDKs); then add cross-language CBOR vectors covering preferred encodings, map ordering, duplicate keys, UTF-8/NFC, forbidden types, and frame boundaries. Separately continue TAC SCM-08 game-rule conformance work.
