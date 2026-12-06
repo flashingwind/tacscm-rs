@@ -1018,3 +1018,57 @@ CI #168 (`47466427641`) found that the new synthetic test expected six supply en
 ### README notation cleanup
 - Replaced accidental parenthesized variable notation in the README with code-formatted `I` and `q'_r`; no semantic change.
 - Commit: `34bd31093f0aca7e1adf75d695cfab31d7aaf2b4`.
+
+
+## 2026-12-06 continuation: customer-market source-to-code audit
+
+### Repository and source state
+- Repository: flashingwind/tacscm-rs, branch main.
+- Audited code HEAD: 2c3d3db6d06599805872e3e6ec861f67bd047b22.
+- Documentation was updated after that code HEAD; no Rust source changes were made.
+- Primary source: CMU-ISR-08-117 (May 2008), Sections 5.1–5.3, Equations (25)–(27), Table 7. Source transcription: flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md, lines 616–668 and 755–762.
+- Additional cross-version source: flashingwind/surimi-scm/research/sics-0.8.18-source-audit.md, lines 81–96. It identifies the inspected SICS code as TAC SCM Server 0.8.18 / 2006 and explicitly says that the 2008 MinneTAC implementation may differ.
+
+### Code paths inspected
+- server/crates/engine-core/src/game.rs, blob 6460327f20ee32d7f892d0ff32069e6add3389a9.
+- generate_customer_rfqs: lines 3136–3262.
+- award_prior_bids: lines 2974–3125.
+- Customer offer validation: lines 3855–3910.
+- Delivery schedule validation: lines 2474–2580.
+- customer_settlement: lines 2750–2971.
+- final_settlement: lines 4803–4944.
+- Relevant tests: penalty scaling lines 7336–7353; seeded tie selection lines 7356–7410; terminal settlement lines 8133–8192.
+
+### Confirmed source alignment
+- High/Mid/Low RFQ counts are independently Poisson with segment-specific target means. Initial mean ranges, quantity 1–20, lead time 3–12, reserve 75–125%, penalty percentage 5–15%, and trend bounds/recurrence match Table 7 and Equations (25)–(27).
+- The requested product is selected from the product catalog for the market segment. The reserve price is derived from the nominal product price (sum of the four component base prices) and the sampled reserve percentage.
+- Each agent sees the same RFQs. One offer per agent/RFQ is accepted; the runtime stores only the unit price, with full quantity and exact due date implicit. It validates the price range, awards the lowest qualifying price, resolves ties by seeded uniform selection, and notifies the winner on the next day.
+- Awarded RFQs are removed. Unawarded RFQs expire after the issue day.
+- Customer delivery requires a delivery line whose quantity exactly equals the full order quantity. A shipment scheduled on day d arrives on day d+1. Payment is credited on the later of the due date and arrival day.
+- Late penalties accrue daily after the due date, stop at five charges, and cancel the order on the fifth charge. Final settlement applies remaining charges up to five.
+
+### Explicitly unresolved source boundaries
+1. Penalty quantity multiplier: Runtime formula is quantity × reserve × percentage / 100 (game.rs 3187–3210). The 2008 source specifies a penalty percentage/range but does not explicitly show the quantity multiplication. SICS 0.8.18's 2006 DefaultCustomer.java uses that multiplier (surimi-scm source audit lines 81–96); 2008 MinneTAC parity remains unverified. Keep this as a runtime carry-over, not a proven 2008 rule.
+2. Terminal RFQ suppression: Runtime only creates RFQs with due day <=219 (game.rs 3211–3212), and rejects offers submitted on day219 (3871–3878). The 2008 source describes daily RFQ issuance but does not explicitly define this terminal-window policy. Treat it as a local end-of-game boundary.
+3. Partial customer shipments: Runtime delivery validation requires the exact full order quantity (2489–2493). Section 5.2 requires a full-quantity bid; Section 5.3 does not explicitly settle partial shipment semantics. Do not present the runtime restriction as a separate official rule.
+4. First penalty boundary: Runtime charges when current day is strictly greater than due day (2757–2765), so the first charge is on the following day. The 2008 prose does not define the comparison boundary more precisely. Keep the day-after interpretation labeled as runtime behavior.
+
+### Documentation outcome
+- rules/RULES.md already states the full-quantity, exact-due-date, reserve-price, lowest-price, random-tie, next-day award, daily-penalty, five-day-cancellation, and payment rules. No confirmed normative mismatch was found, so it was not changed.
+- rules/PROFILE.md already records the Table 7 customer ranges and demand equations without asserting the quantity multiplier. It was not changed.
+- README.md now discloses the quantity-multiplier provenance, terminal RFQ boundary, full-quantity delivery behavior, and first-penalty boundary as runtime details.
+- reproduction/DOCUMENTATION-ALIGNMENT-REVIEW-2026-12-04.md now contains the full customer-market source-to-code audit.
+- No author rule decision was made; no decision ledger was created or changed.
+
+### Verification
+- Re-fetched and compared the source transcription and SICS audit sections noted above, the current RULES.md/PROFILE.md, and the exact game.rs code paths.
+- No Rust code or tests were changed or run. This documentation update does not establish full TAC SCM-08 conformance.
+- GitHub was the editing surface. Dropbox/local working-copy state was not inspected; no synchronization claim is made.
+- Yomiyasu lint/check was not run. The Japanese handoff update was written manually; the target repository's skill script could not be executed in this environment.
+
+### Next audit sequence
+1. Finance: bank balance recurrence, deposit/loan rates, day basis, supplier/customer cash-flow ordering, storage cost, negative balance interest.
+2. Production: factory capacity, product cycles/BOM, sequential scheduling, component availability and next-day use, shipping timing.
+3. RNG/reproducibility: distributions, random draw boundaries, named-stream design, tie symmetry, seed/identity behavior; distinguish local deterministic choices from source rules.
+4. Protocol compatibility: keep local CBOR/stdio/TCP adapter separate from original AgentWare claims.
+5. Scoring/finalization: final bank balance, remaining orders, inventory valuation, terminal penalties and settlement.
