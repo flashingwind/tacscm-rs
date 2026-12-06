@@ -347,3 +347,35 @@ This is a documentation-status correction, not a new game-rule decision and not 
 
 
 - Follow-up notation-only README cleanup: `34bd31093f0aca7e1adf75d695cfab31d7aaf2b4`; no semantic change.
+
+
+## 2026-12-06 customer-market source-to-code follow-up
+
+### Source and runtime scope
+
+- Primary source: CMU-ISR-08-117 (May 2008), Sections 5.1–5.3, Equations (25)–(27), and Table 7. The repository transcription is flashingwind/surimi-scm/original-specifications/tac-scm-08-source-transcription.md, especially lines 616–668 and 755–762.
+- Runtime inspected at code HEAD 2c3d3db6d06599805872e3e6ec861f67bd047b22: server/crates/engine-core/src/game.rs, blob 6460327f20ee32d7f892d0ff32069e6add3389a9. Relevant functions: generate_customer_rfqs (lines 3136–3262), award_prior_bids (2974–3125), customer offer validation in commit_day (3855–3910), customer_settlement (2750–2971), delivery validation in factory_execution (2474–2580), and final_settlement (4803–4944).
+
+### Source-to-code matches
+
+- Each of the High, Mid, and Low segments independently draws its daily RFQ count from a Poisson distribution with mean Q_d. The initial means use Table 7 ranges (High/Low 25–100; Mid 30–120). The target mean and trend are advanced using the bounded recurrence in Equations (26)–(27), with the trend reset to 1.0 when the unbounded candidate mean crosses either Q bound.
+- RFQ quantity is sampled uniformly from 1–20, lead time from 3–12 days, reserve percentage from 75–125%, and penalty percentage from 5–15%. The product is selected from the product catalog for the relevant market segment. These match Section 5.1 and Table 7.
+- The reserve price is computed from the nominal product price represented by the sum of the four component base prices, multiplied by the sampled reserve percentage. This is the runtime mapping of the source's nominal PC/component price wording.
+- All agents receive the same active customer RFQs. The runtime accepts at most one offer per agent/RFQ and records only a unit price in CustomerOffer; quantity and due date are implicit as the complete RFQ quantity and due date. It rejects prices outside [0, reserve]. This encoding enforces the source's three qualifying conditions: entire quantity, exact due date, and price no greater than reserve.
+- The lowest qualifying price wins. Equal-price bids are selected by a seeded uniform permutation. Awards are created on the following day, matching Section 5.2. Awarded RFQs are removed; unawarded RFQs expire after their issue day.
+- A delivery schedule must identify an open order and specify exactly its full quantity. Shipment is staged during factory execution and arrives one day after the schedule day. Payment is credited on the later of the due date and the delivery/arrival day, matching Section 5.3's payment timing.
+- Open orders accrue daily penalties after the due date, up to five charges; the fifth charge cancels the order. At final settlement, remaining charges are applied up to the five-day maximum. The maximum duration and cancellation behavior match Section 5.3.
+
+### Source boundaries and local runtime assumptions
+
+- The runtime calculates each RFQ penalty as quantity × reserve price × sampled percentage / 100 (game.rs lines 3187–3210). CMU-ISR-08-117 says that a penalty is sampled uniformly from [Ψ_min, Ψ_max], while Table 7 describes the range as 5–15% of customer reserve price per day. The 2008 text does not explicitly show whether quantity multiplies this amount. The quantity multiplier is supported by the separate SICS TAC SCM Server 0.8.18 (2006) source audit: flashingwind/surimi-scm/research/sics-0.8.18-source-audit.md lines 81–96, where DefaultCustomer.java uses quantity × reservePricePerUnit × penaltyPercentage / 100. That audit explicitly warns that the 2008 MinneTAC implementation may differ. Therefore the multiplier is documented as a cross-version carry-over in the current runtime, not as a proven TAC SCM-08 rule. No code change was made.
+- The runtime suppresses customer RFQs whose sampled due day exceeds day 219 (game.rs lines 3211–3212), and offers submitted on day 219 are rejected because they cannot be awarded on a following game day (lines 3871–3878). Section 5.1 describes daily RFQ issuance but does not spell out this terminal-window suppression. This is a local end-of-game boundary choice.
+- The runtime requires a delivery line to match the entire order quantity (game.rs lines 2489–2493). Section 5.2 explicitly requires bids for the entire order, but Section 5.3 does not explicitly state whether post-award partial shipments are permitted. The runtime's full-quantity delivery constraint is therefore recorded as implementation behavior, not an additional source rule.
+- The first late penalty is charged when current_day > due_day, i.e. from the day after the due date (game.rs lines 2757–2765). Section 5.3 says penalties are charged daily when an agent defaults on a promised delivery date but does not define the first charge boundary with this exact comparison. The runtime uses the day-after interpretation; this boundary remains an implementation interpretation.
+- No mismatch was found between the current normative summary in rules/RULES.md and the source for the qualifying-bid conditions, lowest-price award, tie handling, next-day notification, daily penalties, five-day cancellation, and payment timing. rules/PROFILE.md records the Table 7 penalty range without claiming the quantity multiplier is specified by the 2008 source. No normative rule text was changed.
+
+### Verification and limits
+
+- This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
+- The customer-market behavior above was checked against the current code snapshot and source transcription; this does not establish identity with the original 2008 MinneTAC server.
+- The remaining audits are finance, production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
