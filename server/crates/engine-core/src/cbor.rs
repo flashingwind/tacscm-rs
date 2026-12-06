@@ -214,6 +214,12 @@ mod tests {
     }
 
     #[test]
+    fn map_key_encoding_rejects_non_nfc_keys() {
+        let value = Value::Map(vec![("e\\u{301}".into(), Value::Null)]);
+        assert!(std::panic::catch_unwind(|| value.encode()).is_err());
+    }
+
+    #[test]
     fn text_decoding_rejects_non_nfc_values() {
         // "e" followed by COMBINING ACUTE ACCENT is not NFC.
         assert!(decode_one(&[0x63, b'e', 0xcc, 0x81]).is_err());
@@ -225,7 +231,7 @@ mod tests {
     fn precomposed_nfc_text_round_trips() {
         let value = Value::Text("\\u{e9}".into());
         let encoded = value.encode();
-        assert_eq!(encoded, [0x63, 0xc3, 0xa9]);
+        assert_eq!(encoded, vec![0x63, 0xc3, 0xa9]);
         let (decoded, consumed) = decode_one(&encoded).unwrap();
         assert_eq!(decoded, value);
         assert_eq!(consumed, encoded.len());
