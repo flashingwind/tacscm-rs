@@ -378,7 +378,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 
 - This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
 - The customer-market behavior above was checked against the current code snapshot and source transcription; this does not establish identity with the original 2008 MinneTAC server.
-- The remaining audits are finance, production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
+- At the time of this customer-market audit, planned follow-ups were finance, production, RNG/reproducibility, protocol compatibility, and scoring/finalization; these are covered in the subsequent dated sections below.
 
 
 ## 2026-12-06 finance and storage source-to-code follow-up
@@ -417,7 +417,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
 - The source transcription, current RULES.md/PROFILE.md, game.rs, and historical.rs paths were re-fetched. The calculations for the two endpoint daily storage rates were checked from the documented root conversion.
 - The current bank recurrence matches the 2008 equations at the formula level. This does not establish exact server parity for rate sampling, rounding, storage conversion, or phase timing.
-- The remaining audits are production, RNG/reproducibility, protocol compatibility, and scoring/finalization.
+- At the time of this finance/storage audit, planned follow-ups were production, RNG/reproducibility, protocol compatibility, and scoring/finalization; these are covered in the subsequent dated sections below.
 
 
 ## 2026-12-06 production and factory source-to-code follow-up
@@ -458,7 +458,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - This was a documentation/source-to-code audit. No Rust source or tests were changed or run.
 - The source transcription, current RULES.md/PROFILE.md, PROTOCOL.md, and game.rs paths were re-fetched. All 16 product BOM rows and all 10 component catalog entries were compared against the code definitions.
 - This confirms source-level values and the documented runtime contract; it does not establish equivalence with the original Java factory implementation.
-- The remaining audits are RNG/reproducibility, protocol compatibility beyond the local adapter contract, and scoring/finalization.
+- At the time of this production audit, planned follow-ups were RNG/reproducibility, protocol compatibility beyond the local adapter contract, and scoring/finalization; these are covered in the subsequent dated sections below.
 
 
 ## 2026-12-06 RNG and reproducibility source-to-code follow-up
@@ -530,7 +530,7 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - Re-fetched sdk/PROTOCOL.md, game-runner lib.rs, remote.rs, the source transcription, and rules/TIMING.md.
 - Compared schema identifiers, framing, limits, action sequencing, local process behavior, remote session wrapper, authentication, spectator, and reconnect behavior.
 - No Rust source or tests were changed or run. This is a documentation audit of the local runner, not an interoperability test against AgentWare.
-- The remaining audit is scoring/finalization.
+- At the time of this protocol audit, the planned follow-up was scoring/finalization; it is covered in the subsequent section.
 
 
 ## 2026-12-06 scoring and finalization source-to-code follow-up
@@ -561,3 +561,10 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - Re-fetched the source transcription, RULES.md, TIMING.md, PROTOCOL.md, game.rs, and historical.rs. Confirmed the final score is taken from agent.cash after final_settlement and that the source's terminal customer-penalty rule is explicit.
 - Existing tests include historical terminal settlement retaining supplier down payments and settling customer orders, plus a complete-game test asserting 220 daily commitments and six scores. No tests were run during this documentation-only audit.
 - No Rust source or tests were changed. Exact original server tie behavior and unshipped supplier down-payment refund behavior remain unspecified.
+
+
+## Consolidated documentation-audit status — 2026-12-06
+
+The source-to-code documentation passes recorded in this review now cover customer market, supplier market, finance/storage, production/factory, RNG/reproducibility, local protocol/AgentWare boundary, and scoring/finalization. The earlier “planned follow-up” lines are historical checkpoints and are phrased as such above.
+
+Outstanding external boundary: the original 2008 AgentWare software documentation/source was not available in the inspected repository, so exact wire-level interoperability remains unverified. No code or tests were changed/run during these documentation passes. Yomiyasu lint/check and Dropbox synchronization were not verified.
