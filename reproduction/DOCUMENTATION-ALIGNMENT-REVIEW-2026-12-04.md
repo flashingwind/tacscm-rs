@@ -335,3 +335,12 @@ The latest README implementation summary was checked against `server/crates/engi
 - Documentation commit: README `bae4c6e94e95f4de787c5ca347c6c3cac932f8c9`; handoff update: `5efbad21740058c992dafb651faa236fb89f20e4`.
 
 This is a documentation-status correction, not a new game-rule decision and not a claim of full TAC SCM-08 runtime conformance.
+
+
+## 2026-12-06 reputation/payment source-to-code follow-up
+
+- Section 4.5 reputation was compared with `supplier_market_08.rs::reputation_ppm`, `SupplierRfqQuantityStages::reputation_exposure`, and the `game.rs` caller/update path. The 2,000-unit initial endowment, 100-unit daily recovery, 0.75/0.45 acceptable purchase ratios, and max-of-three offer-exposure rule match the source. Parts-per-million fixed-point arithmetic and flooring are runtime representation choices not specified by the source.
+- Section 4.8 was compared with `game.rs::final_settlement` and `historical.rs::historical_supplier_final_settlement`. Final partial delivery is ordered by due date and acceptance ordinal; the original down payment is retained, with the delivered balance charged. The source does not specify whether a down payment on an undelivered remainder is refunded, so no-refund remains a local assumption and is labeled as such in README.
+- No confirmed source/document mismatch was found in these two areas. No normative rule text was changed. This focused pass does not complete the remaining market, finance, production, RNG, protocol, or scoring audits.
+- Detailed code paths and source line references are recorded in the 2026-12-06 supplier reputation/payment audit section of `SESSION-HANDOFF-2026-12-04.md`.
+- Handoff update commit: `13620a5aa2eb40a2dba1e43188a5e81cf4184a0c`.
