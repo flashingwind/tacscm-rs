@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use unicode_normalization::UnicodeNormalization;
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Value {
     U64(u64),
@@ -16,6 +18,12 @@ pub enum Value {
     /// subtree. This keeps repeated state commitments linear in bytes hashed
     /// without repeatedly rebuilding large value trees.
     Encoded(Arc<[u8]>),
+}
+
+/// Returns whether text is already in Unicode Normalization Form C.
+#[must_use]
+pub fn is_nfc(value: &str) -> bool {
+    value.nfc().eq(value.chars())
 }
 
 impl Value {
@@ -73,6 +81,7 @@ impl Value {
 }
 
 fn encode_text(value: &str, output: &mut impl FnMut(&[u8])) {
+    assert!(is_nfc(value), "CBOR text must be NFC-normalized");
     encode_head(3, u64::try_from(value.len()).unwrap(), output);
     output(value.as_bytes());
 }
@@ -157,11 +166,12 @@ pub fn decode_one(input: &[u8]) -> Result<(Value, usize), &'static str> {
                 if major == 2 {
                     Ok(Value::Bytes(bytes.to_vec()))
                 } else {
-                    Ok(Value::Text(
-                        std::str::from_utf8(bytes)
-                            .map_err(|_| "invalid CBOR UTF-8")?
-                            .to_owned(),
-                    ))
+                    let text = std::str::from_utf8(bytes)
+                        .map_err(|_| "invalid CBOR UTF-8")?;
+                    if !is_nfc(text) {
+                        return Err("CBOR text must be NFC-normalized");
+                    }
+                    Ok(Value::Text(text.to_owned()))
                 }
             }
             4 => {
@@ -196,6 +206,29 @@ pub fn decode_one(input: &[u8]) -> Result<(Value, usize), &'static str> {
 mod tests {
     use super::{Value, decode_one};
     use crate::crypto::hex;
+
+    #[test]
+    fn text_encoding_rejects_non_nfc_values() {
+        let value = Value::Text("e\\u{301}".into());
+        assert!(std::panic::catch_unwind(|| value.encode()).is_err());
+    }
+
+    #[test]
+    fn text_decoding_rejects_non_nfc_values() {
+        // "e" followed by COMBINING ACUTE ACCENT is not NFC.
+        assert!(decode_one(&[0x63, b'e', 0xcc, 0x81]).is_err());
+        // The same restriction applies to map keys.
+        assert!(decode_one(&[0xa1, 0x63, b'e', 0xcc, 0x81, 0xf6]).is_err());
+    }
+
+    #[test]
+    fn precomposed_nfc_text_round_trips() {
+        let value = Value::Text("\\u{e9}".into());
+        let encoded = value.encode();
+        let (decoded, consumed) = decode_one(&encoded).unwrap();
+        assert_eq!(decoded, value);
+        assert_eq!(consumed, encoded.len());
+    }
 
     #[test]
     fn map_keys_use_deterministic_length_first_order() {
