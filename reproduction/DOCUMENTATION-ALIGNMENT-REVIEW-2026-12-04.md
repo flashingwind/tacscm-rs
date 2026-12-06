@@ -531,3 +531,33 @@ This is a documentation-status correction, not a new game-rule decision and not 
 - Compared schema identifiers, framing, limits, action sequencing, local process behavior, remote session wrapper, authentication, spectator, and reconnect behavior.
 - No Rust source or tests were changed or run. This is a documentation audit of the local runner, not an interoperability test against AgentWare.
 - The remaining audit is scoring/finalization.
+
+
+## 2026-12-06 scoring and finalization source-to-code follow-up
+
+### Source scoring rule
+
+- CMU-ISR-08-117 Section 2 and Section 7 state that the winner is the agent with the highest sum of money in the bank at the end of the game. The source does not specify a tie-break for equal final balances.
+- The runtime's final scores are each agent's cash balance after final_settlement. It does not add inventory value, factory utilization, delivery performance, or other economic-summary metrics to the score. This matches the source's bank-balance-only winner criterion.
+- The game-finished event and GameResult expose six cash_microcredits values, sorted by agent_id. The runner reports balances but does not select a winner, rank by score, or resolve ties. The sorted order is an output convention, not a ranking.
+
+### Terminal settlement source-to-code matches
+
+- **Customer penalties:** Section 5.3 explicitly says that after the last game day all pending orders are charged their remaining penalty, up to five days, because they can no longer be delivered. final_settlement loops each still-open order until penalty_count reaches five and cancels it on the fifth charge. This matches the source.
+- **Supplier final shipments:** Section 4.4 says that on the last day suppliers ship as much as possible for late, unshipped orders and bill the agents. final_settlement allocates each supplier line's remaining inventory to unfilled orders ordered by due_day (most overdue first), then local ordinal. Partial terminal delivery is supported. The due_day ordering matches the source's overdue priority; ordinal is a local tie-break because the source does not define ordering among equally overdue orders.
+- **Terminal supplier invoice:** For delivered quantity, runtime debits the delivered total less the original down payment, floored at zero. The original down payment is retained even when no quantity is delivered; no refund is issued. The source specifies the down payment and billing of the remainder on shipment but does not state what happens to a down payment for an unshipped order. No-refund is therefore a local assumption, not a proven 2008 rule. This boundary was already identified in the supplier/settlement audit.
+- **Delivered customer orders:** Normal settlement credits payment on the later of the due day and the delivery day. final_settlement also contains a defensive path that pays any remaining DeliveredPending order. Under the standard action/day limits, a valid shipment should arrive no later than day 219 and be settled during that day's customer_settlement; the terminal fallback is not expected to change a standard valid game.
+- **Final storage:** The final day's closing inventory has no subsequent storage_open assessment. This terminal boundary is already recorded in the finance/storage audit; the source says storage applies to inventory at each day's end but does not explicitly describe a post-game storage debit.
+
+### Documentation changes
+
+- rules/RULES.md now notes that the source gives no tie-break for equal final bank balances.
+- sdk/PROTOCOL.md defines each game-finished score entry as agent_id plus cash_microcredits, sorted by agent_id, and states that the runner does not choose a winner or tie-break.
+- README.md records bank-balance-only scoring and the local output ordering.
+- No new scoring rule or tie-break was invented.
+
+### Verification and limits
+
+- Re-fetched the source transcription, RULES.md, TIMING.md, PROTOCOL.md, game.rs, and historical.rs. Confirmed the final score is taken from agent.cash after final_settlement and that the source's terminal customer-penalty rule is explicit.
+- Existing tests include historical terminal settlement retaining supplier down payments and settling customer orders, plus a complete-game test asserting 220 daily commitments and six scores. No tests were run during this documentation-only audit.
+- No Rust source or tests were changed. Exact original server tie behavior and unshipped supplier down-payment refund behavior remain unspecified.
