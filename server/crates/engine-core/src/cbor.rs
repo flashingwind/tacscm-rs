@@ -209,7 +209,7 @@ mod tests {
     #[test]
     fn nfc_predicate_distinguishes_precomposed_and_decomposed_text() {
         assert!(super::is_nfc("é"));
-        assert!(!super::is_nfc("e\\u{301}"));
+        assert!(!super::is_nfc("e\u{301}"));
     }
 
     #[test]
