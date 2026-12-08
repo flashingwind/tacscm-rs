@@ -1411,6 +1411,27 @@ Remaining external verification:
 4. The Rust `Value::Encoded` variant still represents pre-encoded canonical subtrees by invariant; its construction sites should continue to be restricted to bytes produced by the canonical encoder or validated before use.
 
 
+## 2026-12-08 追記: AGENTS.mdの重複整理と公開
+
+### 目的と範囲
+
+- 作業開始時のブランチ・コミット・対象ファイル確認と、作業中のブランチ先端確認を一か所にまとめ、重複していた確認手順を整理した。
+- TAC SCM-08のゲーム規則・数値・数式、実装コード、設定は変更していない。仕様上の新たな作者決定も追加していない。
+- READMEの既存のセッション引き継ぎリンクは変更していない。
+
+### 変更と検証
+
+- `AGENTS.md` を53行・9,201バイトから50行・8,653バイトに整理した。変更は作業前後の確認手順の統合、重複したGitHub `main` の確認項目の削除、関連する文の集約である。
+- Yomiyasuの `run` と `verify` を実行し、最終稿のハッシュ一致を確認した。`run` は `meaning_risk=1` を報告した。対象は重複項目の整理に伴うインラインコード表記で、`main` が唯一の正本であることと最新状態の確認は本文に残している。検査結果は意味保持や内容の正しさの合格判定ではない。
+- Markdownの差分とREADMEのリンク先を確認した。文書のみの変更のためコードテストは実行していない。
+
+### GitHubの状態
+
+- 作業開始時のGitHub `main`: `7f943dfccd5cead74f0610e5a377f1fecac2d2c1`。
+- `AGENTS.md` の公開コミット: `66dab6197db0018fb336d9b0c3d9d2cc810b5bb0`。
+- この引き継ぎ追記は、上記コミットの後続としてGitHub `main` に反映する。最終HEADのSHAは作業報告に記載する。
+
+
 ### Follow-up verification correction (after the initial NFC handoff entry)
 - The first corrected-format CI attempt was run #195 and passed formatting but failed in the Python SDK tests: the expected CBOR text header for the UTF-8 string `é` was written as `0x63`, but the UTF-8 payload is 2 bytes and the correct definite text header is `0x62`. This was a test-vector expectation error, not a codec failure.
 - Corrected the shared positive vector in both languages to `62 c3 a9`:
