@@ -13,6 +13,7 @@ pub mod game;
 pub mod historical;
 pub mod random;
 pub mod supplier_market_08;
+pub mod surimi_supply;
 
 use std::collections::BTreeSet;
 use std::fmt;
