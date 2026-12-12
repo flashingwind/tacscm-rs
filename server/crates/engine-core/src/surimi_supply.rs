@@ -36,6 +36,19 @@ pub enum SeasonalError {
     InvalidDay,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SeasonalCapacityError {
+    Seasonal(SeasonalError),
+    Arithmetic(crate::arithmetic::ArithmeticError),
+    Overflow,
+}
+
+impl From<SeasonalError> for SeasonalCapacityError {
+    fn from(value: SeasonalError) -> Self {
+        Self::Seasonal(value)
+    }
+}
+
 /// Select the seasonal series assigned to a market raw-material identifier.
 ///
 /// RM-001 is pollock; RM-002..RM-008 use the aggregated Other surimi series;
@@ -71,6 +84,70 @@ pub fn seasonal_factor_ppm(
         SeasonalSeries::RedSeaBream => &RED_SEA_BREAM_PPM,
     };
     Ok(periodic_pchip_ppm(anchors, day_of_year))
+}
+
+/// Apply the RM-specific multiplier to a milli-capacity value.
+///
+/// The returned value retains the engine's milli-unit capacity precision.
+pub fn seasonally_adjusted_capacity_milli(
+    raw_material_id: &str,
+    day_of_year: u32,
+    capacity_milli: u64,
+) -> Result<Option<u64>, SeasonalCapacityError> {
+    let Some(factor_ppm) = raw_material_seasonal_factor_ppm(raw_material_id, day_of_year)? else {
+        return Ok(None);
+    };
+    let adjusted = crate::arithmetic::round_half_even(
+        u128::from(capacity_milli) * u128::from(factor_ppm),
+        u128::from(SEASON_SCALE_PPM),
+    )
+    .map_err(SeasonalCapacityError::Arithmetic)?;
+    Ok(Some(u64::try_from(adjusted).map_err(|_| SeasonalCapacityError::Overflow)?))
+}
+
+/// Apply the RM-specific multiplier to an integer daily production capacity.
+pub fn seasonally_adjusted_capacity(
+    raw_material_id: &str,
+    day_of_year: u32,
+    capacity: u32,
+) -> Result<Option<u32>, SeasonalCapacityError> {
+    let adjusted = seasonally_adjusted_capacity_milli(
+        raw_material_id,
+        day_of_year,
+        u64::from(capacity) * 1_000,
+    )?;
+    adjusted
+        .map(|value| {
+            crate::arithmetic::round_half_even(u128::from(value), 1_000)
+                .map_err(SeasonalCapacityError::Arithmetic)
+                .and_then(|rounded| {
+                    u32::try_from(rounded).map_err(|_| SeasonalCapacityError::Overflow)
+                })
+        })
+        .transpose()
+}
+
+/// Project TAC SCM-08 expected capacity, then apply the seasonal factor for
+/// each corresponding calendar day. Index zero is the current game day.
+pub fn seasonally_adjusted_expected_capacity_milli(
+    raw_material_id: &str,
+    current_day: u32,
+    expected_capacity_milli: &[u64],
+) -> Result<Vec<u64>, SeasonalCapacityError> {
+    let mut adjusted = Vec::with_capacity(expected_capacity_milli.len());
+    for (offset, capacity) in expected_capacity_milli.iter().copied().enumerate() {
+        let day = current_day
+            .checked_add(u32::try_from(offset).map_err(|_| SeasonalCapacityError::Overflow)?)
+            .ok_or(SeasonalCapacityError::Overflow)?;
+        if day > DAYS_PER_YEAR {
+            return Err(SeasonalCapacityError::Seasonal(SeasonalError::InvalidDay));
+        }
+        adjusted.push(
+            seasonally_adjusted_capacity_milli(raw_material_id, day, capacity)?
+                .unwrap_or(capacity),
+        );
+    }
+    Ok(adjusted)
 }
 
 /// Return the daily seasonal multiplier for an RM identifier, if applicable.
@@ -154,7 +231,8 @@ mod tests {
     use super::{
         MONTH_STARTS, OTHER_SURIMI_PPM, POLLOCK_PPM, RED_SEA_BREAM_PPM, SeasonalError,
         SeasonalSeries, raw_material_seasonal_factor_ppm, seasonal_factor_ppm,
-        series_for_raw_material,
+        seasonally_adjusted_capacity, seasonally_adjusted_capacity_milli,
+        seasonally_adjusted_expected_capacity_milli, series_for_raw_material,
     };
 
     #[test]
@@ -210,6 +288,32 @@ mod tests {
         let dec31 = seasonal_factor_ppm(SeasonalSeries::Pollock, 365).unwrap();
         assert!((POLLOCK_PPM[11]..=POLLOCK_PPM[0]).contains(&dec31)
             || (POLLOCK_PPM[0]..=POLLOCK_PPM[11]).contains(&dec31));
+    }
+
+    #[test]
+    fn capacity_scaling_preserves_fractional_capacity_and_rounds_units() {
+        assert_eq!(
+            seasonally_adjusted_capacity_milli("RM-001", 1, 100_000),
+            Ok(Some(97_500))
+        );
+        assert_eq!(
+            seasonally_adjusted_capacity("RM-001", 1, 100),
+            Ok(Some(98))
+        );
+        assert_eq!(
+            seasonally_adjusted_capacity("RM-009", 1, 100),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn future_capacity_uses_each_future_calendar_days_factor() {
+        let raw = vec![100_000, 100_000, 100_000];
+        let adjusted =
+            seasonally_adjusted_expected_capacity_milli("RM-001", 1, &raw).unwrap();
+        assert_eq!(adjusted[0], 97_500);
+        assert_eq!(adjusted[1], 95_600);
+        assert_eq!(adjusted[2], 95_900);
     }
 
     #[test]
