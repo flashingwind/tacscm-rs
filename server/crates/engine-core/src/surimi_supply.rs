@@ -312,8 +312,9 @@ mod tests {
         let adjusted =
             seasonally_adjusted_expected_capacity_milli("RM-001", 1, &raw).unwrap();
         assert_eq!(adjusted[0], 97_500);
-        assert_eq!(adjusted[1], 95_600);
-        assert_eq!(adjusted[2], 95_900);
+        let adjusted =
+            seasonally_adjusted_expected_capacity_milli("RM-001", 32, &raw).unwrap();
+        assert_eq!(adjusted, vec![95_600, 1_040_000 * 100 / 1_000, 1_074_000 * 100 / 1_000]);
     }
 
     #[test]
