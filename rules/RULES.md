@@ -1,6 +1,6 @@
 # TAC SCM-08 game rules
 
-This document summarizes the game rules in the 2008 specification, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117 (May 2008). It describes the game model, not every detail of the original server software interface.
+This document summarizes the 2008 specification, *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117 (May 2008). Explicit, unambiguous rules in that source take precedence. Runtime behavior is recorded separately as an implementation fact or, only where the source is contradictory or silent, as a TACSCM-RS-local completion; it does not override a clear source rule.
 
 The 2008 specification states that the game has no technical changes from the 2006 and 2007 competitions except corrections to several formulas in Section 4. The corrected 2008 supplier formulas are authoritative for this reproduction. Do not replace them with transcriptions from earlier editions.
 
@@ -59,7 +59,7 @@ A delivery schedule submitted on day d causes shipment to the customer on day d+
 
 ### 3.3 Inventory storage
 
-Components not used in production and finished PCs not shipped remain in inventory. Both incur daily storage costs. The daily charge is applied to inventory held at the end of each day. The storage rate is selected at the start of the game, disclosed to agents, and remains fixed for the game. It is expressed as an annual rate over the 220-day game.
+Components not used in production and finished PCs not shipped remain in inventory and incur daily storage costs. The 2008 source specifies inventory held at the end of each day as the charge basis; that source rule takes precedence. The current runtime instead assesses storage at day opening, before supplier fulfillment and factory execution, using inventory carried over from the previous day. It values components at base price and finished PCs at the sum of their BOM component base prices, converts annual rate \(S\) to \((1+S)^{1/220}-1\), and rounds to whole credits using bounded decimal arithmetic. This assessment timing differs from the source and is a conformance gap, not an alternate 2008 rule. The annual rate is selected at game start, disclosed to agents, and fixed for the game.
 
 ### 3.4 Bank
 
@@ -77,7 +77,7 @@ b_{d+1}=\left(1+\frac{\alpha'}{E}\right)b_d+credits_d-debits_d
 \tag{2}
 \]
 
-The interest rates are provided to agents at the start of the game, and the bank notifies each agent of its balance daily. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
+The interest rates are provided to agents at the start of the game, and the bank notifies each agent of its balance daily. The runtime assesses interest on opening cash in `finance-open`, before that day's other economic events, consistent with the recurrence's opening-balance basis. It rounds the resulting balance to whole credits; the source does not specify currency precision or rounding, so this is a TACSCM-RS implementation convention. The standard game parameters for borrowing and deposit interest are listed in [PROFILE.md](PROFILE.md).
 
 ## 4. Suppliers
 
@@ -124,7 +124,7 @@ Supplier prices depend on demand relative to supply and on agent reputation. Whe
 The supplier processes RFQs in three stages:
 
 1. **Select winning RFQs and set prices (Section 4.7.1).** RFQs are grouped by equal reputation and processed from higher to lower reputation. Prices and offered quantities are determined jointly within a reputation tier, subject to the reserve-price constraint; capacity constraints are deliberately disregarded at this stage so prices reflect demand rather than only the portion the supplier can satisfy. Lower-reputation demand must not affect prices already determined for higher-reputation agents. Remaining ties are resolved in favor of earlier due dates. Capacity is handled in the next stage (Section 4.7.2).
-2. **Allocate capacity for partial offers (Section 4.7.2).** First, each reserve-price-adjusted request is capped by the cumulative free capacity through its own lead-time index (Equation 23). If the horizon-wide available-capacity constraints are still violated, the supplier forms conflict sets and distributes the excess demand to generate partial offers. The allocation is reputation-weighted using the adjusted quantity and reputation terms in Equation (24), with the standard exponent m = 3.0.
+2. **Allocate capacity for partial offers (Section 4.7.2).** The 2008 source's Equations (23)–(24) have unresolved notation and capacity-allocation conflicts; their transcription remains in [the formula audit](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md). To complete this unresolved production step, TACSCM-RS uses a local cumulative-budget fallback: each RFQ is capped at its reserve-price-adjusted quantity \(q'_r\), and an allocated unit must preserve every cumulative due-date capacity budget from that RFQ's due date onward. Feasible increments are weighted by request size and reputation cubed; exact ties use earlier due date, then stable RFQ id. The isolated Equation (24) helper is not the production allocator. This fallback defines TACSCM-RS behavior only and is not asserted as an official 2008 rule.
 3. **Allocate capacity for earliest-complete offers (Section 4.7.3).** For eligible conflict RFQs, the supplier allocates remaining capacity by reputation, highest first. Requests tied in reputation receive equal quantities on each day with non-zero available capacity while unsatisfied requests remain. The earliest-complete offer has the same unit price as its corresponding partial offer.
 
 The supplier's objective is to approximately maximize revenue. Since price increases with committed quantity pressure, the specification uses maximizing total offered quantity as a practical approximation. The complete equations, worked example, and transcription caveats are in [SUPPLIER-MARKET-08-FORMULAS.md](../reproduction/SUPPLIER-MARKET-08-FORMULAS.md).
@@ -132,6 +132,8 @@ The supplier's objective is to approximately maximize revenue. Since price incre
 ### 4.5 Supplier payment and delivery
 
 When an agent places a supplier order, it pays a down payment, typically 10% of the order value. The remainder is charged when the components ship. Suppliers ship complete orders on or as soon as possible after their due dates, without shipping an order before earlier-due orders. If late orders remain at the end of the game, the supplier ships as much as possible on the final day and bills the delivered quantity.
+
+At final settlement, the runtime allocates remaining supplier inventory by due date and then order acceptance order. It retains the original down payment, including for any undelivered quantity; the remaining debit is the delivered value less that down payment, floored at zero. The 2008 source does not specify a refund for undelivered quantity. This records current runtime behavior only; its adoption as a 2008-rule supplement is not established.
 
 ## 5. Customers
 
@@ -156,6 +158,8 @@ The customer selects the lowest-priced qualifying bid. Ties are resolved randoml
 ### 5.3 Fulfilling customer orders
 
 Agents fulfill orders by shipping finished PCs from inventory. Since shipments arrive one day after the delivery schedule is submitted, shipment must be scheduled before the due date. Payment is credited on the due date or on the day after shipment, whichever is later. Late-delivery penalties are charged daily and withdrawn automatically from the agent's bank account. Penalties accrue for up to five days; after the fifth day the order is cancelled and no further penalties are charged. At the end of the game, pending orders incur the remaining penalty, up to five days, because they can no longer be delivered (Section 5.3).
+
+At final settlement, any order already delivered but still awaiting its normal payment date is immediately credited in full by the runtime. Open undelivered orders receive their remaining penalties, up to the five-day limit. The 2008 source does not specify the final payment treatment for delivered orders still awaiting their normal payment date; the immediate credit is a defensive runtime path, not an adopted 2008-rule supplement.
 
 ## 6. Products and components
 
@@ -216,8 +220,8 @@ See [PROFILE.md](PROFILE.md) for the standard tournament values and their units.
 
 ## 9. Scope and conformance
 
-This document describes the rules in CMU-ISR-08-117. It does not claim that the Rust engine implements every rule. Implementation status belongs in the reproduction and audit documents, not in the normative rule definitions.
+This document states the rules in CMU-ISR-08-117 and identifies runtime differences. The source governs where it is explicit; local completions apply only to source ambiguities or omissions, and are not represented as official 2008 rules. Reproduction and audit documents provide formula provenance and implementation evidence.
 
 The original specification refers to the AgentWare software documentation for the exact server-agent message interface. The local CBOR/stdio/TCP runner protocol in this repository is a development adapter and is not represented as the original TAC SCM-08 wire protocol.
 
-Where the source does not define an implementation detail, record it as unconfirmed. Do not import a value or behavior from the former 2026 challenge profile. For supplier pricing, use the corrected 2008 equations in Section 4. The original 26-page PDF was visually checked in full: Equations (1)–(27) and Tables 1–7 were compared with their source page images. This verifies the transcription, not runtime conformance.
+Where the source is silent or internally contradictory, use a runtime completion only when the production call path, design notes, tests, and explicit owner decision support it; document the choice as TACSCM-RS-specific. Do not use implementation behavior to override a clear source rule, and do not import unrelated values or mechanics from the former 2026 challenge profile. For supplier pricing, use the corrected 2008 equations in Section 4. The original 26-page PDF was visually checked in full: Equations (1)–(27) and Tables 1–7 were compared with their source page images. This verifies the transcription, not equivalence to the original runtime.
