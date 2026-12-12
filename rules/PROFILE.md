@@ -2,7 +2,7 @@
 
 This file records the standard tournament parameters specified by *The Supply Chain Management Game for the 2008 Trading Agent Competition*, CMU-ISR-08-117 (May 2008), Table 7, together with the standard catalog counts and timing facts stated in the specification.
 
-These are values stated by the 2008 source. TACSCM-RS runtime behavior is authoritative for games in this repository; any runtime-specific mapping or completion is documented in [RULES.md](RULES.md) and the reproduction audit documents.
+These are values stated by the 2008 source, not assertions about the current Rust implementation. Runtime mapping, conformance, and local completions are documented in [RULES.md](RULES.md) and the reproduction audit documents.
 
 ## Game identity and scale
 
